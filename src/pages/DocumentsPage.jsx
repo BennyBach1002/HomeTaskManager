@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HiArrowLeft, HiPlus, HiOutlineEllipsisVertical } from 'react-icons/hi2';
-import BottomNav from '../components/BottomNav';
+import AppLayout from '../components/AppLayout';
 import SkeletonScreen from '../components/SkeletonScreen';
 import { documents, familyMembers } from '../data/dummyData';
 
@@ -19,13 +19,8 @@ function DocumentsPage() {
     return documents.filter((doc) => doc.ownerId === activeMember);
   }, [activeMember]);
 
-  if (loading) {
-    return <SkeletonScreen />;
-  }
-
-  return (
-    <div className="screen-shell documents-screen">
-      <header className="top-bar">
+  const header = (
+    <div className="top-bar">
         <div className="header-nav docs-header">
           <Link to="/" className="back-link" aria-label="Back">
             <HiArrowLeft className="icon-base" />
@@ -38,8 +33,12 @@ function DocumentsPage() {
         <button className="icon-button" type="button" aria-label="Add document">
           <HiPlus className="icon-base" />
         </button>
-      </header>
+    </div>
+  );
 
+  return (
+    <AppLayout header={header} contentClassName="documents-screen">
+      {loading ? <SkeletonScreen /> : <>
       <section className="family-strip">
         <div className="family-members">
           {familyMembers.map((member) => (
@@ -77,8 +76,8 @@ function DocumentsPage() {
         ))}
       </section>
 
-      <BottomNav />
-    </div>
+      </>}
+    </AppLayout>
   );
 }
 

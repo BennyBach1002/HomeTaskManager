@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { HiArrowLeft, HiPencilSquare, HiChevronRight } from 'react-icons/hi2';
-import BottomNav from '../components/BottomNav';
+import AppLayout from '../components/AppLayout';
 import SkeletonScreen from '../components/SkeletonScreen';
 import { profileSettings } from '../data/dummyData';
 import { setTheme } from '../store/themeSlice';
@@ -17,13 +17,8 @@ function ProfilePage() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  if (loading) {
-    return <SkeletonScreen />;
-  }
-
-  return (
-    <div className="screen-shell profile-screen">
-      <header className="top-bar">
+  const header = (
+    <div className="top-bar">
         <div className="header-nav">
           <Link to="/" className="back-link" aria-label="Back">
             <HiArrowLeft className="icon-base" />
@@ -36,8 +31,12 @@ function ProfilePage() {
         <button className="icon-button" type="button" aria-label="Edit profile">
           <HiPencilSquare className="icon-base" />
         </button>
-      </header>
+    </div>
+  );
 
+  return (
+    <AppLayout header={header} contentClassName="profile-screen">
+      {loading ? <SkeletonScreen /> : <>
       <section className="profile-summary card-panel">
         <div className="profile-head-row">
           <div className="avatar avatar-xl">B</div>
@@ -83,8 +82,8 @@ function ProfilePage() {
         </div>
       </section>
 
-      <BottomNav />
-    </div>
+      </>}
+    </AppLayout>
   );
 }
 

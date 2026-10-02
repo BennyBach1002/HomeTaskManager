@@ -7,7 +7,7 @@ import {
   HiOutlineBell,
   HiOutlineMinusCircle,
 } from 'react-icons/hi2';
-import BottomNav from '../components/BottomNav';
+import AppLayout from '../components/AppLayout';
 import SkeletonScreen from '../components/SkeletonScreen';
 import { overviewCards } from '../data/dummyData';
 
@@ -31,13 +31,8 @@ function HomePage() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  if (loading) {
-    return <SkeletonScreen />;
-  }
-
-  return (
-    <div className="screen-shell home-screen">
-      <section className="profile-card">
+  const header = (
+    <section className="profile-card">
         <div className="user-block">
           <div className="avatar avatar-lg">B</div>
           <div>
@@ -48,8 +43,12 @@ function HomePage() {
         <button className="icon-button" type="button" aria-label="Notifications">
           <HiOutlineBell className="icon-base" />
         </button>
-      </section>
+    </section>
+  );
 
+  return (
+    <AppLayout header={header} contentClassName="home-screen">
+      {loading ? <SkeletonScreen /> : <>
       <section className="welcome-copy">
         <h1>Hi, Bang</h1>
         <p>150-152 is calm, affluent, and on track today.</p>
@@ -143,9 +142,8 @@ function HomePage() {
           ))}
         </div>
       </section>
-
-      <BottomNav />
-    </div>
+      </>}
+    </AppLayout>
   );
 }
 

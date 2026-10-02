@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { HiArrowLeft, HiMiniCheckCircle, HiMiniChevronRight, HiOutlineMinusCircle } from 'react-icons/hi2';
-import BottomNav from '../components/BottomNav';
+import AppLayout from '../components/AppLayout';
 import { toggleTaskStatus } from '../store/tasksSlice';
 
 const formatDate = (value) =>
@@ -38,21 +38,8 @@ function MyTasksPage() {
     [tasks]
   );
 
-  if (loading) {
-    return (
-      <div className="screen-shell loading-shell">
-        <div className="skeleton-header" />
-        <div className="skeleton-card short" />
-        <div className="skeleton-row" />
-        <div className="skeleton-row" />
-        <div className="skeleton-bottom" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="screen-shell tasks-screen">
-      <header className="top-bar">
+  const header = (
+    <div className="top-bar">
         <div className="header-nav">
           <Link to="/" className="back-link" aria-label="Back">
             <HiArrowLeft className="icon-base" />
@@ -62,8 +49,18 @@ function MyTasksPage() {
             <div className="section-subtitle">Available tasks</div>
           </div>
         </div>
-      </header>
+    </div>
+  );
 
+  return (
+    <AppLayout header={header} contentClassName="tasks-screen">
+      {loading ? (
+        <div className="loading-shell">
+          <div className="skeleton-card short" />
+          <div className="skeleton-row" />
+          <div className="skeleton-row" />
+        </div>
+      ) : <>
       <section className="content-panel task-page-panel">
         <div className="panel-header compact">
           <div>
@@ -195,8 +192,8 @@ function MyTasksPage() {
         </div>
       </section>
 
-      <BottomNav />
-    </div>
+      </>}
+    </AppLayout>
   );
 }
 

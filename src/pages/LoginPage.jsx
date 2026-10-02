@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { HiLockClosed, HiOutlineLockClosed } from 'react-icons/hi2';
+import AppLayout from '../components/AppLayout';
 
 function LoginPage() {
   return (
-    <div className="screen-shell login-screen">
+    <AppLayout contentClassName="login-screen">
       <div className="login-card">
         <div className="login-badge">
           <HiOutlineLockClosed className="icon-base" />
@@ -40,7 +41,7 @@ function LoginPage() {
         <button className="secondary-button login-secondary" type="button">Use device passkey</button>
         <div className="signup-line">New to HomeFlow? <Link to="/" className="text-link">Create an account</Link></div>
       </div>
-    </div>
+    </AppLayout>
   );
 }
 

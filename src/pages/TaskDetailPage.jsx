@@ -1,6 +1,7 @@
 import { useSelector, useDispatch } from 'react-redux';
 import { Link, useParams } from 'react-router-dom';
 import { HiArrowLeft, HiMiniCheckCircle, HiOutlineMinusCircle } from 'react-icons/hi2';
+import AppLayout from '../components/AppLayout';
 import { toggleTaskStatus } from '../store/tasksSlice';
 
 function TaskDetailPage() {
@@ -10,37 +11,24 @@ function TaskDetailPage() {
     state.tasks.items.find((item) => item.id === taskId)
   );
 
-  if (!task) {
-    return (
-      <div className="screen-shell task-detail-shell">
-        <header className="top-bar">
-          <div className="header-nav">
-            <Link to="/tasks" className="back-link" aria-label="Back">
-              <HiArrowLeft className="icon-base" />
-            </Link>
-          </div>
-        </header>
-        <div className="empty-state">Task not found.</div>
+  const completed = task?.status === 'completed';
+  const header = (
+    <div className="top-bar">
+      <div className="header-nav">
+        <Link to="/tasks" className="back-link" aria-label="Back">
+          <HiArrowLeft className="icon-base" />
+        </Link>
+        {task && <div>
+          <div className="section-title">Task Details</div>
+          <div className="section-subtitle">{task.name}</div>
+        </div>}
       </div>
-    );
-  }
-
-  const completed = task.status === 'completed';
+    </div>
+  );
 
   return (
-    <div className="screen-shell task-detail-shell">
-      <header className="top-bar">
-        <div className="header-nav">
-          <Link to="/tasks" className="back-link" aria-label="Back">
-            <HiArrowLeft className="icon-base" />
-          </Link>
-          <div>
-            <div className="section-title">Task Details</div>
-            <div className="section-subtitle">{task.name}</div>
-          </div>
-        </div>
-      </header>
-
+    <AppLayout header={header} contentClassName="task-detail-shell">
+      {!task ? <div className="empty-state">Task not found.</div> : <>
       <section className="content-panel task-detail-panel">
         <div className="task-detail-header">
           <div>
@@ -94,7 +82,8 @@ function TaskDetailPage() {
           </div>
         </div>
       </section>
-    </div>
+      </>}
+    </AppLayout>
   );
 }
 

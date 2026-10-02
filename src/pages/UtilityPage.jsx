@@ -7,7 +7,7 @@ import {
   HiOutlineShare,
 } from 'react-icons/hi2';
 import { FiDroplet } from 'react-icons/fi';
-import BottomNav from '../components/BottomNav';
+import AppLayout from '../components/AppLayout';
 import SkeletonScreen from '../components/SkeletonScreen';
 import { electricityReadings, waterReadings } from '../data/dummyData';
 
@@ -58,13 +58,8 @@ function UtilityPage({ kind = 'electricity' }) {
     return () => window.clearTimeout(timer);
   }, [kind]);
 
-  if (loading) {
-    return <SkeletonScreen />;
-  }
-
-  return (
-    <div className="screen-shell utility-screen">
-      <header className="top-bar">
+  const header = (
+    <div className="top-bar">
         <div className="header-nav">
           <Link to="/" className="back-link" aria-label="Back">
             <HiArrowLeft className="icon-base" />
@@ -77,8 +72,12 @@ function UtilityPage({ kind = 'electricity' }) {
         <button className="icon-button" type="button" aria-label="Actions">
           <HiOutlineBolt className="icon-base" />
         </button>
-      </header>
+    </div>
+  );
 
+  return (
+    <AppLayout header={header} contentClassName="utility-screen">
+      {loading ? <SkeletonScreen /> : <>
       <section className="utility-overview card-panel">
         <div className="utility-total-row">
           <div className="utility-icon"><Icon className="utility-icon-svg" /></div>
@@ -137,8 +136,8 @@ function UtilityPage({ kind = 'electricity' }) {
         </button>
       </div>
 
-      <BottomNav />
-    </div>
+      </>}
+    </AppLayout>
   );
 }
 

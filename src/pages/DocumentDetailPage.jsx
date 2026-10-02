@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { HiArrowLeft, HiOutlineArrowDownTray, HiOutlineShare, HiXMark } from 'react-icons/hi2';
+import AppLayout from '../components/AppLayout';
 import { documents } from '../data/dummyData';
 
 function DocumentDetailPage() {
@@ -13,19 +14,8 @@ function DocumentDetailPage() {
     return () => window.clearTimeout(timer);
   }, [id]);
 
-  if (loading) {
-    return (
-      <div className="screen-shell loading-shell detail-loading">
-        <div className="skeleton-header" />
-        <div className="skeleton-card tall" />
-        <div className="skeleton-row" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="screen-shell document-detail-screen">
-      <header className="top-bar narrow-topbar">
+  const header = (
+    <div className="top-bar narrow-topbar">
         <div className="header-nav docs-header">
           <Link to="/documents" className="back-link" aria-label="Back">
             <HiArrowLeft className="icon-base" />
@@ -37,8 +27,17 @@ function DocumentDetailPage() {
         <button className="icon-button" type="button" aria-label="Close">
           <HiXMark className="icon-base" />
         </button>
-      </header>
+    </div>
+  );
 
+  return (
+    <AppLayout header={header} contentClassName="document-detail-screen">
+      {loading ? (
+        <div className="loading-shell detail-loading">
+          <div className="skeleton-card tall" />
+          <div className="skeleton-row" />
+        </div>
+      ) : <>
       <section className="document-preview-card card-panel">
         <img src={document.preview} alt={document.title} className="document-preview" />
         <div className="preview-footer">
@@ -74,7 +73,8 @@ function DocumentDetailPage() {
           <HiOutlineArrowDownTray className="button-icon" /> Download
         </button>
       </div>
-    </div>
+      </>}
+    </AppLayout>
   );
 }
 

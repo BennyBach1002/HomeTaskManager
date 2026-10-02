@@ -1,33 +1,49 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink } from "react-router-dom";
 import {
+  HiOutlineHome,
+  HiOutlineListBullet,
+  HiOutlineUser,
+  HiOutlineSparkles,
   HiMiniHome,
   HiMiniListBullet,
   HiMiniUser,
   HiMiniSparkles,
-} from 'react-icons/hi2';
+} from "react-icons/hi2";
 
 const navItems = [
-  { label: 'Home', path: '/', icon: HiMiniHome },
-  { label: 'Tasks', path: '/tasks', icon: HiMiniListBullet },
-  { label: 'Insights', path: '/documents', icon: HiMiniSparkles },
-  { label: 'Profile', path: '/profile', icon: HiMiniUser },
+  { label: "Home", path: "/", outlineIcon: HiOutlineHome, filledIcon: HiMiniHome },
+  { label: "Tasks", path: "/tasks", outlineIcon: HiOutlineListBullet, filledIcon: HiMiniListBullet },
+  { label: "Insights", path: "/documents", outlineIcon: HiOutlineSparkles, filledIcon: HiMiniSparkles },
+  { label: "Profile", path: "/profile", outlineIcon: HiOutlineUser, filledIcon: HiMiniUser },
 ];
 
 function BottomNav() {
   return (
-    <nav className="bottom-nav" aria-label="Main navigation">
-      {navItems.map(({ label, path, icon: Icon }) => (
-        <NavLink
-          key={label}
-          to={path}
-          className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}
-          end={path === '/'}
-        >
-          <Icon className="nav-icon" />
-          <span>{label}</span>
-        </NavLink>
-      ))}
-    </nav>
+    <div className="bottom-nav-shell">
+      <nav className="bottom-nav" aria-label="Main navigation">
+        {navItems.map(({ label, path, outlineIcon: OutlineIcon, filledIcon: FilledIcon }) => (
+          <NavLink
+            key={label}
+            to={path}
+            className={({ isActive }) =>
+              isActive ? "nav-item active" : "nav-item"
+            }
+            end={path === "/"}
+          >
+            {({ isActive }) => (
+              <>
+                {isActive ? (
+                  <FilledIcon className="nav-icon" />
+                ) : (
+                  <OutlineIcon className="nav-icon" />
+                )}
+                <span>{label}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
   );
 }
 
