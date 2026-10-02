@@ -1,0 +1,36 @@
+workflows: # Defines the build workflows Codemagic can run.
+  ios-testflight: # Names this iOS build and TestFlight upload workflow.
+    name: Home Manager iOS # Shows this workflow name in the Codemagic dashboard.
+    max_build_duration: 60 # Stops a build if it runs longer than 60 minutes.
+    instance_type: mac_mini_m2 # Uses a hosted Mac to run Xcode and build the iOS app.
+    integrations: # Lists external services connected in Codemagic.
+      app_store_connect: App Store Connect # Uses the App Store Connect integration configured in Codemagic.
+    environment: # Defines signing, tools, and variables available to build steps.
+      ios_signing: # Requests signing assets for the iOS application.
+        distribution_type: app_store # Signs the app for App Store Connect and TestFlight distribution.
+        bundle_identifier: com.bennybach.hometaskmanager # Must match the app identifier registered with Apple.
+      vars: # Stores reusable build paths and names.
+        XCODE_WORKSPACE: ios/App/App.xcworkspace # Points to the Capacitor-generated Xcode workspace.
+        XCODE_SCHEME: App # Selects the default Capacitor iOS app scheme.
+      node: 22 # Uses Node.js 22 to install packages and build the Vite app.
+      xcode: latest # Uses the latest Xcode version available on the selected Mac image.
+    scripts: # Lists commands Codemagic runs in order.
+      - name: Install JavaScript dependencies # Labels dependency installation in the build log.
+        script: npm ci # Installs exact package versions from package-lock.json.
+      - name: Generate the iOS project # Creates the Capacitor Xcode project on the hosted Mac.
+        script: npm run ios:add # Runs cap add ios; omit this step later if the ios project is committed.
+      - name: Build and sync the web app # Builds React assets and copies them into the iOS project.
+        script: npm run ios:sync # Builds dist and runs Capacitor sync for iOS.
+      - name: Apply code signing profiles # Applies the provisioning profile selected by Codemagic.
+        script: xcode-project use-profiles # Configures Xcode project signing from the workflow environment.
+      - name: Set the iOS build number # Makes the uploaded build number unique for App Store Connect.
+        script: agvtool new-version -all "$BUILD_NUMBER" # Sets the Xcode build number from Codemagic.
+      - name: Build the signed IPA # Archives and exports an installable iOS app package.
+        script: xcode-project build-ipa --workspace "$XCODE_WORKSPACE" --scheme "$XCODE_SCHEME" # Builds and exports the signed IPA.
+    artifacts: # Selects build outputs to retain and publish.
+      - build/ios/ipa/*.ipa # Stores the exported iOS app package as a build artifact.
+      - /tmp/xcodebuild_logs/**/*.log # Keeps Xcode logs for diagnosing failed builds.
+    publishing: # Defines where Codemagic sends a successful build.
+      app_store_connect: # Publishes the iOS build using App Store Connect.
+        auth: integration # Authenticates with the integration named above.
+        submit_to_testflight: true # Uploads the build to TestFlight for internal testing.
