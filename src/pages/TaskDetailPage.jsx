@@ -48,7 +48,7 @@ function TaskDetailPage() {
         <div className="task-detail-grid">
           <div className="detail-item">
             <span>Due date</span>
-            <strong>{task.dueDate}</strong>
+            <strong>{task.dueDate || "Not set"}</strong>
           </div>
           <div className="detail-item">
             <span>Issue date</span>
@@ -76,9 +76,13 @@ function TaskDetailPage() {
         <div className="detail-block">
           <span className="detail-label">Tags</span>
           <div className="task-tag-list">
-            {task.tags.map((tag) => (
+          {task.tags?.length ? (
+            task.tags.map((tag) => (
               <span key={`${task.id}-${tag}`} className="task-tag">{tag}</span>
-            ))}
+            ))
+          ) : (
+            <span className="task-tag">{task.category}</span>
+          )}
           </div>
         </div>
       </section>

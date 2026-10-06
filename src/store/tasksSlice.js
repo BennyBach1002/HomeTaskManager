@@ -1,17 +1,19 @@
-import { createSlice } from '@reduxjs/toolkit';
-import { taskItems as initialTasks } from '../data/dummyData';
+import { createSlice } from "@reduxjs/toolkit";
 
 const tasksSlice = createSlice({
-  name: 'tasks',
+  name: "tasks",
   initialState: {
-    items: initialTasks,
+    items: [],
   },
   reducers: {
     toggleTaskStatus: (state, action) => {
       const task = state.items.find((item) => item.id === action.payload);
       if (!task) return;
-      task.status = task.status === 'completed' ? 'pending' : 'completed';
-      task.checked = task.status === 'completed';
+      task.status = task.status === "completed" ? "pending" : "completed";
+      task.checked = task.status === "completed";
+    },
+    addTask: (state, action) => {
+      state.items.unshift(action.payload);
     },
     setTasks: (state, action) => {
       state.items = action.payload;
@@ -19,5 +21,5 @@ const tasksSlice = createSlice({
   },
 });
 
-export const { toggleTaskStatus, setTasks } = tasksSlice.actions;
+export const { toggleTaskStatus, addTask, setTasks } = tasksSlice.actions;
 export default tasksSlice.reducer;

@@ -1,4 +1,4 @@
-import BottomNav from './BottomNav';
+import BottomNav from "./BottomNav";
 
 function Header({ children }) {
   return <header className="app-header">{children}</header>;
@@ -12,7 +12,7 @@ function Navbar() {
   return <BottomNav />;
 }
 
-function AppLayout({ header, contentClassName = '', children }) {
+function AppLayout({ header, contentClassName = "", children }) {
   return (
     <div className="app-layout">
       {header && <Header>{header}</Header>}
