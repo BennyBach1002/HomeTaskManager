@@ -21,8 +21,9 @@ const authSlice = createSlice({
             uid: user.uid,
             email: user.email ?? null,
             role: user.role ?? "member",
+            householdId: user.householdId ?? null,
             displayName: user.displayName ?? null,
-            photoURL: user.photoURL ?? null,
+            profilePicture: user.profilePicture ?? null,
             emailVerified: Boolean(user.emailVerified),
           }
         : null;

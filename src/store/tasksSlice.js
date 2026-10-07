@@ -4,6 +4,8 @@ const tasksSlice = createSlice({
   name: "tasks",
   initialState: {
     items: [],
+    loading: true,
+    error: null,
   },
   reducers: {
     toggleTaskStatus: (state, action) => {
@@ -17,9 +19,31 @@ const tasksSlice = createSlice({
     },
     setTasks: (state, action) => {
       state.items = action.payload;
+      state.loading = false;
+      state.error = null;
+    },
+    setTasksLoading: (state) => {
+      state.loading = true;
+      state.error = null;
+    },
+    setTasksError: (state, action) => {
+      state.error = action.payload;
+      state.loading = false;
+    },
+    clearTasks: (state) => {
+      state.items = [];
+      state.loading = true;
+      state.error = null;
     },
   },
 });
 
-export const { toggleTaskStatus, addTask, setTasks } = tasksSlice.actions;
+export const {
+  toggleTaskStatus,
+  addTask,
+  setTasks,
+  setTasksLoading,
+  setTasksError,
+  clearTasks,
+} = tasksSlice.actions;
 export default tasksSlice.reducer;

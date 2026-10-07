@@ -16,6 +16,7 @@ function HomePage() {
   const navigate = useNavigate();
   const tasks = useSelector((state) => state.tasks.items);
   const user = useSelector((state) => state.auth.user);
+  console.log(user);
   const displayName =
     user?.displayName || user?.email?.split("@")[0] || "Home member";
   const initials = displayName.charAt(0).toUpperCase();
@@ -38,7 +39,13 @@ function HomePage() {
   const header = (
     <section className="profile-card">
       <div className="user-block">
-        <div className="avatar avatar-lg">{initials}</div>
+        <div className="avatar avatar-lg">
+          {user.profilePicture ? (
+            <img src={user.profilePicture} alt="Profile" />
+          ) : (
+            initials
+          )}
+        </div>
         <div>
           <div className="profile-name">{displayName}</div>
           <div className="profile-subtext">{user?.email || "Signed in"}</div>

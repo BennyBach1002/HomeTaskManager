@@ -17,8 +17,18 @@ import ProfilePage from "./pages/ProfilePage";
 import { store } from "./store/store";
 import "./App.css";
 import SkeletonScreen from "./components/SkeletonScreen";
-import { observeAuthState } from "./services/firebase";
+import {
+  getUserProfile,
+  observeAuthState,
+  observeTasks,
+} from "./services/firebase";
 import { setAuthError, setAuthLoading, setAuthUser } from "./store/authSlice";
+import {
+  clearTasks,
+  setTasks,
+  setTasksError,
+  setTasksLoading,
+} from "./store/tasksSlice";
 
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
@@ -81,32 +91,50 @@ function AppContent() {
       ?.setAttribute("content", theme === "dark" ? "#101b2d" : "#fdfefe");
   }, [theme]);
 
+  // Auth observer
   useEffect(() => {
     dispatch(setAuthLoading());
     return observeAuthState(
-      (user) => {
-        dispatch(
-          setAuthUser(
-            user
-              ? {
-                  uid: user.uid,
-                  email: user.email,
-                  role: user.role || "member",
-                  displayName: user.displayName,
-                  photoURL: user.photoURL,
-                  emailVerified: user.emailVerified,
-                }
-              : null,
-          ),
-        );
+      async (user) => {
+        if (!user) {
+          dispatch(setAuthUser(null));
+          return;
+        }
+        try {
+          //Fetch profile from fire store doc
+          const profile = await getUserProfile(user.uid);
+          // console.log("User profile:", profile);
+          dispatch(
+            setAuthUser({
+              uid: profile.id,
+              email: profile.email,
+              displayName: profile.displayName,
+              profilePicture: profile.profilePicture,
+              emailVerified: profile.emailVerified,
+              role: profile?.role ?? "member",
+              householdId: profile?.householdId ?? null,
+            }),
+          );
+        } catch (err) {
+          dispatch(setAuthError(err.message));
+        }
       },
-      (error) => {
-        console.error("Firebase auth state listener failed:", error);
-        dispatch(setAuthError(error.message));
-      },
+      (err) => dispatch(setAuthError(err.message)),
     );
   }, [dispatch]);
-
+  const householdId = useSelector((state) => state.auth.user?.householdId);
+  useEffect(() => {
+    if (!householdId) {
+      dispatch(clearTasks());
+      return;
+    }
+    dispatch(setTasksLoading());
+    return observeTasks(
+      householdId,
+      (items) => dispatch(setTasks(items)),
+      (err) => dispatch(setTasksError(err.message)),
+    );
+  }, [householdId, dispatch]);
   return (
     <BrowserRouter>
       <Routes>

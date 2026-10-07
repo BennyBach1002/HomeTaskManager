@@ -46,7 +46,6 @@ function DocumentsPage() {
   const user = useSelector((state) => state.auth.user);
   
 
-  console.log(user, "userRole");
   useEffect(() => {
     const timer = window.setTimeout(() => setLoading(false), 450);
     return () => window.clearTimeout(timer);

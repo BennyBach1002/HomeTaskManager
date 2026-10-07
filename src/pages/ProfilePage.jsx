@@ -57,12 +57,22 @@ function ProfilePage() {
         <>
           <section className="profile-summary card-panel">
             <div className="profile-head-row">
-              <div className="avatar avatar-xl">{initials}</div>
+              <div className="avatar avatar-xl">
+                {user?.profilePicture ? (
+                  <img src={user.profilePicture} alt="Profile" />
+                ) : (
+                  initials
+                )}
+              </div>
               <div className="profile-text">
                 <div className="profile-name large">{displayName}</div>
-                <div className="profile-email">{user?.email || "No email address"}</div>
+                <div className="profile-email">
+                  {user?.email || "No email address"}
+                </div>
                 <div className="profile-role">
-                  {user?.emailVerified ? "Email verified" : "Email not verified"}
+                  {user?.emailVerified
+                    ? "Email verified"
+                    : "Email not verified"}
                 </div>
               </div>
             </div>

@@ -19,6 +19,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   query,
   serverTimestamp,
   Timestamp,
@@ -39,7 +40,9 @@ const logError = (fnName, err) => {
   console.error(`[${fnName}]`, err?.code ?? "unknown", err?.message ?? err);
 };
 
+// Global Variable
 const AuCoHouseholdId = "ewSBFMYUyOCe7JYMKIlp";
+
 /* ------------------------------ Auth ------------------------------ */
 
 export function observeAuthState(onChange, onError) {
@@ -71,7 +74,7 @@ export async function registerWithEmail({
   displayName,
   email,
   password,
-  householdId = null,
+  householdId = AuCoHouseholdId,
   role = "member",
 }) {
   try {
@@ -80,10 +83,13 @@ export async function registerWithEmail({
       email,
       password,
     );
+    // Update Auth.current User
     await updateProfile(credential.user, { displayName });
+    // Update Firestore user doc
     await createUserProfile(credential.user, {
       displayName,
       householdId,
+      email,
       role,
     });
     return credential;
@@ -123,12 +129,14 @@ export async function createUserProfile(
 
     batch.set(doc(db, "users", user.uid), {
       displayName: displayName ?? user.displayName ?? "",
+      email: user.email ?? null,
       myTasks: [],
       householdId,
       role,
       createdAt: serverTimestamp(),
+      profilePicture: user.profilePicture ?? null,
     });
-
+    // Guard for future more household
     if (householdId) {
       batch.update(doc(db, "households", householdId), {
         memberIds: arrayUnion(user.uid),
@@ -196,7 +204,7 @@ export async function deleteHousehold(householdId) {
 /* ------------------------------ Tasks ------------------------------ */
 
 export async function createTask({
-  householdId,
+  householdId = AuCoHouseholdId,
   title,
   description = "",
   category = "",
@@ -294,6 +302,22 @@ export async function deleteTask(taskId) {
     throw err;
   }
 }
+const toISO = (ts) => ts?.toDate?.().toISOString() ?? ts ?? null;
+
+const mapTask = (d) => {
+  // why we need this 
+  // ex: snap.docs[0]
+  // a DocumentSnapshot, not your task:
+  //   .id      -> "abc123"
+  //   .data()  -> { title: "Wash dishes", status: "pending", dueDate: Timestamp, ... }
+  const data = d.data();
+  return {
+    id: d.id,
+    ...data,
+    createdAt: toISO(data.createdAt),
+    dueDate: toISO(data.dueDate),
+  };
+};
 
 export async function getAllTasks(householdId = AuCoHouseholdId) {
   try {
@@ -302,9 +326,29 @@ export async function getAllTasks(householdId = AuCoHouseholdId) {
       where("householdId", "==", householdId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    return snap.docs.map(mapTask);
   } catch (err) {
     logError("getAllTasks", err);
+    throw err;
+  }
+}
+
+export function observeTasks(householdId, onChange, onError) {
+  try {
+    const q = query(
+      collection(db, "tasks"),
+      where("householdId", "==", householdId),
+    );
+    return onSnapshot(
+      q,
+      (snap) => onChange(snap.docs.map(mapTask)),
+      (err) => {
+        logError("observeTasks", err);
+        onError?.(err);
+      },
+    );
+  } catch (err) {
+    logError("observeTasks", err);
     throw err;
   }
 }
