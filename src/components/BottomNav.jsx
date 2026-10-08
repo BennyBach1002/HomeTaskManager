@@ -3,17 +3,17 @@ import {
   HiOutlineHome,
   HiOutlineListBullet,
   HiOutlineUser,
-  HiOutlineSparkles,
+  HiOutlineDocumentText,
   HiMiniHome,
   HiMiniListBullet,
   HiMiniUser,
-  HiMiniSparkles,
+  HiMiniDocumentText,
 } from "react-icons/hi2";
 
 const navItems = [
   { label: "Home", path: "/", outlineIcon: HiOutlineHome, filledIcon: HiMiniHome },
   { label: "Tasks", path: "/tasks", outlineIcon: HiOutlineListBullet, filledIcon: HiMiniListBullet },
-  { label: "Insights", path: "/documents", outlineIcon: HiOutlineSparkles, filledIcon: HiMiniSparkles },
+  { label: "Documents", path: "/documents", outlineIcon: HiOutlineDocumentText, filledIcon: HiMiniDocumentText },
   { label: "Profile", path: "/profile", outlineIcon: HiOutlineUser, filledIcon: HiMiniUser },
 ];
 

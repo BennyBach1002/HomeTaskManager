@@ -1,5 +1,31 @@
+/* ==========================================================================
+   TABLE OF CONTENTS
+   1.  Design tokens (colors, shadows, safe areas)
+   2.  Base / reset
+   3.  Icons
+   4.  App shell (layout, header, bottom navigation)
+   5.  Shared components (surfaces, text helpers, buttons, links)
+   6.  Profile and avatar
+   7.  Home overview (welcome, stat cards)
+   8.  Panels and list containers
+   9.  Tasks (row, status badge, assignee, tickbox, completed block, sort bar)
+   10. Task detail page
+   11. Utility and charts
+   12. Documents
+   13. Profile settings and theme switcher
+   14. Login and auth screens
+   15. Forms and dialog
+   16. Loading skeletons
+   17. Responsive overrides
+   ========================================================================== */
+
+/* ==========================================================================
+   1. DESIGN TOKENS
+   ========================================================================== */
+
+/* Light theme (default) */
 :root {
-  --app-bg: #fdfefe;
+  --app-bg: #fdfefe; /* currently unused in this file */
   --screen-bg: #fdfefe;
   --card-bg: rgba(255, 255, 255, 0.78);
   --soft-card: #ebf5f7;
@@ -14,11 +40,12 @@
   --icon-color: var(--primary-strong);
   --icon-soft: rgba(76, 196, 196, 0.18);
   --nav-bg: rgba(15, 25, 35, 0.92);
-  --nav-active-bg: rgba(46, 167, 174, 0.24);
+  --nav-active-bg: rgba(46, 167, 174, 0.24); /* currently unused in this file */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Dark theme, applied with <body data-theme="dark"> */
 body[data-theme="dark"] {
   --app-bg: #0b1220;
   --screen-bg: #101b2d;
@@ -38,6 +65,10 @@ body[data-theme="dark"] {
   --nav-active-bg: #18343b;
 }
 
+/* ==========================================================================
+   2. BASE / RESET
+   ========================================================================== */
+
 * {
   box-sizing: border-box;
 }
@@ -47,7 +78,7 @@ body,
 #root {
   margin: 0;
   min-height: 100%;
-  min-height: 100dvh;
+  min-height: 100dvh; /* replaces the line above where dvh is supported */
   font-family: Inter, "Segoe UI", sans-serif;
 }
 
@@ -78,93 +109,45 @@ a {
   color: inherit;
   text-decoration: none;
 }
-.task-status {
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9px;
-}
 
-.task-status-icon {
-  width: 1.2rem;
-  height: 1.2rem;
-  color: inherit;
-}
+/* ==========================================================================
+   3. ICONS
+   ========================================================================== */
 
-.task-status.is-done {
-  background: rgba(76, 196, 196, 0.16);
-  color: var(--primary-strong);
-}
-
-.task-status.is-taken {
-  background: rgba(96, 165, 250, 0.16);
-  color: #60a5fa;
-}
-
-.task-status.is-pending {
-  background: rgba(148, 163, 184, 0.14);
-  color: var(--muted);
-}
-
-.task-status.is-overdue {
-  background: rgba(228, 87, 87, 0.14);
-  color: #e45757;
-}
-
-.task-row {
-  position: relative;
-}
-
-/* Replace the earlier .task-mine-check rules with this */
-.task-mine-check {
-  -webkit-appearance: none;
-  appearance: none;
-  position: absolute;
-  right: 6px;
-  bottom: 10px;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  border: 2px solid var(--primary-strong);
-  border-radius: 7px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.task-mine-check:checked {
-  background: var(--primary-strong);
-}
-
-.task-mine-check:checked::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 1px;
-  width: 5px;
-  height: 10px;
-  border: solid #fff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.task-mine-check:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
+/* Color shared by every inline icon */
 .icon-base,
+.button-icon,
 .nav-icon,
 .task-check-icon,
 .task-arrow-icon,
-.utility-icon-svg,
-.button-icon {
-  width: 1rem;
-  height: 1rem;
+.utility-icon-svg {
   color: var(--icon-color);
 }
 
+/* Default size, then per-icon sizes */
+.icon-base,
+.button-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.nav-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.task-check-icon,
+.task-arrow-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.utility-icon-svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* Icons inside buttons and links render as blocks so they center cleanly */
 button .icon-base,
 button .button-icon,
 .link .icon-base,
@@ -172,6 +155,11 @@ a .icon-base {
   display: block;
 }
 
+/* ==========================================================================
+   4. APP SHELL
+   ========================================================================== */
+
+/* Full-height column: header, scrolling content, bottom nav */
 .app-layout {
   width: 100%;
   max-width: 1920px;
@@ -190,6 +178,7 @@ a .icon-base {
   overscroll-behavior: none;
 }
 
+/* The only scrolling region of the app */
 .main-content {
   flex: 1 1 auto;
   min-height: 0;
@@ -201,6 +190,7 @@ a .icon-base {
   padding: 0 12px 16px;
 }
 
+/* Page title bar with back link and action button */
 .top-bar {
   display: flex;
   justify-content: space-between;
@@ -249,6 +239,56 @@ a .icon-base {
   justify-content: center;
 }
 
+/* Bottom navigation */
+.bottom-nav-shell {
+  flex: 0 0 auto;
+  width: 100%;
+  background: var(--nav-bg);
+  padding: 8px 12px calc(14px + var(--safe-bottom));
+  overscroll-behavior: none;
+}
+
+body[data-theme="light"] .bottom-nav-shell {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.bottom-nav {
+  width: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0 6px;
+  z-index: 10;
+  overscroll-behavior: none;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 4px;
+  font-size: 0.58rem;
+  color: rgba(255, 255, 255, 0.64);
+  border-radius: 12px;
+}
+
+body[data-theme="light"] .nav-item {
+  color: var(--muted);
+}
+
+.nav-item.active .nav-icon {
+  color: var(--primary-strong);
+}
+
+/* ==========================================================================
+   5. SHARED COMPONENTS
+   ========================================================================== */
+
+/* Card surface: background, border, radius and shadow shared by many cards.
+   Padding and margins are set on each card further down. */
 .profile-card,
 .profile-summary,
 .profile-settings,
@@ -267,6 +307,105 @@ a .icon-base {
   box-shadow: var(--panel-shadow);
 }
 
+/* Row with content on both ends */
+.chart-header,
+.detail-stat-top,
+.meta-row,
+.login-inline-row,
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Muted text color helper */
+.profile-subtext,
+.profile-role,
+.profile-email,
+.detail-stat small,
+.doc-subtext,
+.settings-meta,
+.section-subtitle,
+.panel-header small,
+.chart-range,
+.utility-subline,
+.login-card p,
+.preview-footer,
+.meta-row span,
+.signup-line,
+.login-field span,
+.checkbox-row span,
+.muted {
+  color: var(--muted);
+}
+
+/* Text-style link or button, such as "View all" */
+.text-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-strong);
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.text-link:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.chip {
+  color: var(--muted);
+  font-size: 0.7rem;
+  background: rgba(148, 163, 184, 0.08);
+  padding: 5px 8px;
+  border-radius: 999px;
+}
+
+.empty-state {
+  margin: 0;
+  padding: 10px 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+/* Buttons: shared shape, then secondary (soft) and primary (gradient) looks */
+.secondary-button,
+.primary-button,
+.theme-option,
+.login-button,
+.login-secondary {
+  border: none;
+  border-radius: 18px;
+  height: 46px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.secondary-button,
+.theme-option,
+.login-secondary {
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--heading);
+  border: 1px solid var(--line);
+}
+
+.primary-button,
+.login-button {
+  background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+  color: white;
+}
+
+/* ==========================================================================
+   6. PROFILE AND AVATAR
+   ========================================================================== */
+
 .profile-card {
   display: flex;
   align-items: center;
@@ -275,6 +414,7 @@ a .icon-base {
   margin-top: 8px;
 }
 
+/* Inside the app header the card loses its surface */
 .app-header .profile-card {
   width: 100%;
   min-height: 76px;
@@ -331,26 +471,19 @@ a .icon-base {
   font-weight: 700;
 }
 
-.profile-subtext,
-.profile-role,
-.profile-email,
-.detail-stat small,
-.doc-subtext,
-.settings-meta,
-.section-subtitle,
-.panel-header small,
-.chart-range,
-.utility-subline,
-.login-card p,
-.preview-footer,
-.meta-row span,
-.signup-line,
-.login-field span,
-.checkbox-row span,
-.text-link,
-.muted {
-  color: var(--muted);
+.profile-name.large {
+  font-size: 1.6rem;
 }
+
+.profile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ==========================================================================
+   7. HOME OVERVIEW
+   ========================================================================== */
 
 .welcome-copy {
   padding: 24px 6px 10px;
@@ -424,6 +557,11 @@ a .icon-base {
   font-size: 0.72rem;
 }
 
+/* ==========================================================================
+   8. PANELS AND LIST CONTAINERS
+   ========================================================================== */
+
+/* Card that wraps a page section (surface comes from section 5) */
 .content-panel {
   padding: 16px 14px 14px;
   margin-top: 16px;
@@ -442,25 +580,37 @@ a .icon-base {
   color: var(--heading);
 }
 
-.text-link {
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--primary-strong);
-}
-
 .tasks-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
+/* Tighter variant of .tasks-list */
 .compact-list {
   gap: 8px;
 }
+/* Small variant for compact Home rows */
+.task-status-sm {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  border-radius: 6px;
+}
 
+.task-status-sm .task-status-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+/* ==========================================================================
+   9. TASKS
+   ========================================================================== */
+
+/* ---- 9.1 Row container ------------------------------------------------- */
+
+/* Base row, also used for the compact rows on Home */
 .task-row {
-  position: relative;
-
   display: flex;
   align-items: center;
   gap: 10px;
@@ -471,57 +621,110 @@ a .icon-base {
   cursor: pointer;
 }
 
-.task-summary-row {
-  cursor: pointer;
+/* Detailed card row on the task list page: top aligned, roomier */
+.task-object-row {
+  align-items: flex-start;
+  padding: 12px 10px;
 }
 
-.task-row.done {
-  border-color: rgba(76, 196, 196, 0.2);
-}
-
+/* Row for unassigned tasks */
 .available-row {
   background: rgba(148, 163, 184, 0.04);
   border-color: rgba(148, 163, 184, 0.08);
 }
 
-.task-check {
-  width: 20px;
-  height: 20px;
+/* Completed row: faint teal border and dimmed */
+.task-row.done {
+  border-color: rgba(76, 196, 196, 0.2);
+  opacity: 0.6;
+}
+
+/* ---- 9.2 Status badge (Done / Overdue / Taken / Pending) -------------- */
+
+.task-status {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
-  background: rgba(76, 196, 196, 0.14);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+/* Assignee photo replaces the icon, so the badge becomes a circle */
+.task-status:has(.task-status-photo) {
+  border-radius: 50%;
+}
+
+.task-status-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.task-status-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: inherit;
+}
+
+.task-status.is-done {
+  background: rgba(76, 196, 196, 0.16);
   color: var(--primary-strong);
 }
 
-.task-toggle {
-  width: 20px;
-  height: 20px;
-  border: none;
-  background: rgba(76, 196, 196, 0.14);
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--primary-strong);
-  padding: 0;
-  cursor: pointer;
+.task-status.is-taken {
+  background: rgba(96, 165, 250, 0.16);
+  color: #60a5fa;
 }
 
-.task-check.empty-check {
-  background: rgba(148, 163, 184, 0.08);
-}
-
-.task-check-icon,
-.task-arrow-icon {
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
-.task-check-icon.muted {
+.task-status.is-pending {
+  background: rgba(148, 163, 184, 0.14);
   color: var(--muted);
 }
+
+.task-status.is-overdue {
+  background: rgba(228, 87, 87, 0.14);
+  color: #e45757;
+}
+
+/* ---- 9.3 Left column: status badge with assignee photo below ---------- */
+
+.task-lead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.task-assignee {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(96, 165, 250, 0.16);
+  color: #60a5fa;
+}
+
+.task-assignee img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.task-assignee-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* ---- 9.4 Middle column: title, dates, tags, description --------------- */
 
 .task-copy {
   flex: 1;
@@ -535,11 +738,6 @@ a .icon-base {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.task-object-row {
-  align-items: flex-start;
-  padding: 12px 10px;
 }
 
 .task-name-row {
@@ -568,126 +766,12 @@ a .icon-base {
   color: var(--muted);
   margin: 6px 0;
 }
-.task-mine-check {
-  position: absolute;
-  right: 8px;
-  bottom: 10px;
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--primary-strong);
-  cursor: pointer;
-}
-A .task-mine-check:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
+
 .task-tag-list {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 8px;
-}
-
-/* Task detail page */
-.task-detail-panel {
-  margin-top: 8px;
-}
-
-.task-detail-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.task-detail-header h2 {
-  margin: 6px 0 0;
-  color: var(--heading);
-  font-size: 1.2rem;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.detail-status {
-  display: inline-flex;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(76, 196, 196, 0.13);
-  color: var(--primary-strong);
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-transform: capitalize;
-}
-
-.task-toggle-detail {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  border-radius: 12px;
-}
-
-.task-toggle-detail .task-check-icon {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-.task-detail-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--soft-card);
-}
-
-/* A lone last item spans the full row */
-.detail-item:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-
-.detail-item span,
-.detail-label {
-  color: var(--muted);
-  font-size: 0.66rem;
-  font-weight: 600;
-}
-
-.detail-item strong {
-  color: var(--heading);
-  font-size: 0.82rem;
-  overflow-wrap: anywhere;
-}
-
-.detail-block {
-  margin-top: 14px;
-}
-
-.detail-label {
-  display: block;
-  margin-bottom: 6px;
-}
-
-.detail-block p {
-  margin: 0;
-  color: var(--text);
-  font-size: 0.82rem;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-/* Keep line breaks from the description textarea in the list view */
-.task-summary {
-  white-space: pre-wrap;
 }
 
 .task-tag {
@@ -702,15 +786,36 @@ A .task-mine-check:disabled {
   white-space: nowrap;
 }
 
+/* Description: keeps line breaks, clamped to 3 lines with an ellipsis */
 .task-summary {
   color: var(--muted);
   font-size: 0.68rem;
   line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
+/* Short single-line note used on Home rows */
 .task-note {
   color: var(--muted);
   font-size: 0.68rem;
+}
+
+/* ---- 9.5 Right column: arrow, tickbox / lock badge -------------------- */
+
+.task-side {
+  align-self: stretch;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .task-arrow {
@@ -719,6 +824,97 @@ A .task-mine-check:disabled {
   margin-top: 3px;
 }
 
+/* "Assigned to me" tickbox (custom drawn) */
+.task-mine-check {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative; /* anchors the check mark below */
+  flex: 0 0 auto;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin: 0;
+  border: 2px solid var(--primary-strong);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.task-mine-check:checked {
+  background: var(--primary-strong);
+}
+
+.task-mine-check:checked::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.9rem;
+  border: solid #fff;
+  border-width: 0 0.16rem 0.16rem 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* Lock badge shown instead of the tickbox when it cannot be used */
+.task-mine-lock {
+  flex: 0 0 auto;
+  width: 1.9rem;
+  height: 1.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--muted);
+}
+
+.task-mine-lock-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.task-mine-lock.is-taken {
+  background: rgba(96, 165, 250, 0.16);
+  color: #60a5fa;
+}
+
+.task-mine-lock.is-done {
+  background: rgba(76, 196, 196, 0.16);
+  color: var(--primary-strong);
+}
+
+/* ---- 9.6 Compact Home rows (small icon box) --------------------------- */
+
+.task-check,
+.task-toggle {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgba(76, 196, 196, 0.14);
+  color: var(--primary-strong);
+}
+
+/* Button version of the icon box (likely unused now) */
+.task-toggle {
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.task-check.empty-check {
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.task-check-icon.muted {
+  color: var(--muted);
+}
+
+/* Divider and heading between the "My tasks" and "Available" lists on Home */
 .task-divider {
   height: 1px;
   background: var(--line);
@@ -731,6 +927,8 @@ A .task-mine-check:disabled {
   font-size: 0.74rem;
   font-weight: 700;
 }
+
+/* ---- 9.7 Progress bar -------------------------------------------------- */
 
 .progress-bar {
   position: relative;
@@ -748,6 +946,95 @@ A .task-mine-check:disabled {
   background: linear-gradient(90deg, var(--primary), var(--primary-strong));
   border-radius: inherit;
 }
+
+/* ---- 9.8 Completed block inside "My tasks" ---------------------------- */
+
+.task-completed {
+  margin-bottom: 14px;
+  padding: 10px;
+  border: 1px solid rgba(76, 196, 196, 0.35);
+  border-radius: 16px;
+  background: rgba(76, 196, 196, 0.07);
+}
+
+.task-completed-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--primary-strong);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.task-completed-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.task-completed-count {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(76, 196, 196, 0.18);
+  font-size: 0.66rem;
+  letter-spacing: 0;
+}
+
+/* Struck-through titles for completed tasks */
+.task-completed .task-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--muted);
+}
+
+/* ---- 9.9 Sort bar ------------------------------------------------------ */
+
+.sort-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sort-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.sort-bar-icon {
+  flex: 0 0 auto;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--muted);
+}
+
+.sort-chip {
+  flex: 0 0 auto;
+  min-height: 2rem;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.sort-chip.active {
+  border-color: var(--primary-strong);
+  background: rgba(76, 196, 196, 0.16);
+  color: var(--primary-strong);
+}
+
+/* ---- 9.10 Grocery list (currently commented out in the page) ---------- */
 
 .grocery-panel {
   margin-top: 18px;
@@ -779,70 +1066,284 @@ A .task-mine-check:disabled {
   box-shadow: 0 0 0 4px rgba(76, 196, 196, 0.12);
 }
 
-.bottom-nav-shell {
+/* ==========================================================================
+   10. TASK DETAIL PAGE
+   ========================================================================== */
+
+.task-detail-panel {
+  margin-top: 8px;
+}
+
+/* Status colors for the whole panel, read through --tone and --tone-bg */
+.task-detail-panel[data-status="done"] {
+  --tone: var(--primary-strong);
+  --tone-bg: rgba(76, 196, 196, 0.16);
+}
+
+.task-detail-panel[data-status="overdue"] {
+  --tone: #e45757;
+  --tone-bg: rgba(228, 87, 87, 0.14);
+}
+
+.task-detail-panel[data-status="taken"] {
+  --tone: #60a5fa;
+  --tone-bg: rgba(96, 165, 250, 0.16);
+}
+
+.task-detail-panel[data-status="pending"] {
+  --tone: var(--muted);
+  --tone-bg: rgba(148, 163, 184, 0.14);
+}
+
+/* Header: big status badge, title, completion check */
+.task-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.task-detail-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.task-detail-header h2 {
+  margin: 6px 0 0;
+  color: var(--heading);
+  font-size: 1.2rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* Large version of the status badge from section 9.2 */
+.task-status-lg {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 14px;
+}
+
+.task-status-lg .task-status-icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.detail-status {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tone-bg);
+  color: var(--tone);
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.detail-check {
   flex: 0 0 auto;
-  width: 100%;
-  background: var(--nav-bg);
-  padding: 8px 12px calc(14px + var(--safe-bottom));
-  overscroll-behavior: none;
-}
-
-body[data-theme="light"] .bottom-nav-shell {
-  background: rgba(255, 255, 255, 0.78);
-}
-
-.bottom-nav {
-  width: 100%;
-  max-width: 1920px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 0 6px;
-  z-index: 10;
-  overscroll-behavior: none;
-}
-
-body[data-theme="light"] .bottom-nav {
-  background: transparent;
-}
-
-body[data-theme="light"] .nav-item {
+  display: inline-flex;
   color: var(--muted);
 }
 
-.nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 8px 4px;
-  font-size: 0.58rem;
-  color: rgba(255, 255, 255, 0.64);
-  border-radius: 12px;
-}
-
-.nav-item.active {
-  background: transparent;
-  box-shadow: none;
-}
-
-.nav-item.active .nav-icon {
+.detail-check.is-done {
   color: var(--primary-strong);
 }
 
-.nav-icon {
+.detail-check-icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* Action buttons and the lock note */
+.detail-actions {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.detail-actions .primary-button,
+.detail-actions .secondary-button {
+  width: 100%;
+}
+
+.detail-action-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: currentColor;
+}
+
+.detail-lock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--soft-card);
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* Inside .detail-actions the grid gap handles spacing */
+.detail-actions .detail-lock {
+  margin: 0;
+}
+
+.detail-lock-icon {
+  flex: 0 0 auto;
   width: 1.1rem;
   height: 1.1rem;
 }
 
-/* .utility-screen,
-.documents-screen,
-.profile-screen,
-.document-detail-screen {
-  padding-bottom: 120px;
-} */
+/* Info tiles (due date, issue date, status) */
+.task-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
 
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft-card);
+}
+
+/* A lone last tile spans the full row */
+.detail-item:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.detail-item span,
+.detail-label {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.detail-item strong {
+  color: var(--heading);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.detail-note {
+  color: var(--tone);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.detail-item .detail-status-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tone);
+}
+
+.detail-status-inline-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* People rows (issued by, assigned to) */
+.detail-people {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.detail-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft-card);
+}
+
+.detail-person.is-empty {
+  background: transparent;
+  border: 1px dashed var(--line);
+}
+
+.detail-avatar {
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(96, 165, 250, 0.16);
+  color: #60a5fa;
+}
+
+.detail-person.is-empty .detail-avatar {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--muted);
+}
+
+.detail-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-avatar-icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.detail-person-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.detail-person-copy span {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.detail-person-copy strong {
+  color: var(--heading);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+/* Description and category blocks */
+.detail-block {
+  margin-top: 14px;
+}
+
+.detail-label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.detail-block p {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   11. UTILITY AND CHARTS
+   ========================================================================== */
+
+/* Shared padding for stat-style cards (some are overridden in section 12) */
 .utility-overview,
 .chart-card,
 .detail-stat,
@@ -870,11 +1371,6 @@ body[data-theme="light"] .nav-item {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.utility-icon-svg {
-  width: 1.2rem;
-  height: 1.2rem;
 }
 
 .utility-total-value {
@@ -913,27 +1409,9 @@ body[data-theme="light"] .nav-item {
   margin-top: 18px;
 }
 
-.chart-header,
-.detail-stat-top,
-.meta-row,
-.login-inline-row,
-.settings-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
 .chart-header {
   color: var(--heading);
   font-weight: 700;
-}
-
-.chip {
-  color: var(--muted);
-  font-size: 0.7rem;
-  background: rgba(148, 163, 184, 0.08);
-  padding: 5px 8px;
-  border-radius: 999px;
 }
 
 .chart-range {
@@ -1029,110 +1507,140 @@ body[data-theme="light"] .nav-item {
   gap: 12px;
 }
 
-.secondary-button,
-.primary-button,
-.theme-option,
-.login-button,
-.login-secondary {
-  border: none;
-  border-radius: 18px;
-  height: 46px;
+/* ==========================================================================
+   12. DOCUMENTS
+   ========================================================================== */
+
+.document-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+  padding: 14px 0 20px;
+}
+
+.document-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.document-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.document-card-image,
+.document-card-placeholder {
+  width: 100%;
+  height: 148px;
+  object-fit: cover;
+}
+
+.document-card-placeholder {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--soft-card);
+  color: var(--primary-strong);
+  font-size: 0.8rem;
   font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+}
+
+.document-card-content {
+  display: flex;
+  min-height: 132px;
+  flex: 1;
+  flex-direction: column;
+  padding: 14px;
+}
+
+.document-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.secondary-button,
-.theme-option,
-.login-secondary {
-  background: rgba(148, 163, 184, 0.08);
-  color: var(--heading);
-  border: 1px solid var(--line);
-}
-
-.primary-button,
-.login-button {
-  background: linear-gradient(135deg, var(--primary), var(--primary-strong));
-  color: white;
-}
-
-.family-strip {
-  margin-top: 22px;
-}
-
-.family-members {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: center;
-}
-
-.family-avatar {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #17212d;
-  border: 2px solid rgba(255, 255, 255, 0.6);
-  cursor: pointer;
-  padding: 0;
-}
-
-.family-avatar.active {
-  border-color: var(--primary-strong);
-  box-shadow: 0 0 0 3px rgba(76, 196, 196, 0.15);
-}
-
-.document-list {
-  margin-top: 20px;
-  padding: 12px 12px 8px;
-}
-
-.document-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 8px;
-  border-radius: 14px;
-}
-
-.document-row + .document-row {
-  border-top: 1px solid var(--line);
-}
-
-.doc-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: rgba(76, 196, 196, 0.1);
+.document-category {
   color: var(--primary-strong);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.56rem;
+  font-size: 0.68rem;
   font-weight: 700;
-}
-
-.doc-meta {
-  flex: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .doc-title {
   color: var(--heading);
   font-size: 0.9rem;
   font-weight: 700;
+  line-height: 1.35;
+  margin: 5px 0 0;
 }
 
 .doc-arrow {
   color: var(--muted);
   display: inline-flex;
+  flex: 0 0 auto;
+  margin-top: 4px;
+}
+
+.document-card-provider {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.document-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.document-card-footer strong {
+  color: var(--heading);
+  font-size: 0.8rem;
+}
+
+.documents-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 32px 20px;
+  text-align: center;
+}
+
+.documents-empty h2,
+.documents-empty p {
+  margin: 0;
+}
+
+.documents-empty h2 {
+  color: var(--heading);
+  font-size: 1.05rem;
+}
+
+.documents-empty p {
+  max-width: 360px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.documents-empty .documents-permission-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .document-preview-card {
@@ -1156,6 +1664,30 @@ body[data-theme="light"] .nav-item {
   font-size: 0.7rem;
 }
 
+.document-image-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.document-image-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.document-image-empty {
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--soft-card);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .property-card {
   margin-top: 14px;
   padding-top: 12px;
@@ -1172,6 +1704,13 @@ body[data-theme="light"] .nav-item {
   border-bottom: none;
 }
 
+.document-description p {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+
 .meta-row strong {
   font-size: 0.82rem;
   color: var(--heading);
@@ -1181,21 +1720,15 @@ body[data-theme="light"] .nav-item {
   margin-top: 18px;
 }
 
+/* ==========================================================================
+   13. PROFILE SETTINGS AND THEME SWITCHER
+   ========================================================================== */
+
 .profile-summary,
 .profile-settings,
 .settings-list {
   margin-top: 20px;
   padding: 18px 16px;
-}
-
-.profile-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.profile-name.large {
-  font-size: 1.6rem;
 }
 
 .settings-header {
@@ -1263,6 +1796,10 @@ body[data-theme="light"] .nav-item {
   color: #e45757;
 }
 
+/* ==========================================================================
+   14. LOGIN AND AUTH SCREENS
+   ========================================================================== */
+
 .login-screen {
   display: flex;
   flex-direction: column;
@@ -1305,6 +1842,34 @@ body[data-theme="light"] .nav-item {
   line-height: 1.5;
 }
 
+.login-card {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: clamp(20px, 3vw, 28px);
+  padding: clamp(20px, 4vw, 30px) clamp(16px, 3.5vw, 26px);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+}
+
+.login-card p {
+  line-height: 1.5;
+}
+
+.login-badge {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .login-card-heading {
   width: 100%;
   text-align: left;
@@ -1321,6 +1886,202 @@ body[data-theme="light"] .nav-item {
   font-size: 0.78rem;
 }
 
+/* Form fields */
+.login-form {
+  width: 100%;
+}
+
+.login-field {
+  display: block;
+  text-align: left;
+  margin-bottom: 12px;
+}
+
+.login-field > span:first-child,
+.login-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.login-input-wrap {
+  width: 100%;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--muted);
+}
+
+body[data-theme="dark"] .login-input-wrap {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.login-input-wrap > svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.login-input-wrap:focus-within {
+  border-color: var(--primary-strong);
+  box-shadow: 0 0 0 3px var(--icon-soft);
+}
+
+.login-field input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--heading);
+  font-size: 16px; /* 16px stops iOS from zooming on focus */
+}
+
+.login-field input::placeholder {
+  color: var(--muted);
+}
+
+.login-password-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.login-password-toggle svg {
+  width: 17px;
+  height: 17px;
+}
+
+.login-password-toggle:disabled {
+  cursor: wait;
+}
+
+/* "Remember me" and "Forgot password" row (flex base is in section 5) */
+.login-inline-row {
+  gap: 8px;
+  margin: 6px 0 16px;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.checkbox-row input {
+  accent-color: var(--primary-strong);
+}
+
+/* Buttons (shape and colors come from section 5) */
+.login-button {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  font-size: 0.86rem;
+}
+
+.login-button:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+.login-secondary {
+  width: 100%;
+  min-height: 44px;
+  background: rgba(255, 255, 255, 0.35);
+  font-size: 0.78rem;
+}
+
+.login-secondary svg {
+  width: 17px;
+  height: 17px;
+  color: var(--primary-strong);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.divider::before,
+.divider::after {
+  height: 1px;
+  flex: 1;
+  content: "";
+  background: var(--line);
+}
+
+.signup-line {
+  margin-top: 14px;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+/* Feedback messages */
+.login-message {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.login-card p.login-message-error {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+body[data-theme="dark"] .login-card p.login-message-error {
+  color: #ff6b6b;
+}
+
+.login-message--success {
+  color: #13845c;
+}
+
+body[data-theme="dark"] .login-message--success {
+  color: #75e4bb;
+}
+
+/* Spinner */
+.login-spinner {
+  width: 1.1em;
+  height: 1.1em;
+  flex: 0 0 auto;
+  animation: login-spin 0.8s linear infinite;
+}
+
+.login-button .login-spinner {
+  width: 17px;
+  height: 17px;
+}
+
+@keyframes login-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Full-screen states while auth is resolving */
 .auth-loading {
   min-height: 100dvh;
   display: flex;
@@ -1349,254 +2110,9 @@ body[data-theme="dark"] .auth-error {
   color: #ffaaa3;
 }
 
-.login-spinner {
-  width: 1.1em;
-  height: 1.1em;
-  flex: 0 0 auto;
-  animation: login-spin 0.8s linear infinite;
-}
-
-@keyframes login-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.login-card {
-  width: 100%;
-  margin-top: 0;
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: clamp(20px, 3vw, 28px);
-  padding: clamp(20px, 4vw, 30px) clamp(16px, 3.5vw, 26px);
-  border: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  text-align: left;
-}
-
-.login-badge {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 12px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, var(--primary), var(--primary-strong));
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
-}
-
-.login-card p {
-  line-height: 1.5;
-}
-
-.login-form {
-  width: 100%;
-}
-
-.login-field {
-  display: block;
-  text-align: left;
-  margin-bottom: 12px;
-}
-
-.login-field > span:first-child,
-.login-field-label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.login-input-wrap {
-  width: 100%;
-  height: 46px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 0;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.35);
-  color: var(--muted);
-}
-
-body[data-theme="dark"] .login-input-wrap {
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.login-input-wrap > svg {
-  width: 17px;
-  height: 17px;
-  flex: 0 0 auto;
-}
-
-.login-field input {
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--heading);
-  font-size: 16px;
-}
-
-.login-field input::placeholder {
-  color: var(--muted);
-}
-
-.login-input-wrap:focus-within {
-  border-color: var(--primary-strong);
-  box-shadow: 0 0 0 3px var(--icon-soft);
-}
-
-.login-password-toggle {
-  flex: 0 0 auto;
-  display: inline-flex;
-  padding: 4px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.login-password-toggle svg {
-  width: 17px;
-  height: 17px;
-}
-
-.login-password-toggle:disabled {
-  cursor: wait;
-}
-
-.login-inline-row {
-  align-items: center;
-  gap: 8px;
-  margin: 6px 0 16px;
-}
-
-.checkbox-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.72rem;
-  color: var(--muted);
-}
-
-.checkbox-row input {
-  accent-color: var(--primary-strong);
-}
-
-.text-link {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--primary-strong);
-  cursor: pointer;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.text-link:disabled {
-  cursor: wait;
-  opacity: 0.65;
-}
-
-.login-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 46px;
-  padding: 0 16px;
-  font-size: 0.86rem;
-}
-
-.login-button:disabled {
-  cursor: wait;
-  opacity: 0.75;
-}
-
-.login-button .login-spinner {
-  width: 17px;
-  height: 17px;
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 18px 0 12px;
-  color: var(--muted);
-  text-transform: uppercase;
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-}
-
-.divider::before,
-.divider::after {
-  height: 1px;
-  flex: 1;
-  content: "";
-  background: var(--line);
-}
-
-.login-secondary {
-  width: 100%;
-  min-height: 44px;
-  background: rgba(255, 255, 255, 0.35);
-  font-size: 0.78rem;
-}
-
-.login-secondary svg {
-  width: 17px;
-  height: 17px;
-  color: var(--primary-strong);
-}
-
-.signup-line {
-  margin-top: 14px;
-  font-size: 0.72rem;
-  text-align: center;
-}
-
-.login-message {
-  margin: 0 0 12px;
-  font-size: 0.78rem;
-  line-height: 1.45;
-}
-
-.login-card p.login-message-error {
-  color: #dc2626;
-  font-weight: 600;
-}
-
-body[data-theme="dark"] .login-card p.login-message-error {
-  color: #ff6b6b;
-}
-
-.login-message--success {
-  color: #13845c;
-}
-
-body[data-theme="dark"] .login-message--success {
-  color: #75e4bb;
-}
-
-.empty-state {
-  margin: 0;
-  padding: 10px 4px;
-  color: var(--muted);
-  font-size: 0.82rem;
-  text-align: center;
-}
+/* ==========================================================================
+   15. FORMS AND DIALOG
+   ========================================================================== */
 
 .form-dialog-backdrop {
   position: fixed;
@@ -1620,6 +2136,10 @@ body[data-theme="dark"] .login-message--success {
   box-shadow: var(--shadow);
 }
 
+.form-dialog.document-form-dialog {
+  width: min(100%, 720px);
+}
+
 .form-dialog-header {
   display: flex;
   align-items: center;
@@ -1637,6 +2157,12 @@ body[data-theme="dark"] .login-message--success {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.document-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .item-form-field {
@@ -1659,7 +2185,7 @@ body[data-theme="dark"] .login-message--success {
   outline: none;
   background: var(--card-bg);
   color: var(--heading);
-  font-size: 16px;
+  font-size: 16px; /* 16px stops iOS from zooming on focus */
 }
 
 .item-form-field textarea {
@@ -1699,29 +2225,9 @@ body[data-theme="dark"] .login-message--success {
   border-radius: 10px;
 }
 
-.doc-thumbnail {
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
-  object-fit: cover;
-  border-radius: 12px;
-}
-
-.document-image-gallery {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.document-image-empty {
-  min-height: 180px;
-  display: grid;
-  place-items: center;
-  border-radius: 18px;
-  background: var(--soft-card);
-  color: var(--muted);
-  font-size: 0.85rem;
-}
+/* ==========================================================================
+   16. LOADING SKELETONS
+   ========================================================================== */
 
 .loading-shell {
   display: flex;
@@ -1732,6 +2238,7 @@ body[data-theme="dark"] .login-message--success {
   padding-top: 12px;
 }
 
+/* Shimmer background shared by all skeleton blocks */
 .skeleton-header,
 .skeleton-card,
 .skeleton-row,
@@ -1786,9 +2293,22 @@ body[data-theme="dark"] .login-message--success {
   }
 }
 
+/* ==========================================================================
+   17. RESPONSIVE OVERRIDES
+   ========================================================================== */
+
+/* Small phones */
 @media (max-width: 420px) {
-  .app-layout {
-    width: 100%;
+  .document-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .document-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-dialog.document-form-dialog {
+    padding: 16px;
   }
 
   .login-page {
@@ -1807,8 +2327,9 @@ body[data-theme="dark"] .login-message--success {
     flex-wrap: wrap;
   }
 
+  /* Single-line text with an ellipsis.
+     .task-summary is intentionally not listed: it keeps its 3-line clamp. */
   .task-title,
-  .task-summary,
   .task-note,
   .section-subtitle,
   .doc-title,
@@ -1818,13 +2339,5 @@ body[data-theme="dark"] .login-message--success {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-}
-
-@media (min-width: 960px) {
-  .app-layout {
-    width: 100%;
-    max-width: 1920px;
-    height: 100dvh;
   }
 }

@@ -22,11 +22,18 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
+  setDoc,
   Timestamp,
   where,
   writeBatch,
 } from "firebase/firestore";
-import { auth, db } from "./client";
+import { auth, db, storage } from "./client";
+import {
+  deleteObject,
+  getDownloadURL,
+  ref,
+  uploadBytes,
+} from "firebase/storage";
 
 export { analytics, auth, db, firebaseConfig } from "./client";
 
@@ -305,7 +312,7 @@ export async function deleteTask(taskId) {
 const toISO = (ts) => ts?.toDate?.().toISOString() ?? ts ?? null;
 
 const mapTask = (d) => {
-  // why we need this 
+  // why we need this
   // ex: snap.docs[0]
   // a DocumentSnapshot, not your task:
   //   .id      -> "abc123"
@@ -349,6 +356,177 @@ export function observeTasks(householdId, onChange, onError) {
     );
   } catch (err) {
     logError("observeTasks", err);
+    throw err;
+  }
+}
+/* ------------------------------ Online household data sharing ------------------------------ */
+
+export function observeHouseholdMembers(householdId, onChange, onError) {
+  try {
+    const q = query(
+      collection(db, "users"),
+      where("householdId", "==", householdId),
+    );
+    return onSnapshot(
+      q,
+      (snap) =>
+        onChange(
+          snap.docs.map((d) => ({
+            id: d.id,
+            displayName: d.data().displayName ?? "",
+            profilePicture: d.data().profilePicture ?? null,
+          })),
+        ),
+      (err) => {
+        logError("observeHouseholdMembers", err);
+        onError?.(err);
+      },
+    );
+  } catch (err) {
+    logError("observeHouseholdMembers", err);
+    throw err;
+  }
+}
+
+/* ------------------------------ Documents ------------------------------ */
+
+const mapDocument = (snapshot) => {
+  const data = snapshot.data();
+  return {
+    id: snapshot.id,
+    ...data,
+    createdAt: data.createdAt?.toDate?.().toISOString() ?? null,
+    updatedAt: data.updatedAt?.toDate?.().toISOString() ?? null,
+  };
+};
+
+const createImageObjectId = () => {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+
+  if (typeof globalThis.crypto?.getRandomValues === "function") {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+      "",
+    );
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+};
+
+export async function getAllDocuments(householdId) {
+  try {
+    const q = query(
+      collection(db, "documents"),
+      where("householdId", "==", householdId),
+    );
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(mapDocument);
+  } catch (err) {
+    logError("getAllDocuments", err);
+    throw err;
+  }
+}
+
+export async function createDocument({
+  householdId,
+  createdBy,
+  title,
+  category,
+  provider = "",
+  referenceNumber = "",
+  amount = null,
+  currency = "",
+  billingPeriodStart = "",
+  billingPeriodEnd = "",
+  dueDate = "",
+  renewalDate = "",
+  description = "",
+  responsibleMemberId = "",
+  images = [],
+}) {
+  try {
+    if (!householdId) throw new Error("A household is required to save a document.");
+    if (images.some((image) => !image.type.startsWith("image/"))) {
+      throw new Error("Documents can only include image attachments.");
+    }
+
+    const documentRef = doc(collection(db, "documents"));
+    const uploadedImages = [];
+    const uploadedRefs = [];
+
+    try {
+      for (const [index, image] of images.entries()) {
+        const imageRef = ref(
+          storage,
+          `documents/${documentRef.id}/images/${createImageObjectId()}-${index}`,
+        );
+        const upload = await uploadBytes(imageRef, image);
+        uploadedRefs.push(imageRef);
+        uploadedImages.push({
+          name: image.name,
+          contentType: upload.metadata.contentType ?? image.type,
+          size: image.size,
+          storagePath: imageRef.fullPath,
+          downloadUrl: await getDownloadURL(imageRef),
+        });
+      }
+
+      await setDoc(documentRef, {
+        householdId,
+        title: title.trim(),
+        category,
+        provider: provider.trim(),
+        referenceNumber: referenceNumber.trim(),
+        amount: amount === "" || amount == null ? null : Number(amount),
+        currency: currency.trim(),
+        billingPeriodStart: billingPeriodStart || null,
+        billingPeriodEnd: billingPeriodEnd || null,
+        dueDate: dueDate || null,
+        renewalDate: renewalDate || null,
+        description: description.trim(),
+        responsibleMemberId: responsibleMemberId || null,
+        images: uploadedImages,
+        createdBy,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      await Promise.all(
+        uploadedRefs.map(async (imageRef) => {
+          try {
+            await deleteObject(imageRef);
+          } catch (cleanupError) {
+            logError("createDocument cleanup", cleanupError);
+          }
+        }),
+      );
+      throw err;
+    }
+
+    return {
+      id: documentRef.id,
+      householdId,
+      title: title.trim(),
+      category,
+      provider: provider.trim(),
+      referenceNumber: referenceNumber.trim(),
+      amount: amount === "" || amount == null ? null : Number(amount),
+      currency: currency.trim(),
+      billingPeriodStart: billingPeriodStart || null,
+      billingPeriodEnd: billingPeriodEnd || null,
+      dueDate: dueDate || null,
+      renewalDate: renewalDate || null,
+      description: description.trim(),
+      responsibleMemberId: responsibleMemberId || null,
+      images: uploadedImages,
+      createdBy,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (err) {
+    logError("createDocument", err);
     throw err;
   }
 }

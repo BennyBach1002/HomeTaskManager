@@ -18,8 +18,10 @@ import { store } from "./store/store";
 import "./App.css";
 import SkeletonScreen from "./components/SkeletonScreen";
 import {
+  getAllDocuments,
   getUserProfile,
   observeAuthState,
+  observeHouseholdMembers,
   observeTasks,
 } from "./services/firebase";
 import { setAuthError, setAuthLoading, setAuthUser } from "./store/authSlice";
@@ -29,6 +31,11 @@ import {
   setTasksError,
   setTasksLoading,
 } from "./store/tasksSlice";
+import { clearMembers, setMembers } from "./store/membersSlice";
+import {
+  setDocuments,
+  setDocumentsError,
+} from "./store/documentsSlice";
 
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
@@ -124,6 +131,29 @@ function AppContent() {
   }, [dispatch]);
   const householdId = useSelector((state) => state.auth.user?.householdId);
   useEffect(() => {
+    let isCurrent = true;
+    if (!householdId) {
+      dispatch(setDocuments([]));
+      return () => {
+        isCurrent = false;
+      };
+    }
+
+    getAllDocuments(householdId)
+      .then((items) => {
+        if (isCurrent) dispatch(setDocuments(items));
+      })
+      .catch((err) => {
+        if (isCurrent) dispatch(setDocumentsError(err.message));
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [householdId, dispatch]);
+
+  // Tasks observer
+  useEffect(() => {
     if (!householdId) {
       dispatch(clearTasks());
       return;
@@ -135,6 +165,21 @@ function AppContent() {
       (err) => dispatch(setTasksError(err.message)),
     );
   }, [householdId, dispatch]);
+  // Member obersver
+  useEffect(() => {
+    if (!householdId) {
+      dispatch(clearMembers());
+      return;
+    }
+    return observeHouseholdMembers(
+      householdId,
+      (members) => dispatch(setMembers(members), console.log(members)),
+
+      console.error,
+    );
+  }, [householdId, dispatch]);
+
+  
   return (
     <BrowserRouter>
       <Routes>
@@ -184,71 +229,6 @@ function AppContent() {
 }
 
 function App() {
-  // const ran = useRef(false);
-
-  // useEffect(() => {
-  //   const unsubscribe = observeAuthState(async (user) => {
-  //     if (!user || ran.current) return; // StrictMode and re-auth guard
-  //     ran.current = true;
-
-  //     try {
-  //       const householdId = await initHousehold({
-  //         name: "150-152 Au Co",
-  //         address: "150-152 Au Co",
-  //       });
-  //       console.log("Household ready:", householdId);
-
-  //       const day = 24 * 60 * 60 * 1000;
-  //       const dummyTasks = [
-  //         {
-  //           title: "Clean kitchen counter & dishes",
-  //           description: "Wipe down counters and run the dishwasher.",
-  //           category: "Cleaning",
-  //           status: "in_progress",
-  //           assignedTo: user.uid,
-  //           dueDate: new Date(Date.now() + 1 * day),
-  //         },
-  //         {
-  //           title: "Take out the trash",
-  //           description: "Kitchen and bathroom bins.",
-  //           category: "Cleaning",
-  //           status: "todo",
-  //           assignedTo: user.uid,
-  //           dueDate: new Date(Date.now() + 2 * day),
-  //         },
-  //         {
-  //           title: "Buy groceries",
-  //           description: "Rice, eggs, vegetables, dish soap.",
-  //           category: "Shopping",
-  //           status: "todo",
-  //           assignedTo: null,
-  //           dueDate: new Date(Date.now() + 3 * day),
-  //         },
-  //         {
-  //           title: "Pay electricity bill",
-  //           description: "Due at the end of the week.",
-  //           category: "Bills",
-  //           status: "done",
-  //           assignedTo: null,
-  //           dueDate: new Date(Date.now() - 1 * day),
-  //         },
-  //       ];
-
-  //       for (const task of dummyTasks) {
-  //         const id = await createTask({
-  //           ...task,
-  //           householdId,
-  //           createdBy: user.uid,
-  //         });
-  //         console.log("Task created:", id, task.title);
-  //       }
-  //     } catch (err) {
-  //       console.error("Seed failed:", err.code, err.message);
-  //     }
-  //   });
-
-  //   return unsubscribe;
-  // }, []);
   return (
     <Provider store={store}>
       <AppContent />

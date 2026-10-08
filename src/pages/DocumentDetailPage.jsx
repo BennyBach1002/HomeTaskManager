@@ -1,108 +1,153 @@
-import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useParams } from "react-router-dom";
-import {
-  HiArrowLeft,
-  HiOutlineArrowDownTray,
-  HiOutlineShare,
-  HiXMark,
-} from "react-icons/hi2";
+import { HiArrowLeft } from "react-icons/hi2";
 import AppLayout from "../components/AppLayout";
+import SkeletonScreen from "../components/SkeletonScreen";
+
+const categoryLabels = {
+  utility: "Utility / bill",
+  insurance: "Insurance",
+  property: "Property",
+  warranty: "Warranty",
+  other: "Other",
+};
+
+const formatDate = (value) => {
+  if (!value) return "";
+  const date = new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value,
+  );
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+};
 
 function DocumentDetailPage() {
   const { id } = useParams();
-  const [loading, setLoading] = useState(true);
+  const loading = useSelector((state) => state.documents.loading);
+  const error = useSelector((state) => state.documents.error);
+  const members = useSelector((state) => state.members.byId);
   const document = useSelector((state) =>
     state.documents.items.find((item) => item.id === id),
   );
-  const images = document?.images?.length
-    ? document.images
-    : document?.preview
-      ? [document.preview]
-      : [];
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setLoading(false), 350);
-    return () => window.clearTimeout(timer);
-  }, [id]);
+  const responsibleMember = document?.responsibleMemberId
+    ? members[document.responsibleMemberId]?.displayName
+    : null;
+  const amount =
+    document?.amount == null
+      ? null
+      : `${document.currency ? `${document.currency} ` : ""}${document.amount}`;
 
   const header = (
     <div className="top-bar narrow-topbar">
-        <div className="header-nav docs-header">
-          <Link to="/documents" className="back-link" aria-label="Back">
-            <HiArrowLeft className="icon-base" />
-          </Link>
-          <div>
-            <div className="section-title">{document?.title || "Document"}</div>
+      <div className="header-nav docs-header">
+        <Link to="/documents" className="back-link" aria-label="Back">
+          <HiArrowLeft className="icon-base" />
+        </Link>
+        <div>
+          <div className="section-title">{document?.title || "Document"}</div>
+          <div className="section-subtitle">
+            {categoryLabels[document?.category] || ""}
           </div>
         </div>
-        <button className="icon-button" type="button" aria-label="Close">
-          <HiXMark className="icon-base" />
-        </button>
+      </div>
     </div>
   );
 
   return (
     <AppLayout header={header} contentClassName="document-detail-screen">
       {loading ? (
-        <div className="loading-shell detail-loading">
-          <div className="skeleton-card tall" />
-          <div className="skeleton-row" />
-        </div>
+        <SkeletonScreen />
+      ) : error ? (
+        <p className="empty-state" role="alert">
+          Could not load this document.
+        </p>
       ) : !document ? (
         <div className="empty-state">Document not found.</div>
       ) : (
         <>
           <section className="document-preview-card card-panel">
-            {images.length ? (
+            {document.images?.length ? (
               <div className="document-image-gallery">
-                {images.map((image, index) => (
-                  <img
-                    key={image}
-                    src={image}
-                    alt={`${document.title} image ${index + 1}`}
-                    className="document-preview"
-                  />
+                {document.images.map((image, index) => (
+                  <a
+                    key={image.storagePath || image.downloadUrl}
+                    href={image.downloadUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="document-image-link"
+                  >
+                    <img
+                      src={image.downloadUrl}
+                      alt={`${document.title} image ${index + 1}`}
+                      className="document-preview"
+                    />
+                    <span>{image.name || `Image ${index + 1}`}</span>
+                  </a>
                 ))}
               </div>
             ) : (
               <div className="document-image-empty">No images attached</div>
             )}
-            <div className="preview-footer">
-              <span>{images.length ? `${images.length} image${images.length === 1 ? "" : "s"}` : "No preview"}</span>
-              <span>100%</span>
-            </div>
           </section>
 
           <section className="property-card card-panel">
-            <div className="meta-row">
-              <span>Owner</span>
-              <strong>{document.owner}</strong>
-            </div>
-            {document.policyNo && (
+            {document.provider && (
               <div className="meta-row">
-                <span>Policy no.</span>
-                <strong>{document.policyNo}</strong>
+                <span>Provider</span>
+                <strong>{document.provider}</strong>
               </div>
             )}
-            <div className="meta-row">
-              <span>Renewal</span>
-              <strong>{document.renewal}</strong>
-            </div>
-            <div className="meta-row">
-              <span>File</span>
-              <strong>{document.file}</strong>
-            </div>
+            {document.referenceNumber && (
+              <div className="meta-row">
+                <span>Reference number</span>
+                <strong>{document.referenceNumber}</strong>
+              </div>
+            )}
+            {amount && (
+              <div className="meta-row">
+                <span>Amount</span>
+                <strong>{amount}</strong>
+              </div>
+            )}
+            {(document.billingPeriodStart || document.billingPeriodEnd) && (
+              <div className="meta-row">
+                <span>Billing period</span>
+                <strong>
+                  {formatDate(document.billingPeriodStart) || "—"} –{" "}
+                  {formatDate(document.billingPeriodEnd) || "—"}
+                </strong>
+              </div>
+            )}
+            {document.dueDate && (
+              <div className="meta-row">
+                <span>Payment due</span>
+                <strong>{formatDate(document.dueDate)}</strong>
+              </div>
+            )}
+            {document.renewalDate && (
+              <div className="meta-row">
+                <span>Renewal date</span>
+                <strong>{formatDate(document.renewalDate)}</strong>
+              </div>
+            )}
+            {responsibleMember && (
+              <div className="meta-row">
+                <span>Responsible member</span>
+                <strong>{responsibleMember}</strong>
+              </div>
+            )}
+            {document.description && (
+              <div className="meta-row document-description">
+                <span>Notes</span>
+                <p>{document.description}</p>
+              </div>
+            )}
           </section>
-
-          <div className="cta-row detail-buttons">
-            <button className="secondary-button" type="button">
-              <HiOutlineShare className="button-icon" /> Share
-            </button>
-            <button className="primary-button" type="button">
-              <HiOutlineArrowDownTray className="button-icon" /> Download
-            </button>
-          </div>
         </>
       )}
     </AppLayout>

@@ -1,15 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import {
-  HiMiniCheckCircle,
-  HiMiniChevronRight,
-  HiOutlineBell,
-  HiOutlineMinusCircle,
-} from "react-icons/hi2";
+import { HiMiniChevronRight, HiOutlineBell } from "react-icons/hi2";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
 import { overviewCards } from "../data/dummyData";
+import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
+
+// Small status icon (Done / Overdue / Taken / Pending) for the compact rows.
+function TaskStatusIcon({ task }) {
+  const status = getTaskStatus(task);
+  const { label, Icon } = STATUS_META[status];
+
+  return (
+    <span
+      className={`task-status task-status-sm is-${status}`}
+      role="img"
+      aria-label={label}
+      title={label}
+    >
+      <Icon className="task-status-icon" />
+    </span>
+  );
+}
 
 function HomePage() {
   const [loading, setLoading] = useState(true);
@@ -20,14 +33,27 @@ function HomePage() {
   const displayName =
     user?.displayName || user?.email?.split("@")[0] || "Home member";
   const initials = displayName.charAt(0).toUpperCase();
+  const uid = user?.uid;
 
-  const myTasks = useMemo(
-    () => tasks.filter((task) => task.status !== "completed").slice(0, 3),
-    [tasks],
+  // Every task assigned to me, any status (used for the progress text).
+  const myAssigned = useMemo(
+    () => (uid ? tasks.filter((task) => task.assignedTo === uid) : []),
+    [tasks, uid],
   );
 
+  const myCompletedCount = myAssigned.filter(
+    (task) => task.status === "completed",
+  ).length;
+
+  // Open tasks assigned to me. Same rule as "My tasks" on the tasks page.
+  const myTasks = useMemo(
+    () => myAssigned.filter((task) => task.status !== "completed").slice(0, 3),
+    [myAssigned],
+  );
+
+  // Pending tasks nobody has taken. Same rule as "Available tasks" on the tasks page.
   const availableTasks = useMemo(
-    () => tasks.filter((task) => task.status !== "completed").slice(3),
+    () => tasks.filter((task) => task.status === "pending" && !task.assignedTo),
     [tasks],
   );
 
@@ -100,8 +126,7 @@ function HomePage() {
               <div>
                 <h2>My tasks</h2>
                 <small>
-                  {tasks.filter((task) => task.status === "completed").length}{" "}
-                  of {tasks.length} complete
+                  {myCompletedCount} of {myAssigned.length} complete
                 </small>
               </div>
               <Link to="/tasks" className="text-link">
@@ -114,7 +139,7 @@ function HomePage() {
                 myTasks.map((task) => (
                   <div
                     key={task.id}
-                    className={`task-row task-summary-row ${task.status === "completed" ? "done" : ""}`}
+                    className="task-row task-summary-row"
                     onClick={() => navigate(`/tasks/${task.id}`)}
                     role="button"
                     tabIndex={0}
@@ -125,18 +150,9 @@ function HomePage() {
                       }
                     }}
                   >
-                    <span className="task-check">
-                      {task.status === "completed" ? (
-                        <HiMiniCheckCircle className="task-check-icon" />
-                      ) : (
-                        <HiOutlineMinusCircle className="task-check-icon" />
-                      )}
-                    </span>
+                    <TaskStatusIcon task={task} />
                     <div className="task-copy">
-                      <div className="task-title">{task.name}</div>
-                      <div className="task-note">
-                        {task.summary || task.description}
-                      </div>
+                      <div className="task-title">{task.title}</div>
                     </div>
                     <span className="task-arrow">
                       <HiMiniChevronRight className="task-arrow-icon" />
@@ -144,7 +160,11 @@ function HomePage() {
                   </div>
                 ))
               ) : (
-                <p className="empty-state">Currently no tasks</p>
+                <p className="empty-state">
+                  {myAssigned.length
+                    ? "All your tasks are done"
+                    : "No tasks assigned to you"}
+                </p>
               )}
             </div>
 
@@ -167,14 +187,9 @@ function HomePage() {
                       }
                     }}
                   >
-                    <span className="task-check empty-check">
-                      <HiMiniCheckCircle className="task-check-icon muted" />
-                    </span>
+                    <TaskStatusIcon task={task} />
                     <div className="task-copy">
-                      <div className="task-title">{task.name}</div>
-                      <div className="task-note">
-                        {task.summary || task.description}
-                      </div>
+                      <div className="task-title">{task.title}</div>
                     </div>
                   </div>
                 ))

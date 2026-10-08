@@ -1,17 +1,37 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { documents as initialDocuments } from "../data/dummyData";
 
+// Firestore is fetched once per household; mutations update this cached list.
 const documentsSlice = createSlice({
   name: "documents",
   initialState: {
-    items: initialDocuments,
+    items: [],
+    loading: true,
+    error: null,
   },
   reducers: {
+    setDocuments: (state, action) => {
+      state.items = action.payload;
+      state.loading = false;
+      state.error = null;
+    },
     addDocument: (state, action) => {
-      state.items.unshift(action.payload);
+      state.items = [
+        action.payload,
+        ...state.items.filter((item) => item.id !== action.payload.id),
+      ];
+    },
+    setDocumentsError: (state, action) => {
+      state.error = action.payload;
+      state.loading = false;
+    },
+    clearDocuments: (state) => {
+      state.items = [];
+      state.loading = true;
+      state.error = null;
     },
   },
 });
 
-export const { addDocument } = documentsSlice.actions;
+export const { setDocuments, addDocument, setDocumentsError, clearDocuments } =
+  documentsSlice.actions;
 export default documentsSlice.reducer;
