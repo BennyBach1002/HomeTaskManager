@@ -1,18 +1,10 @@
 import { useSelector } from "react-redux";
 import { Link, useParams } from "react-router-dom";
-import {
-  HiArrowLeft,
-  HiMiniArrowUturnLeft,
-  HiMiniCheckCircle,
-  HiMiniLockClosed,
-  HiMiniUserCircle,
-  HiMiniUserMinus,
-  HiMiniUserPlus,
-  HiOutlineMinusCircle,
-} from "react-icons/hi2";
 import AppLayout from "../components/AppLayout";
+import SkeletonScreen from "../components/SkeletonScreen";
 import { updateTask } from "../services/firebase";
 import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
+import TablerIcon from "../components/TablerIcon";
 
 const NO_MEMBERS = {};
 const relativeDays = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
@@ -45,17 +37,23 @@ const getDueNote = (task, status) => {
 
 function PersonRow({ label, person, name, isEmpty = false }) {
   return (
-    <div className={`detail-person ${isEmpty ? "is-empty" : ""}`}>
-      <span className="detail-avatar">
+    <div className="flex items-center gap-3 rounded-xl bg-base-200/50 p-3">
+      <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-base-200 text-base-content/50">
         {person?.profilePicture ? (
-          <img src={person.profilePicture} alt="" />
+          <img
+            className="size-full object-cover"
+            src={person.profilePicture}
+            alt=""
+          />
         ) : (
-          <HiMiniUserCircle className="detail-avatar-icon" />
+          <TablerIcon icon="user-circle" className="size-full p-1" />
         )}
       </span>
-      <div className="detail-person-copy">
-        <span>{label}</span>
-        <strong>{name}</strong>
+      <div className="min-w-0">
+        <span className="block text-xs text-base-content/60">{label}</span>
+        <strong className={isEmpty ? "font-medium text-base-content/60" : "font-semibold text-base-content"}>
+          {name}
+        </strong>
       </div>
     </div>
   );
@@ -84,6 +82,12 @@ function TaskDetailPage() {
 
   const status = task ? getTaskStatus(task) : "pending";
   const { label, Icon } = STATUS_META[status];
+  const statusBadge = {
+    done: "badge-success",
+    overdue: "badge-error",
+    taken: "badge-info",
+    pending: "badge-neutral",
+  }[status];
   const isDone = task?.status === "completed";
   const isMine = Boolean(uid) && task?.assignedTo === uid;
   const assigneeName = personName(task?.assignedTo, "Unassigned");
@@ -122,8 +126,8 @@ function TaskDetailPage() {
   const renderActions = () => {
     if (!uid) {
       return (
-        <div className="detail-lock">
-          <HiMiniLockClosed className="detail-lock-icon" />
+        <div className="flex items-center gap-2 rounded-xl bg-base-200/60 p-3 text-sm text-base-content/70">
+          <TablerIcon icon="lock" className="size-5" />
           <span>Sign in to take or complete tasks.</span>
         </div>
       );
@@ -131,9 +135,9 @@ function TaskDetailPage() {
 
     if (isDone) {
       return (
-        <div className="detail-actions">
-          <div className="detail-lock">
-            <HiMiniLockClosed className="detail-lock-icon" />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-1 items-center gap-2 text-sm text-base-content/70">
+            <TablerIcon icon="lock" className="size-5" />
             <span>
               {isMine
                 ? "Completed. You can reopen it if needed."
@@ -145,10 +149,10 @@ function TaskDetailPage() {
           {isMine && (
             <button
               type="button"
-              className="secondary-button"
+              className="btn btn-outline"
               onClick={handleReopen}
             >
-              <HiMiniArrowUturnLeft className="detail-action-icon" />
+              <TablerIcon icon="arrow-back-up" className="size-5" />
               Reopen task
             </button>
           )}
@@ -158,9 +162,9 @@ function TaskDetailPage() {
 
     if (!task.assignedTo) {
       return (
-        <div className="detail-actions">
-          <button type="button" className="primary-button" onClick={handleTake}>
-            <HiMiniUserPlus className="detail-action-icon" />
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="btn btn-primary" onClick={handleTake}>
+            <TablerIcon icon="user-plus" className="size-5" />
             Take task
           </button>
         </div>
@@ -169,17 +173,17 @@ function TaskDetailPage() {
 
     if (isMine) {
       return (
-        <div className="detail-actions">
-          <button type="button" className="primary-button" onClick={handleDone}>
-            <HiMiniCheckCircle className="detail-action-icon" />
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="btn btn-primary" onClick={handleDone}>
+            <TablerIcon icon="circle-check" className="size-5" />
             Mark as done
           </button>
           <button
             type="button"
-            className="secondary-button"
+            className="btn btn-outline"
             onClick={handleRelease}
           >
-            <HiMiniUserMinus className="detail-action-icon" />
+            <TablerIcon icon="user-minus" className="size-5" />
             Release task
           </button>
         </div>
@@ -187,23 +191,31 @@ function TaskDetailPage() {
     }
 
     return (
-      <div className="detail-lock">
-        <HiMiniLockClosed className="detail-lock-icon" />
+      <div className="flex items-center gap-2 rounded-xl bg-base-200/60 p-3 text-sm text-base-content/70">
+        <TablerIcon icon="lock" className="size-5" />
         <span>Taken by {assigneeName}. Only they can mark it done.</span>
       </div>
     );
   };
 
   const header = (
-    <div className="top-bar">
-      <div className="header-nav">
-        <Link to="/tasks" className="back-link" aria-label="Back">
-          <HiArrowLeft className="icon-base" />
+    <div className="flex items-center gap-3 py-2">
+      <div className="flex min-w-0 items-center gap-3">
+        <Link
+          to="/tasks"
+          className="btn btn-circle btn-ghost btn-sm"
+          aria-label="Back"
+        >
+          <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         {task && (
-          <div>
-            <div className="section-title">Task Details</div>
-            <div className="section-subtitle">{task.title}</div>
+          <div className="min-w-0">
+            <div className="text-lg font-bold text-base-content">
+              Task details
+            </div>
+            <div className="truncate text-sm text-base-content/60">
+              {task.title}
+            </div>
           </div>
         )}
       </div>
@@ -213,90 +225,109 @@ function TaskDetailPage() {
   return (
     <AppLayout header={header} contentClassName="task-detail-shell">
       {loading ? (
-        <div className="loading-shell">
-          <div className="skeleton-card short" />
-          <div className="skeleton-row" />
-          <div className="skeleton-row" />
-        </div>
+        <SkeletonScreen />
       ) : !task ? (
-        <div className="empty-state">Task not found.</div>
+        <div className="py-8 text-center text-sm text-base-content/60">
+          Task not found.
+        </div>
       ) : (
-        <section
-          className="content-panel task-detail-panel"
-          data-status={status}
-        >
-          <div className="task-detail-header">
-            <span
-              className={`task-status task-status-lg is-${status}`}
-              role="img"
-              aria-label={label}
-              title={label}
-            >
-              <Icon className="task-status-icon" />
-            </span>
-            <div className="task-detail-heading">
-              <div className="detail-status">{label}</div>
-              <h2>{task.title || "Untitled task"}</h2>
+        <section className="card mt-2 bg-base-100 shadow-sm">
+          <div className="card-body gap-5 p-4 sm:p-6">
+            <div className="flex items-center gap-3">
+              <span
+                className={`badge badge-soft ${statusBadge} size-12 shrink-0 rounded-2xl p-0`}
+                role="img"
+                aria-label={label}
+                title={label}
+              >
+                <Icon className="size-7" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className={`badge badge-soft ${statusBadge} badge-sm`}>
+                  {label}
+                </div>
+                <h2 className="mt-1 break-words text-xl font-bold text-base-content">
+                  {task.title || "Untitled task"}
+                </h2>
+              </div>
+              <span
+                className={`shrink-0 ${isDone ? "text-success" : "text-base-content/40"}`}
+                role="img"
+                aria-label={isDone ? "Completed" : "Not completed"}
+              >
+                {isDone ? (
+                  <TablerIcon icon="circle-check" className="size-6" />
+                ) : (
+                  <TablerIcon icon="circle-minus" className="size-6" />
+                )}
+              </span>
             </div>
-            <span
-              className={`detail-check ${isDone ? "is-done" : ""}`}
-              role="img"
-              aria-label={isDone ? "Completed" : "Not completed"}
-            >
-              {isDone ? (
-                <HiMiniCheckCircle className="detail-check-icon" />
-              ) : (
-                <HiOutlineMinusCircle className="detail-check-icon" />
-              )}
-            </span>
-          </div>
 
-          {renderActions()}
+            {renderActions()}
 
-          <div className="task-detail-grid">
-            <div className="detail-item">
-              <span>Due date</span>
-              <strong>{formatDate(task.dueDate, "Not set")}</strong>
-              {dueNote && <small className="detail-note">{dueNote}</small>}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-base-200/50 p-3">
+                <span className="block text-xs text-base-content/60">
+                  Due date
+                </span>
+                <strong className="mt-1 block text-sm text-base-content">
+                  {formatDate(task.dueDate, "Not set")}
+                </strong>
+                {dueNote && (
+                  <small className="mt-1 block text-warning">{dueNote}</small>
+                )}
+              </div>
+              <div className="rounded-xl bg-base-200/50 p-3">
+                <span className="block text-xs text-base-content/60">
+                  Issue date
+                </span>
+                <strong className="mt-1 block text-sm text-base-content">
+                  {formatDate(task.createdAt, "No date")}
+                </strong>
+              </div>
+              <div className="rounded-xl bg-base-200/50 p-3">
+                <span className="block text-xs text-base-content/60">
+                  Status
+                </span>
+                <strong className="mt-1 flex items-center gap-1.5 text-sm text-base-content">
+                  <Icon className="size-4" />
+                  {label}
+                </strong>
+              </div>
             </div>
-            <div className="detail-item">
-              <span>Issue date</span>
-              <strong>{formatDate(task.createdAt, "No date")}</strong>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <PersonRow
+                label="Issued by"
+                person={getPerson(task.createdBy)}
+                name={personName(task.createdBy, "Unknown")}
+              />
+              <PersonRow
+                label="Assigned to"
+                person={getPerson(task.assignedTo)}
+                name={assigneeName}
+                isEmpty={!task.assignedTo}
+              />
             </div>
-            <div className="detail-item">
-              <span>Status</span>
-              <strong className="detail-status-inline">
-                <Icon className="detail-status-inline-icon" />
-                {label}
-              </strong>
+
+            <div className="space-y-2">
+              <span className="text-sm font-semibold text-base-content">
+                Description
+              </span>
+              <p className="whitespace-pre-wrap text-sm text-base-content/80">
+                {task.description || "No description"}
+              </p>
             </div>
-          </div>
 
-          <div className="detail-people">
-            <PersonRow
-              label="Issued by"
-              person={getPerson(task.createdBy)}
-              name={personName(task.createdBy, "Unknown")}
-            />
-            <PersonRow
-              label="Assigned to"
-              person={getPerson(task.assignedTo)}
-              name={assigneeName}
-              isEmpty={!task.assignedTo}
-            />
-          </div>
-
-          <div className="detail-block">
-            <span className="detail-label">Description</span>
-            <p style={{ whiteSpace: "pre-wrap" }}>
-              {task.description || "No description"}
-            </p>
-          </div>
-
-          <div className="detail-block">
-            <span className="detail-label">Category</span>
-            <div className="task-tag-list">
-              <span className="task-tag">{task.category || "No category"}</span>
+            <div className="space-y-2">
+              <span className="text-sm font-semibold text-base-content">
+                Category
+              </span>
+              <div>
+                <span className="badge badge-outline">
+                  {task.category || "No category"}
+                </span>
+              </div>
             </div>
           </div>
         </section>

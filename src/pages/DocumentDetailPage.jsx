@@ -1,8 +1,8 @@
 import { useSelector } from "react-redux";
 import { Link, useParams } from "react-router-dom";
-import { HiArrowLeft } from "react-icons/hi2";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
+import TablerIcon from "../components/TablerIcon";
 
 const categoryLabels = {
   utility: "Utility / bill",
@@ -43,16 +43,20 @@ function DocumentDetailPage() {
       : `${document.currency ? `${document.currency} ` : ""}${document.amount}`;
 
   const header = (
-    <div className="top-bar narrow-topbar">
-      <div className="header-nav docs-header">
-        <Link to="/documents" className="back-link" aria-label="Back">
-          <HiArrowLeft className="icon-base" />
-        </Link>
-        <div>
-          <div className="section-title">{document?.title || "Document"}</div>
-          <div className="section-subtitle">
-            {categoryLabels[document?.category] || ""}
-          </div>
+    <div className="flex items-center gap-3 py-2">
+      <Link
+        to="/documents"
+        className="btn btn-circle btn-ghost btn-sm"
+        aria-label="Back"
+      >
+        <TablerIcon icon="arrow-left" className="size-5" />
+      </Link>
+      <div className="min-w-0">
+        <div className="truncate text-lg font-bold text-base-content">
+          {document?.title || "Document"}
+        </div>
+        <div className="text-sm text-base-content/60">
+          {categoryLabels[document?.category] || ""}
         </div>
       </div>
     </div>
@@ -63,92 +67,103 @@ function DocumentDetailPage() {
       {loading ? (
         <SkeletonScreen />
       ) : error ? (
-        <p className="empty-state" role="alert">
+        <p
+          className="py-8 text-center text-sm text-error"
+          role="alert"
+        >
           Could not load this document.
         </p>
       ) : !document ? (
-        <div className="empty-state">Document not found.</div>
+        <div className="py-8 text-center text-sm text-base-content/60">
+          Document not found.
+        </div>
       ) : (
-        <>
-          <section className="document-preview-card card-panel">
+        <div className="flex flex-col gap-4 py-3">
+          <section className="card bg-base-100 shadow-sm">
+            <div className="card-body p-3">
             {document.images?.length ? (
-              <div className="document-image-gallery">
+              <div className="flex flex-col gap-3">
                 {document.images.map((image, index) => (
                   <a
                     key={image.storagePath || image.downloadUrl}
                     href={image.downloadUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="document-image-link"
+                    className="flex flex-col gap-2 text-xs text-base-content/60"
                   >
                     <img
                       src={image.downloadUrl}
                       alt={`${document.title} image ${index + 1}`}
-                      className="document-preview"
+                      className="max-h-[min(65vh,640px)] w-full rounded-xl bg-base-200 object-contain"
                     />
                     <span>{image.name || `Image ${index + 1}`}</span>
                   </a>
                 ))}
               </div>
             ) : (
-              <div className="document-image-empty">No images attached</div>
+              <div className="grid min-h-40 place-items-center rounded-xl bg-base-200 text-sm text-base-content/60">
+                No images attached
+              </div>
             )}
+            </div>
           </section>
 
-          <section className="property-card card-panel">
+          <section className="card bg-base-100 shadow-sm">
+            <div className="card-body divide-y divide-base-content/10 p-4">
             {document.provider && (
-              <div className="meta-row">
-                <span>Provider</span>
-                <strong>{document.provider}</strong>
+              <div className="flex items-start justify-between gap-4 py-3 first:pt-0">
+                <span className="shrink-0 text-sm text-base-content/60">Provider</span>
+                <strong className="text-right text-sm font-medium text-base-content">{document.provider}</strong>
               </div>
             )}
             {document.referenceNumber && (
-              <div className="meta-row">
-                <span>Reference number</span>
-                <strong>{document.referenceNumber}</strong>
+              <div className="flex items-start justify-between gap-4 py-3">
+                <span className="shrink-0 text-sm text-base-content/60">Reference number</span>
+                <strong className="text-right text-sm font-medium text-base-content">{document.referenceNumber}</strong>
               </div>
             )}
             {amount && (
-              <div className="meta-row">
-                <span>Amount</span>
-                <strong>{amount}</strong>
+              <div className="flex items-start justify-between gap-4 py-3">
+                <span className="shrink-0 text-sm text-base-content/60">Amount</span>
+                <strong className="text-right text-sm font-medium text-base-content">{amount}</strong>
               </div>
             )}
             {(document.billingPeriodStart || document.billingPeriodEnd) && (
-              <div className="meta-row">
-                <span>Billing period</span>
-                <strong>
+              <div className="flex items-start justify-between gap-4 py-3">
+                <span className="shrink-0 text-sm text-base-content/60">Billing period</span>
+                <strong className="text-right text-sm font-medium text-base-content">
                   {formatDate(document.billingPeriodStart) || "—"} –{" "}
                   {formatDate(document.billingPeriodEnd) || "—"}
                 </strong>
               </div>
             )}
             {document.dueDate && (
-              <div className="meta-row">
-                <span>Payment due</span>
-                <strong>{formatDate(document.dueDate)}</strong>
+              <div className="flex items-start justify-between gap-4 py-3">
+                <span className="shrink-0 text-sm text-base-content/60">Payment due</span>
+                <strong className="text-right text-sm font-medium text-base-content">{formatDate(document.dueDate)}</strong>
               </div>
             )}
             {document.renewalDate && (
-              <div className="meta-row">
-                <span>Renewal date</span>
-                <strong>{formatDate(document.renewalDate)}</strong>
+              <div className="flex items-start justify-between gap-4 py-3">
+                <span className="shrink-0 text-sm text-base-content/60">Renewal date</span>
+                <strong className="text-right text-sm font-medium text-base-content">{formatDate(document.renewalDate)}</strong>
               </div>
             )}
             {responsibleMember && (
-              <div className="meta-row">
-                <span>Responsible member</span>
-                <strong>{responsibleMember}</strong>
+              <div className="flex items-start justify-between gap-4 py-3">
+                <span className="shrink-0 text-sm text-base-content/60">Responsible member</span>
+                <strong className="text-right text-sm font-medium text-base-content">{responsibleMember}</strong>
               </div>
             )}
             {document.description && (
-              <div className="meta-row document-description">
-                <span>Notes</span>
-                <p>{document.description}</p>
+              <div className="space-y-2 py-3 last:pb-0">
+                <span className="block text-sm text-base-content/60">Notes</span>
+                <p className="whitespace-pre-wrap text-sm text-base-content">{document.description}</p>
               </div>
             )}
+            </div>
           </section>
-        </>
+        </div>
       )}
     </AppLayout>
   );

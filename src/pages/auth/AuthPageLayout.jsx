@@ -1,26 +1,46 @@
-import { HiOutlineHomeModern } from "react-icons/hi2";
+import TablerIcon from "../../components/TablerIcon";
 
 function AuthPageLayout({ title, description, children, footer }) {
   return (
-    <div className="login-page">
-      <main className="login-content">
-        <section className="login-welcome" aria-labelledby="login-welcome-title">
-          <div className="login-badge">
-            <HiOutlineHomeModern aria-hidden="true" />
+    <div className="flex min-h-dvh w-full items-center justify-center overflow-y-auto px-3 py-6 sm:px-6">
+      <main className="my-auto w-full max-w-lg">
+        <section
+          className="mb-5 text-center"
+          aria-labelledby="login-welcome-title"
+        >
+          <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <TablerIcon icon="home-2" className="size-7" />
           </div>
-          <h1 id="login-welcome-title">Welcome home</h1>
-          <p>
+          <h1
+            id="login-welcome-title"
+            className="text-3xl font-bold tracking-tight text-base-content"
+          >
+            Welcome home
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-base-content/65">
             Sign in to manage 150-152, your family, utilities and documents.
           </p>
         </section>
 
-        <section className="login-card" aria-label={title}>
-          <div className="login-card-heading">
-            <h2>{title}</h2>
-            <p>{description}</p>
+        <section
+          className="card border border-base-content/10 bg-base-100 shadow-lg"
+          aria-label={title}
+        >
+          <div className="card-body gap-4 p-5 sm:p-7">
+            <div>
+              <h2 className="card-title text-xl">{title}</h2>
+              <p className="mt-1 text-sm text-base-content/60">{description}</p>
+            </div>
+            {children}
+            {footer && (
+              <>
+                <div className="divider my-0" />
+                <div className="text-center text-sm text-base-content/70">
+                  {footer}
+                </div>
+              </>
+            )}
           </div>
-          {children}
-          {footer && <div className="signup-line">{footer}</div>}
         </section>
       </main>
     </div>

@@ -20,10 +20,13 @@ import {
   getDocs,
   limit,
   onSnapshot,
+  orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
   where,
   writeBatch,
 } from "firebase/firestore";
@@ -167,6 +170,19 @@ export async function getUserProfile(uid) {
   }
 }
 
+export async function updateHouseholdMemberRole(memberId, role) {
+  if (!memberId) throw new Error("A household member is required.");
+  if (role !== "admin" && role !== "member") {
+    throw new Error("Role must be admin or member.");
+  }
+  try {
+    await updateDoc(doc(db, "users", memberId), { role });
+  } catch (err) {
+    logError("updateHouseholdMemberRole", err);
+    throw err;
+  }
+}
+
 /* --------------------------- Households --------------------------- */
 
 export async function createHousehold({ name, address }) {
@@ -234,11 +250,19 @@ export async function createTask({
       createdBy,
       dueDate: toTimestamp(dueDate),
       createdAt: serverTimestamp(),
+      assignedAt: assignedTo ? serverTimestamp() : null,
+      completedAt: status === "completed" ? serverTimestamp() : null,
     });
 
     if (assignedTo) {
       batch.update(doc(db, "users", assignedTo), {
         myTasks: arrayUnion(taskRef.id),
+      });
+      addTaskNotification(batch, {
+        userId: assignedTo,
+        householdId,
+        taskId: taskRef.id,
+        taskTitle: title,
       });
     }
 
@@ -258,23 +282,40 @@ export async function updateTask(taskId, updates) {
 
     const data = { ...updates };
     if ("dueDate" in data) data.dueDate = toTimestamp(data.dueDate);
+    const previous = snap.data();
+    if (
+      "assignedTo" in data &&
+      data.assignedTo !== (previous.assignedTo ?? null)
+    ) {
+      data.assignedAt = data.assignedTo ? serverTimestamp() : null;
+    }
+    if ("status" in data && data.status !== previous.status) {
+      data.completedAt =
+        data.status === "completed" ? serverTimestamp() : null;
+    }
 
     const batch = writeBatch(db);
     batch.update(taskRef, data);
 
     // Keep users.myTasks in sync when the assignee changes.
     if ("assignedTo" in data) {
-      const previous = snap.data().assignedTo;
+      const previousAssignee = previous.assignedTo;
       const next = data.assignedTo;
-      if (previous !== next) {
-        if (previous) {
-          batch.update(doc(db, "users", previous), {
+      if (previousAssignee !== next) {
+        if (previousAssignee) {
+          batch.update(doc(db, "users", previousAssignee), {
             myTasks: arrayRemove(taskId),
           });
         }
         if (next) {
           batch.update(doc(db, "users", next), {
             myTasks: arrayUnion(taskId),
+          });
+          addTaskNotification(batch, {
+            userId: next,
+            householdId: previous.householdId,
+            taskId,
+            taskTitle: data.title ?? previous.title,
           });
         }
       }
@@ -322,6 +363,8 @@ const mapTask = (d) => {
     id: d.id,
     ...data,
     createdAt: toISO(data.createdAt),
+    assignedAt: toISO(data.assignedAt),
+    completedAt: toISO(data.completedAt),
     dueDate: toISO(data.dueDate),
   };
 };
@@ -374,6 +417,8 @@ export function observeHouseholdMembers(householdId, onChange, onError) {
           snap.docs.map((d) => ({
             id: d.id,
             displayName: d.data().displayName ?? "",
+            email: d.data().email ?? "",
+            role: d.data().role ?? "member",
             profilePicture: d.data().profilePicture ?? null,
           })),
         ),
@@ -527,6 +572,191 @@ export async function createDocument({
     };
   } catch (err) {
     logError("createDocument", err);
+    throw err;
+  }
+}
+
+/* ------------------------------ Notifications ------------------------------ */
+
+const MAX_NOTIFICATIONS = 15;
+
+function mapNotification(snapshot) {
+  const data = snapshot.data();
+  const icon =
+    data.type === "task_due_soon"
+      ? "clock"
+      : data.type === "task_completed"
+        ? "check"
+        : data.type === "task_taken"
+          ? "user-plus"
+          : "user-circle";
+  return {
+    id: snapshot.id,
+    ...data,
+    createdAt: data.createdAt?.toDate?.().toISOString() ?? null,
+    readAt: data.readAt?.toDate?.().toISOString() ?? null,
+    read: Boolean(data.readAt),
+    icon,
+  };
+}
+
+function addTaskNotification(
+  batch,
+  { userId, householdId, taskId, taskTitle },
+) {
+  const notificationRef = doc(
+    collection(db, "users", userId, "notifications"),
+  );
+  const wasTakenByUser = auth.currentUser?.uid === userId;
+  batch.set(notificationRef, {
+    type: wasTakenByUser ? "task_taken" : "task_assigned",
+    taskId,
+    householdId,
+    title: wasTakenByUser ? "You took this task" : "Task assigned to you",
+    message: taskTitle || "A task was assigned to you.",
+    createdAt: serverTimestamp(),
+    readAt: null,
+  });
+}
+
+async function trimNotifications(userId, notificationDocs) {
+  const oldDocs = notificationDocs.slice(MAX_NOTIFICATIONS);
+  for (let offset = 0; offset < oldDocs.length; offset += 500) {
+    const batch = writeBatch(db);
+    oldDocs
+      .slice(offset, offset + 500)
+      .forEach((notification) => batch.delete(notification.ref));
+    await batch.commit();
+  }
+}
+
+export function observeNotifications(userId, onChange, onError) {
+  try {
+    const notificationsQuery = query(
+      collection(db, "users", userId, "notifications"),
+      orderBy("createdAt", "desc"),
+    );
+
+    return onSnapshot(
+      notificationsQuery,
+      (snapshot) => {
+        const notifications = snapshot.docs.map(mapNotification);
+        onChange(notifications.slice(0, MAX_NOTIFICATIONS));
+
+        if (snapshot.docs.length > MAX_NOTIFICATIONS) {
+          trimNotifications(userId, snapshot.docs).catch((err) => {
+            logError("observeNotifications cleanup", err);
+            onError?.(err);
+          });
+        }
+      },
+      (err) => {
+        logError("observeNotifications", err);
+        onError?.(err);
+      },
+    );
+  } catch (err) {
+    logError("observeNotifications", err);
+    throw err;
+  }
+}
+
+export async function markNotificationRead(userId, notificationId) {
+  try {
+    await updateDoc(
+      doc(db, "users", userId, "notifications", notificationId),
+      { readAt: serverTimestamp() },
+    );
+  } catch (err) {
+    logError("markNotificationRead", err);
+    throw err;
+  }
+}
+
+export async function markAllNotificationsRead(userId, notifications) {
+  try {
+    const unreadNotifications = notifications.filter(
+      (notification) => !notification.read,
+    );
+    for (let offset = 0; offset < unreadNotifications.length; offset += 500) {
+      const batch = writeBatch(db);
+      unreadNotifications
+        .slice(offset, offset + 500)
+        .forEach((notification) => {
+          batch.update(
+            doc(db, "users", userId, "notifications", notification.id),
+            { readAt: serverTimestamp() },
+          );
+        });
+      await batch.commit();
+    }
+  } catch (err) {
+    logError("markAllNotificationsRead", err);
+    throw err;
+  }
+}
+
+export async function ensureDueSoonNotification(userId, taskId) {
+  try {
+    const taskRef = doc(db, "tasks", taskId);
+    const taskSnapshot = await getDoc(taskRef);
+    if (!taskSnapshot.exists()) return;
+
+    const task = taskSnapshot.data();
+    const dueAt = task.dueDate?.toMillis?.();
+    if (
+      task.assignedTo !== userId ||
+      task.status === "completed" ||
+      !dueAt ||
+      dueAt < Date.now() ||
+      dueAt > Date.now() + 24 * 60 * 60 * 1000
+    ) {
+      return;
+    }
+
+    const notificationId = `due-soon-${taskId}-${dueAt}`;
+    const notificationRef = doc(
+      db,
+      "users",
+      userId,
+      "notifications",
+      notificationId,
+    );
+
+    await runTransaction(db, async (transaction) => {
+      const [currentTaskSnapshot, notificationSnapshot] = await Promise.all([
+        transaction.get(taskRef),
+        transaction.get(notificationRef),
+      ]);
+      if (notificationSnapshot.exists() || !currentTaskSnapshot.exists()) {
+        return;
+      }
+
+      const currentTask = currentTaskSnapshot.data();
+      const currentDueAt = currentTask.dueDate?.toMillis?.();
+      const now = Date.now();
+      if (
+        currentTask.assignedTo !== userId ||
+        currentTask.status === "completed" ||
+        currentDueAt !== dueAt ||
+        currentDueAt < now ||
+        currentDueAt > now + 24 * 60 * 60 * 1000
+      ) {
+        return;
+      }
+
+      transaction.set(notificationRef, {
+        type: "task_due_soon",
+        taskId,
+        householdId: currentTask.householdId,
+        title: "Task due within 24 hours",
+        message: currentTask.title || "Your task is nearly due.",
+        createdAt: serverTimestamp(),
+        readAt: null,
+      });
+    });
+  } catch (err) {
+    logError("ensureDueSoonNotification", err);
     throw err;
   }
 }

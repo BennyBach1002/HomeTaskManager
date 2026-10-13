@@ -1,25 +1,32 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { HiMiniChevronRight, HiOutlineBell } from "react-icons/hi2";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
 import { overviewCards } from "../data/dummyData";
 import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
+import TablerIcon from "../components/TablerIcon";
+import NotificationBell from "../components/NotificationBell";
 
 // Small status icon (Done / Overdue / Taken / Pending) for the compact rows.
 function TaskStatusIcon({ task }) {
   const status = getTaskStatus(task);
   const { label, Icon } = STATUS_META[status];
+  const statusBadge = {
+    done: "badge-success",
+    overdue: "badge-error",
+    taken: "badge-info",
+    pending: "badge-neutral",
+  }[status];
 
   return (
     <span
-      className={`task-status task-status-sm is-${status}`}
+      className={`badge badge-soft ${statusBadge} size-6 shrink-0 rounded-md p-0`}
       role="img"
       aria-label={label}
       title={label}
     >
-      <Icon className="task-status-icon" />
+      <Icon className="size-4" />
     </span>
   );
 }
@@ -29,7 +36,7 @@ function HomePage() {
   const navigate = useNavigate();
   const tasks = useSelector((state) => state.tasks.items);
   const user = useSelector((state) => state.auth.user);
-  console.log(user);
+  // console.log(user);
   const displayName =
     user?.displayName || user?.email?.split("@")[0] || "Home member";
   const initials = displayName.charAt(0).toUpperCase();
@@ -63,23 +70,31 @@ function HomePage() {
   }, []);
 
   const header = (
-    <section className="profile-card">
-      <div className="user-block">
-        <div className="avatar avatar-lg">
-          {user.profilePicture ? (
-            <img src={user.profilePicture} alt="Profile" />
-          ) : (
-            initials
-          )}
+    <section className="card bg-base-100 shadow-sm">
+      <div className="card-body flex-row items-center justify-between gap-3 p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-lg font-semibold text-primary">
+            {user.profilePicture ? (
+              <img
+                className="size-full object-cover"
+                src={user.profilePicture}
+                alt="Profile"
+              />
+            ) : (
+              initials
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="truncate font-semibold text-base-content">
+              {displayName}
+            </div>
+            <div className="truncate text-sm text-base-content/60">
+              {user?.email || "Signed in"}
+            </div>
+          </div>
         </div>
-        <div>
-          <div className="profile-name">{displayName}</div>
-          <div className="profile-subtext">{user?.email || "Signed in"}</div>
-        </div>
+        <NotificationBell />
       </div>
-      <button className="icon-button" type="button" aria-label="Notifications">
-        <HiOutlineBell className="icon-base" />
-      </button>
     </section>
   );
 
@@ -89,113 +104,132 @@ function HomePage() {
         <SkeletonScreen />
       ) : (
         <>
-          <section className="welcome-copy">
-            <h1>Hi, {displayName.split(/\s+/)[0]}</h1>
-            <p>150-152 is calm, affluent, and on track today.</p>
+          <section className="space-y-1 py-5">
+            <h1 className="text-3xl font-bold tracking-tight text-base-content">
+              Hi, {displayName.split(/\s+/)[0]}
+            </h1>
+            <p className="text-sm text-base-content/60">
+              150-152 is calm, affluent, and on track today.
+            </p>
           </section>
 
-          <div className="overview-grid">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {overviewCards.map((card) => {
               const cardContent = (
-                <div key={card.name} className={`stat-card ${card.tone}`}>
-                  <div className="stat-head">
-                    <span className="stat-badge">{card.delta}</span>
-                    <span className="stat-label">{card.name}</span>
+                <div
+                  key={card.name}
+                  className="card border border-base-content/10 bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <div className="card-body gap-2 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="badge badge-soft badge-primary">
+                        {card.delta}
+                      </span>
+                      <span className="text-xs text-base-content/60">
+                        {card.name}
+                      </span>
+                    </div>
+                    <div className="text-xl font-bold text-base-content">
+                      {card.value}
+                    </div>
+                    <div className="text-xs text-base-content/60">
+                      {card.meta}
+                    </div>
                   </div>
-                  <div className="stat-value">{card.value}</div>
-                  <div className="stat-meta">{card.meta}</div>
                 </div>
               );
 
               if (!card.path) return cardContent;
 
               return (
-                <Link
-                  key={card.name}
-                  to={card.path}
-                  className="overview-card-link"
-                >
+                <Link key={card.name} to={card.path} className="block">
                   {cardContent}
                 </Link>
               );
             })}
           </div>
 
-          <section className="content-panel task-card-panel">
-            <div className="panel-header">
-              <div>
-                <h2>My tasks</h2>
-                <small>
-                  {myCompletedCount} of {myAssigned.length} complete
-                </small>
+          <section className="card mt-4 bg-base-100 shadow-sm">
+            <div className="card-body gap-4 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="card-title text-base">My tasks</h2>
+                  <small className="text-sm text-base-content/60">
+                    {myCompletedCount} of {myAssigned.length} complete
+                  </small>
+                </div>
+                <Link to="/tasks" className="font-semibold text-primary">
+                  View all
+                </Link>
               </div>
-              <Link to="/tasks" className="text-link">
-                View all
-              </Link>
-            </div>
 
-            <div className="tasks-list compact-list">
-              {myTasks.length ? (
-                myTasks.map((task) => (
-                  <div
-                    key={task.id}
-                    className="task-row task-summary-row"
-                    onClick={() => navigate(`/tasks/${task.id}`)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        navigate(`/tasks/${task.id}`);
-                      }
-                    }}
-                  >
-                    <TaskStatusIcon task={task} />
-                    <div className="task-copy">
-                      <div className="task-title">{task.title}</div>
+              <div className="flex flex-col gap-2">
+                {myTasks.length ? (
+                  myTasks.map((task) => (
+                    <div
+                      key={task.id}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl bg-base-200/60 p-3 transition hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
+                      onClick={() => navigate(`/tasks/${task.id}`)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          navigate(`/tasks/${task.id}`);
+                        }
+                      }}
+                    >
+                      <TaskStatusIcon task={task} />
+                      <div className="min-w-0 flex-1 truncate font-medium text-base-content">
+                        {task.title}
+                      </div>
+                      <span className="shrink-0 text-base-content/50">
+                        <TablerIcon icon="chevron-right" className="size-5" />
+                      </span>
                     </div>
-                    <span className="task-arrow">
-                      <HiMiniChevronRight className="task-arrow-icon" />
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <p className="empty-state">
-                  {myAssigned.length
-                    ? "All your tasks are done"
-                    : "No tasks assigned to you"}
-                </p>
-              )}
-            </div>
+                  ))
+                ) : (
+                  <p className="py-2 text-center text-sm text-base-content/60">
+                    {myAssigned.length
+                      ? "All your tasks are done"
+                      : "No tasks assigned to you"}
+                  </p>
+                )}
+              </div>
 
-            <div className="task-divider" />
+              <div className="border-t border-base-content/10" />
 
-            <div className="task-subheading">Available tasks</div>
-            <div className="tasks-list compact-list available-mini-list">
-              {availableTasks.length ? (
-                availableTasks.slice(0, 4).map((task) => (
-                  <div
-                    key={task.id}
-                    className="task-row available-row task-summary-row"
-                    onClick={() => navigate(`/tasks/${task.id}`)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        navigate(`/tasks/${task.id}`);
-                      }
-                    }}
-                  >
-                    <TaskStatusIcon task={task} />
-                    <div className="task-copy">
-                      <div className="task-title">{task.title}</div>
+              <h3 className="font-semibold text-base-content">
+                Available tasks
+              </h3>
+              <div className="flex flex-col gap-2">
+                {availableTasks.length ? (
+                  availableTasks.slice(0, 4).map((task) => (
+                    <div
+                      key={task.id}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-base-content/10 p-3 transition hover:bg-base-200/60 focus-visible:outline-2 focus-visible:outline-primary"
+                      onClick={() => navigate(`/tasks/${task.id}`)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          navigate(`/tasks/${task.id}`);
+                        }
+                      }}
+                    >
+                      <TaskStatusIcon task={task} />
+                      <div className="min-w-0 flex-1 truncate font-medium text-base-content">
+                        {task.title}
+                      </div>
                     </div>
-                  </div>
-                ))
-              ) : (
-                <p className="empty-state">Currently no tasks</p>
-              )}
+                  ))
+                ) : (
+                  <p className="py-2 text-center text-sm text-base-content/60">
+                    Currently no tasks
+                  </p>
+                )}
+              </div>
             </div>
           </section>
         </>

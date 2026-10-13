@@ -10,18 +10,23 @@ import {
 import HomePage from "./pages/HomePage";
 import MyTasksPage from "./pages/MyTasksPage";
 import TaskDetailPage from "./pages/TaskDetailPage";
-import UtilityPage from "./pages/UtilityPage";
+import ElectricityHome from "./pages/ElectricityHome";
+import WaterHome from "./pages/WaterHome";
 import DocumentsPage from "./pages/DocumentsPage";
 import DocumentDetailPage from "./pages/DocumentDetailPage";
 import ProfilePage from "./pages/ProfilePage";
+import NotificationsPage from "./pages/NotificationsPage";
+import HouseholdMembersPage from "./pages/HouseholdMembersPage";
 import { store } from "./store/store";
-import "./App.css";
+// import "./App.css";
 import SkeletonScreen from "./components/SkeletonScreen";
 import {
   getAllDocuments,
   getUserProfile,
+  ensureDueSoonNotification,
   observeAuthState,
   observeHouseholdMembers,
+  observeNotifications,
   observeTasks,
 } from "./services/firebase";
 import { setAuthError, setAuthLoading, setAuthUser } from "./store/authSlice";
@@ -31,11 +36,19 @@ import {
   setTasksError,
   setTasksLoading,
 } from "./store/tasksSlice";
-import { clearMembers, setMembers } from "./store/membersSlice";
 import {
-  setDocuments,
-  setDocumentsError,
-} from "./store/documentsSlice";
+  clearMembers,
+  setMembers,
+  setMembersError,
+  setMembersLoading,
+} from "./store/membersSlice";
+import { setDocuments, setDocumentsError } from "./store/documentsSlice";
+import {
+  clearNotifications,
+  setNotifications,
+  setNotificationsError,
+  setNotificationsLoading,
+} from "./store/notificationsSlice";
 
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
@@ -43,8 +56,14 @@ const ResetPasswordPage = lazy(() => import("./pages/auth/ResetPasswordPage"));
 
 function AuthLoading() {
   return (
-    <div className="auth-loading" role="status" aria-label="Checking sign-in">
-      <SkeletonScreen />
+    <div
+      className="grid min-h-dvh place-items-center p-4"
+      role="status"
+      aria-label="Checking sign-in"
+    >
+      <div className="w-full max-w-md">
+        <SkeletonScreen />
+      </div>
     </div>
   );
 }
@@ -58,7 +77,7 @@ function RequireAuth() {
 
   if (authState.status === "error") {
     return (
-      <div className="auth-error" role="alert">
+      <div className="alert alert-soft alert-error m-4" role="alert">
         Could not verify your sign-in status: {authState.error}
       </div>
     );
@@ -76,7 +95,7 @@ function RequireGuest() {
 
   if (authState.status === "error") {
     return (
-      <div className="auth-error" role="alert">
+      <div className="alert alert-soft alert-error m-4" role="alert">
         Could not verify your sign-in status: {authState.error}
       </div>
     );
@@ -90,12 +109,24 @@ function AppContent() {
   const theme = useSelector((state) => state.theme.mode);
 
   useEffect(() => {
+    document.documentElement.dataset.theme = theme;
     document.body.dataset.theme = theme;
-    document.documentElement.style.backgroundColor =
-      theme === "dark" ? "#101b2d" : "#fdfefe";
+    document.documentElement.style.backgroundColor = "var(--color-base-100)";
+    document.body.style.backgroundColor = "var(--color-base-100)";
+    document.body.style.color = "var(--color-base-content)";
+    try {
+      window.localStorage.setItem("app-theme", theme);
+    } catch (error) {
+      console.error("Could not save app theme:", error);
+    }
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "dark" ? "#101b2d" : "#fdfefe");
+      ?.setAttribute(
+        "content",
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--color-base-100")
+          .trim() || "#ffffff",
+      );
   }, [theme]);
 
   // Auth observer
@@ -130,6 +161,10 @@ function AppContent() {
     );
   }, [dispatch]);
   const householdId = useSelector((state) => state.auth.user?.householdId);
+  const userId = useSelector((state) => state.auth.user?.uid);
+  const tasks = useSelector((state) => state.tasks.items);
+  const tasksLoading = useSelector((state) => state.tasks.loading);
+
   useEffect(() => {
     let isCurrent = true;
     if (!householdId) {
@@ -171,15 +206,59 @@ function AppContent() {
       dispatch(clearMembers());
       return;
     }
+    dispatch(setMembersLoading());
     return observeHouseholdMembers(
       householdId,
-      (members) => dispatch(setMembers(members), console.log(members)),
-
-      console.error,
+      (members) => dispatch(setMembers(members)),
+      (err) => dispatch(setMembersError(err.message)),
     );
   }, [householdId, dispatch]);
 
-  
+  // Observe the signed-in user's notification inbox.
+  useEffect(() => {
+    if (!userId) {
+      dispatch(clearNotifications());
+      return;
+    }
+    dispatch(setNotificationsLoading());
+    return observeNotifications(
+      userId,
+      (notifications) => dispatch(setNotifications(notifications)),
+      (err) => dispatch(setNotificationsError(err.message)),
+    );
+  }, [userId, dispatch]);
+
+  // Create a single in-app reminder when one of the user's tasks enters its
+  // 24-hour due window. This check runs while the app is open.
+  useEffect(() => {
+    if (!userId || tasksLoading) return undefined;
+
+    const checkDueSoonTasks = () => {
+      const now = Date.now();
+      const reminderWindow = 24 * 60 * 60 * 1000;
+      const dueSoonTasks = tasks.filter((task) => {
+        const dueAt = task.dueDate ? new Date(task.dueDate).getTime() : NaN;
+        return (
+          task.assignedTo === userId &&
+          task.status !== "completed" &&
+          Number.isFinite(dueAt) &&
+          dueAt >= now &&
+          dueAt <= now + reminderWindow
+        );
+      });
+
+      for (const task of dueSoonTasks) {
+        ensureDueSoonNotification(userId, task.id).catch((err) => {
+          dispatch(setNotificationsError(err.message));
+        });
+      }
+    };
+
+    checkDueSoonTasks();
+    const timer = window.setInterval(checkDueSoonTasks, 15 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [dispatch, tasks, tasksLoading, userId]);
+
   return (
     <BrowserRouter>
       <Routes>
@@ -189,12 +268,17 @@ function AppContent() {
           <Route path="/tasks/:taskId" element={<TaskDetailPage />} />
           <Route
             path="/electricity"
-            element={<UtilityPage kind="electricity" />}
+            element={<ElectricityHome />}
           />
-          <Route path="/water" element={<UtilityPage kind="water" />} />
+          <Route path="/water" element={<WaterHome />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/document/:id" element={<DocumentDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route
+            path="/household-members"
+            element={<HouseholdMembersPage />}
+          />
         </Route>
         <Route element={<RequireGuest />}>
           <Route

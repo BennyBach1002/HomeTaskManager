@@ -2,17 +2,10 @@ import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import {
-  HiArrowLeft,
-  HiMiniBarsArrowDown,
-  HiMiniCheckBadge,
-  HiMiniChevronRight,
-  HiMiniLockClosed,
-  HiMiniUserCircle,
-  HiPlus,
-} from "react-icons/hi2";
 import AppLayout from "../components/AppLayout";
 import FormDialog from "../components/FormDialog";
+import SkeletonScreen from "../components/SkeletonScreen";
+import TablerIcon from "../components/TablerIcon";
 import { createTask, updateTask } from "../services/firebase";
 import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
 
@@ -81,13 +74,21 @@ const ALL_SORTS = ["urgency", "status", "category", "assignee"];
 
 function SortBar({ value, onChange, options }) {
   return (
-    <div className="sort-bar" role="group" aria-label="Sort tasks">
-      <HiMiniBarsArrowDown className="sort-bar-icon" aria-hidden="true" />
+    <div
+      className="flex flex-wrap items-center gap-2 py-3"
+      role="group"
+      aria-label="Sort tasks"
+    >
+      <TablerIcon
+        icon="sort-descending"
+        className="size-4 text-base-content/60"
+        aria-hidden="true"
+      />
       {options.map((option) => (
         <button
           key={option}
           type="button"
-          className={`sort-chip ${value === option ? "active" : ""}`}
+          className={`btn btn-sm ${value === option ? "btn-primary" : "btn-ghost"}`}
           aria-pressed={value === option}
           onClick={() => onChange(option)}
         >
@@ -285,33 +286,47 @@ function MyTasksPage() {
       : takenByOther
         ? `Taken by ${assigneeName}`
         : "Sign in to take tasks";
+    const statusBadge = {
+      done: "badge-success",
+      overdue: "badge-error",
+      taken: "badge-info",
+      pending: "badge-neutral",
+    }[status];
 
     return (
       <div
         key={task.id}
-        className={`task-row task-object-row ${available ? "available-row" : ""} ${isDone ? "done" : ""}`}
+        className={`flex items-start gap-3 rounded-2xl border p-3 transition-colors ${available ? "border-base-content/10 bg-base-100" : "border-transparent bg-base-200/60"} ${isDone ? "opacity-60" : ""}`}
       >
-        <div className="task-lead">
+        <div className="flex shrink-0 flex-col items-center gap-2">
           <span
-            className={`task-status is-${status}`}
+            className={`badge badge-soft ${statusBadge} size-8 overflow-hidden rounded-xl p-0`}
             role="img"
             aria-label={statusTitle}
             title={statusTitle}
           >
             {photoReplacesIcon ? (
-              <img className="task-status-photo" src={photo} alt="" />
+              <img className="size-full object-cover" src={photo} alt="" />
             ) : (
-              <Icon className="task-status-icon" />
+              <Icon className="size-5" />
             )}
           </span>
 
           {showAssigneeBelow && (
-            <span className="task-assignee" title={assigneeName}>
+            <span
+              className="flex size-6 items-center justify-center overflow-hidden rounded-full text-base-content/50"
+              title={assigneeName}
+            >
               {photo ? (
-                <img src={photo} alt={assigneeName} />
+                <img
+                  className="size-full object-cover"
+                  src={photo}
+                  alt={assigneeName}
+                />
               ) : (
-                <HiMiniUserCircle
-                  className="task-assignee-icon"
+                <TablerIcon
+                  icon="user-circle"
+                  className="size-full"
                   role="img"
                   aria-label={assigneeName}
                 />
@@ -321,7 +336,7 @@ function MyTasksPage() {
         </div>
 
         <div
-          className="task-copy task-object-copy"
+          className="min-w-0 flex-1 cursor-pointer space-y-2"
           onClick={() => navigate(`/tasks/${task.id}`)}
           role="button"
           tabIndex={0}
@@ -332,39 +347,49 @@ function MyTasksPage() {
             }
           }}
         >
-          <div className="task-name-row">
-            <div className="task-title">{task.title}</div>
-            <div className="task-date-pill">{formatDate(task.dueDate)}</div>
+          <div className="flex items-start justify-between gap-2">
+            <div className="break-words font-semibold text-base-content">
+              {task.title}
+            </div>
+            <span className="badge badge-soft badge-primary shrink-0">
+              {formatDate(task.dueDate)}
+            </span>
           </div>
-          <div className="task-meta-row">
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-base-content/60">
             <span>Due: {formatDate(task.dueDate)}</span>
             <span>Issued: {formatDate(task.createdAt)}</span>
           </div>
-          <div className="task-tag-list">
-            {task.category && <span className="task-tag">{task.category}</span>}
+          <div className="flex flex-wrap gap-1.5">
+            {task.category && (
+              <span className="badge badge-outline badge-sm">
+                {task.category}
+              </span>
+            )}
           </div>
           {showSummary && (
-            <div className="task-summary">{task.description}</div>
+            <div className="line-clamp-3 text-sm text-base-content/70">
+              {task.description}
+            </div>
           )}
         </div>
 
-        <div className="task-side">
-          <span className="task-arrow">
-            <HiMiniChevronRight className="task-arrow-icon" />
+        <div className="flex shrink-0 flex-col items-center gap-3 pt-1">
+          <span className="text-base-content/40">
+            <TablerIcon icon="chevron-right" className="size-5" />
           </span>
           {lockReason ? (
             <span
-              className={`task-mine-lock is-${lockReason}`}
+              className="text-base-content/40"
               role="img"
               aria-label={lockLabel}
               title={lockLabel}
             >
-              <HiMiniLockClosed className="task-mine-lock-icon" />
+              <TablerIcon icon="lock" className="size-4" />
             </span>
           ) : (
             <input
               type="checkbox"
-              className="task-mine-check"
+              className="checkbox checkbox-primary checkbox-sm"
               checked={isMine}
               onChange={() => handleAssignToggle(task)}
               aria-label={
@@ -383,11 +408,17 @@ function MyTasksPage() {
   // "My tasks" rows on the Home page, so it picks up the same styling.
   const renderCompactRow = (task) => {
     const { label, Icon } = STATUS_META[getTaskStatus(task)];
+    const compactBadge = {
+      done: "badge-success",
+      overdue: "badge-error",
+      taken: "badge-info",
+      pending: "badge-neutral",
+    }[getTaskStatus(task)];
 
     return (
       <div
         key={task.id}
-        className="task-row task-summary-row done"
+        className="flex cursor-pointer items-center gap-3 rounded-xl bg-base-200/60 p-3 opacity-70 transition hover:bg-base-200"
         role="button"
         tabIndex={0}
         onClick={() => navigate(`/tasks/${task.id}`)}
@@ -399,42 +430,48 @@ function MyTasksPage() {
         }}
       >
         <span
-          className="task-check"
+          className={`badge badge-soft ${compactBadge} size-6 shrink-0 rounded-md p-0`}
           role="img"
           aria-label={label}
           title={label}
         >
-          <Icon className="task-check-icon" />
+          <Icon className="size-4" />
         </span>
-        <div className="task-copy">
-          <div className="task-title">{task.title}</div>
+        <div className="min-w-0 flex-1 truncate font-medium text-base-content">
+          {task.title}
         </div>
-        <span className="task-arrow">
-          <HiMiniChevronRight className="task-arrow-icon" />
+        <span className="shrink-0 text-base-content/50">
+          <TablerIcon icon="chevron-right" className="size-5" />
         </span>
       </div>
     );
   };
 
   const header = (
-    <div className="top-bar">
-      <div className="header-nav">
-        <Link to="/" className="back-link" aria-label="Back">
-          <HiArrowLeft className="icon-base" />
+    <div className="flex items-center justify-between gap-3 py-2">
+      <div className="flex min-w-0 items-center gap-3">
+        <Link
+          to="/"
+          className="btn btn-circle btn-ghost btn-sm"
+          aria-label="Back"
+        >
+          <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
-        <div>
-          <div className="section-title">My Task</div>
-          <div className="section-subtitle">Available tasks</div>
+        <div className="min-w-0">
+          <div className="truncate text-lg font-bold text-base-content">
+            My Tasks
+          </div>
+          <div className="text-sm text-base-content/60">Available tasks</div>
         </div>
       </div>
       {canAddTasks && (
         <button
-          className="icon-button"
+          className="btn btn-primary btn-circle btn-sm"
           type="button"
           aria-label="Add task"
           onClick={() => setIsFormOpen(true)}
         >
-          <HiPlus className="icon-base" />
+          <TablerIcon icon="plus" className="size-5" />
         </button>
       )}
     </div>
@@ -443,101 +480,116 @@ function MyTasksPage() {
   return (
     <AppLayout header={header} contentClassName="tasks-screen">
       {loading ? (
-        <div className="loading-shell">
-          <div className="skeleton-card short" />
-          <div className="skeleton-row" />
-          <div className="skeleton-row" />
-        </div>
+        <SkeletonScreen />
       ) : (
         <>
-          <section className="content-panel task-page-panel" ref={myCardRef}>
-            <div className="panel-header compact">
-              <div>
-                <h2>My tasks</h2>
-                <small>
-                  {myCompletedCount} of {myAssigned.length} complete
-                </small>
+          <section
+            className="card mt-4 bg-base-100 shadow-sm"
+            ref={myCardRef}
+          >
+            <div className="card-body gap-3 p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="card-title text-base">My tasks</h2>
+                  <small className="text-sm text-base-content/60">
+                    {myCompletedCount} of {myAssigned.length} complete
+                  </small>
+                </div>
               </div>
-            </div>
 
-            <div className="progress-bar">
-              <span
-                style={{
-                  width: `${myAssigned.length ? (myCompletedCount / myAssigned.length) * 100 : 0}%`,
-                }}
+              <progress
+                className="progress progress-primary w-full"
+                value={
+                  myAssigned.length
+                    ? (myCompletedCount / myAssigned.length) * 100
+                    : 0
+                }
+                max="100"
+                aria-label="Task completion"
               />
-            </div>
 
-            <SortBar value={mySort} onChange={setMySort} options={OPEN_SORTS} />
+              <SortBar
+                value={mySort}
+                onChange={setMySort}
+                options={OPEN_SORTS}
+              />
 
-            {completedTaskList.length > 0 && (
-              <div className="task-completed">
-                <div className="task-completed-header">
-                  <HiMiniCheckBadge className="task-completed-icon" />
-                  <span>Completed</span>
-                  <span className="task-completed-count">
-                    {completedTaskList.length}
-                  </span>
+              {completedTaskList.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-success">
+                    <TablerIcon icon="rosette-check" className="size-5" />
+                    <span>Completed</span>
+                    <span className="badge badge-soft badge-success badge-sm">
+                      {completedTaskList.length}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-2" ref={completedListRef}>
+                    {sortedCompleted.map((task) => renderCompactRow(task))}
+                  </div>
                 </div>
-                <div className="tasks-list compact-list" ref={completedListRef}>
-                  {sortedCompleted.map((task) => renderCompactRow(task))}
-                </div>
-              </div>
-            )}
-
-            <div className="tasks-list compact-list" ref={myListRef}>
-              {myTaskList.length ? (
-                sortedMyTasks.map((task) => renderTaskRow(task))
-              ) : (
-                <p className="empty-state">
-                  {myAssigned.length
-                    ? "All your tasks are done"
-                    : "No tasks assigned to you"}
-                </p>
               )}
+
+              <div className="flex flex-col gap-2" ref={myListRef}>
+                {myTaskList.length ? (
+                  sortedMyTasks.map((task) => renderTaskRow(task))
+                ) : (
+                  <p className="py-3 text-center text-sm text-base-content/60">
+                    {myAssigned.length
+                      ? "All your tasks are done"
+                      : "No tasks assigned to you"}
+                  </p>
+                )}
+              </div>
             </div>
           </section>
 
-          <section className="content-panel task-page-panel">
-            <div className="panel-header compact">
-              <div>
-                <h2>Available tasks</h2>
+          <section className="card mt-4 bg-base-100 shadow-sm">
+            <div className="card-body gap-2 p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="card-title text-base">Available tasks</h2>
+                </div>
               </div>
-            </div>
-            <SortBar
-              value={availableSort}
-              onChange={setAvailableSort}
-              options={OPEN_SORTS}
-            />
-            <div className="tasks-list compact-list" ref={availableListRef}>
-              {availableTaskList.length ? (
-                sortedAvailable.map((task) =>
-                  renderTaskRow(task, { available: true, showSummary: false }),
-                )
-              ) : (
-                <p className="empty-state">Currently no tasks</p>
-              )}
+              <SortBar
+                value={availableSort}
+                onChange={setAvailableSort}
+                options={OPEN_SORTS}
+              />
+              <div className="flex flex-col gap-2" ref={availableListRef}>
+                {availableTaskList.length ? (
+                  sortedAvailable.map((task) =>
+                    renderTaskRow(task, {
+                      available: true,
+                      showSummary: false,
+                    }),
+                  )
+                ) : (
+                  <p className="py-3 text-center text-sm text-base-content/60">
+                    Currently no tasks
+                  </p>
+                )}
+              </div>
             </div>
           </section>
 
-          <section className="content-panel task-page-panel">
-            <div className="panel-header compact">
-              <div>
-                <h2>All tasks</h2>
+          <section className="card mt-4 bg-base-100 shadow-sm">
+            <div className="card-body gap-2 p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="card-title text-base">All tasks</h2>
+                </div>
               </div>
-            </div>
 
-            <SortBar
-              value={allSort}
-              onChange={setAllSort}
-              options={ALL_SORTS}
-            />
-            <div className="tasks-list compact-list" ref={allListRef}>
-              {tasks.length ? (
-                sortedAll.map((task) => renderTaskRow(task))
-              ) : (
-                <p className="empty-state">Currently no tasks</p>
-              )}
+              <SortBar value={allSort} onChange={setAllSort} options={ALL_SORTS} />
+              <div className="flex flex-col gap-2" ref={allListRef}>
+                {tasks.length ? (
+                  sortedAll.map((task) => renderTaskRow(task))
+                ) : (
+                  <p className="py-3 text-center text-sm text-base-content/60">
+                    Currently no tasks
+                  </p>
+                )}
+              </div>
             </div>
           </section>
 
@@ -567,11 +619,14 @@ function MyTasksPage() {
 
       {isFormOpen && (
         <FormDialog title="Add task" onClose={() => setIsFormOpen(false)}>
-          <form className="item-form" onSubmit={handleAddTask}>
-            <label className="item-form-field">
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={handleAddTask}
+          >
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
               <span>Title</span>
               <input
-                autoFocus
+                className="input input-bordered w-full"
                 type="text"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
@@ -579,9 +634,10 @@ function MyTasksPage() {
                 required
               />
             </label>
-            <label className="item-form-field">
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
               <span>Description</span>
               <textarea
+                className="textarea textarea-bordered w-full"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 rows={4}
@@ -589,9 +645,10 @@ function MyTasksPage() {
                 required
               />
             </label>
-            <label className="item-form-field">
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
               <span>Category</span>
               <select
+                className="select select-bordered w-full"
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
                 required
@@ -606,23 +663,24 @@ function MyTasksPage() {
                 ))}
               </select>
             </label>
-            <label className="item-form-field">
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
               <span>Due date</span>
               <input
+                className="input input-bordered w-full"
                 type="date"
                 value={dueDate}
                 onChange={(event) => setDueDate(event.target.value)}
               />
             </label>
-            <div className="item-form-actions">
+            <div className="flex justify-end gap-2 pt-1">
               <button
-                className="secondary-button"
+                className="btn btn-outline"
                 type="button"
                 onClick={() => setIsFormOpen(false)}
               >
                 Cancel
               </button>
-              <button className="primary-button" type="submit">
+              <button className="btn btn-primary" type="submit">
                 Add task
               </button>
             </div>

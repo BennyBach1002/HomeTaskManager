@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { HiArrowPath, HiOutlineEnvelope, HiPaperAirplane } from "react-icons/hi2";
+import TablerIcon from "../../components/TablerIcon";
 import { resetPassword } from "../../services/firebase";
 import AuthPageLayout from "./AuthPageLayout";
 import { getAuthErrorMessage } from "./authErrorMessages";
@@ -35,7 +35,7 @@ function ResetPasswordPage() {
       description="We will email you a link to reset your password."
       footer={
         <Link
-          className="text-link login-text-button"
+          className="link link-primary font-semibold"
           to="/login"
           aria-disabled={busy}
           onClick={(event) => {
@@ -46,12 +46,13 @@ function ResetPasswordPage() {
         </Link>
       }
     >
-      <form className="login-form" onSubmit={handleResetPassword}>
-        <label className="login-field">
+      <form className="flex flex-col gap-4" onSubmit={handleResetPassword}>
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
           <span>Email address</span>
-          <span className="login-input-wrap">
-            <HiOutlineEnvelope aria-hidden="true" />
+          <span className="relative flex items-center">
+            <TablerIcon icon="mail" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
             <input
+              className="input input-bordered w-full pl-10"
               type="email"
               name="email"
               autoComplete="email"
@@ -65,26 +66,26 @@ function ResetPasswordPage() {
         </label>
 
         {errorMessage && (
-          <p className="login-message login-message-error" role="alert">
+          <p className="alert alert-soft alert-error py-2 text-sm" role="alert">
             {errorMessage}
           </p>
         )}
         {successMessage && (
-          <p className="login-message login-message--success" role="status">
+          <p className="alert alert-soft alert-success py-2 text-sm" role="status">
             {successMessage}
           </p>
         )}
 
         <button
-          className="primary-button login-button"
+          className="btn btn-primary w-full"
           type="submit"
           disabled={busy}
           aria-busy={busy}
         >
           {busy ? (
-            <HiArrowPath className="login-spinner" aria-hidden="true" />
+            <TablerIcon icon="loader-2" className="size-5 animate-spin" />
           ) : (
-            <HiPaperAirplane aria-hidden="true" />
+            <TablerIcon icon="send" />
           )}
           {busy ? "Please wait…" : "Send reset link"}
         </button>

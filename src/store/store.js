@@ -4,6 +4,7 @@ import tasksReducer from "./tasksSlice";
 import authReducer from "./authSlice";
 import documentsReducer from "./documentsSlice";
 import membersReducer from "./membersSlice";
+import notificationsReducer from "./notificationsSlice";
 
 export const store = configureStore({
   reducer: {
@@ -12,5 +13,6 @@ export const store = configureStore({
     auth: authReducer,
     documents: documentsReducer,
     members: membersReducer,
+    notifications: notificationsReducer,
   },
 });

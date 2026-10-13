@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import { HiArrowLeft, HiMiniChevronRight, HiPlus } from "react-icons/hi2";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
 import FormDialog from "../components/FormDialog";
 import DocumentForm from "../components/DocumentForm";
 import { addDocument } from "../store/documentsSlice";
 import { createDocument } from "../services/firebase";
+import TablerIcon from "../components/TablerIcon";
 
 const categoryLabels = {
   utility: "Utility / bill",
@@ -27,6 +27,14 @@ const formatDate = (value) => {
         month: "short",
         year: "numeric",
       });
+};
+
+const categoryBadgeTone = {
+  utility: "badge-warning",
+  insurance: "badge-info",
+  property: "badge-primary",
+  warranty: "badge-success",
+  other: "badge-neutral",
 };
 
 function DocumentsPage() {
@@ -58,26 +66,32 @@ function DocumentsPage() {
   }
 
   const header = (
-    <div className="top-bar">
-      <div className="header-nav docs-header">
-        <Link to="/" className="back-link" aria-label="Back">
-          <HiArrowLeft className="icon-base" />
+    <div className="flex items-center justify-between gap-3 py-2">
+      <div className="flex min-w-0 items-center gap-3">
+        <Link
+          to="/"
+          className="btn btn-circle btn-ghost btn-sm"
+          aria-label="Back"
+        >
+          <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
-        <div>
-          <div className="section-title">Household documents</div>
-          <div className="section-subtitle">
+        <div className="min-w-0">
+          <div className="truncate text-lg font-bold text-base-content">
+            Household documents
+          </div>
+          <div className="text-sm text-base-content/60">
             {documents.length} {documents.length === 1 ? "document" : "documents"}
           </div>
         </div>
       </div>
       {canAddDocuments && (
         <button
-          className="icon-button"
+          className="btn btn-primary btn-circle btn-sm"
           type="button"
           aria-label="Add document"
           onClick={() => setIsFormOpen(true)}
         >
-          <HiPlus className="icon-base" />
+          <TablerIcon icon="plus" className="size-5" />
         </button>
       )}
     </div>
@@ -92,7 +106,10 @@ function DocumentsPage() {
           Could not load household documents.
         </p>
       ) : sortedDocuments.length ? (
-        <section className="document-grid" aria-label="Household documents">
+        <section
+          className="grid grid-cols-1 gap-4 py-3 sm:grid-cols-2 xl:grid-cols-3"
+          aria-label="Household documents"
+        >
           {sortedDocuments.map((item) => {
             const nextDate = item.dueDate || item.renewalDate;
             const amount =
@@ -100,45 +117,61 @@ function DocumentsPage() {
                 ? null
                 : `${item.currency ? `${item.currency} ` : ""}${item.amount}`;
 
+            const tone =
+              categoryBadgeTone[item.category] || "badge-neutral";
+
             return (
               <Link
                 to={`/document/${item.id}`}
                 key={item.id}
-                className="document-card card-panel"
+                className="card overflow-hidden border border-base-content/10 bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
                 {item.images?.[0] ? (
                   <img
-                    className="document-card-image"
+                    className="h-40 w-full object-cover"
                     src={item.images[0].downloadUrl}
                     alt=""
                   />
                 ) : (
-                  <div className="document-card-placeholder" aria-hidden="true">
-                    {categoryLabels[item.category] || "Document"}
+                  <div
+                    className="grid h-40 w-full place-items-center bg-base-200 text-sm font-medium text-base-content/60"
+                    aria-hidden="true"
+                  >
+                    <span className={`badge badge-soft ${tone}`}>
+                      {categoryLabels[item.category] || "Document"}
+                    </span>
                   </div>
                 )}
-                <div className="document-card-content">
-                  <div className="document-card-heading">
-                    <div>
-                      <span className="document-category">
+                <div className="card-body gap-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className={`badge badge-soft badge-sm ${tone}`}>
                         {categoryLabels[item.category] || "Document"}
                       </span>
-                      <h2 className="doc-title">{item.title}</h2>
+                      <h2 className="mt-2 break-words text-base font-semibold text-base-content">
+                        {item.title}
+                      </h2>
                     </div>
-                    <HiMiniChevronRight className="doc-arrow" />
+                    <TablerIcon icon="chevron-right" className="mt-1 size-5 text-base-content/40" />
                   </div>
                   {item.provider && (
-                    <p className="document-card-provider">{item.provider}</p>
+                    <p className="text-sm text-base-content/60">
+                      {item.provider}
+                    </p>
                   )}
-                  <div className="document-card-footer">
-                    <span>
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-base-content/10 pt-3 text-xs text-base-content/60">
+                    <span className="truncate">
                       {nextDate
                         ? `${item.dueDate ? "Due" : "Renewal"} ${formatDate(nextDate)}`
                         : item.images?.length
                           ? `${item.images.length} image${item.images.length === 1 ? "" : "s"}`
                           : "No date"}
                     </span>
-                    {amount && <strong>{amount}</strong>}
+                    {amount && (
+                      <strong className="shrink-0 text-sm text-base-content">
+                        {amount}
+                      </strong>
+                    )}
                   </div>
                 </div>
               </Link>
@@ -146,22 +179,26 @@ function DocumentsPage() {
           })}
         </section>
       ) : (
-        <section className="documents-empty card-panel">
-          <h2>No household documents yet</h2>
-          <p>Add bills, warranties, insurance and other important household records.</p>
+        <section className="card mt-3 bg-base-100 shadow-sm">
+          <div className="card-body items-center gap-3 p-8 text-center">
+          <h2 className="card-title text-lg">No household documents yet</h2>
+          <p className="max-w-sm text-sm text-base-content/60">
+            Add bills, warranties, insurance and other important household records.
+          </p>
           {canAddDocuments ? (
             <button
-              className="primary-button"
+              className="btn btn-primary mt-1"
               type="button"
               onClick={() => setIsFormOpen(true)}
             >
-              <HiPlus className="button-icon" /> Add document
+              <TablerIcon icon="plus" className="size-5" /> Add document
             </button>
           ) : (
-            <p className="documents-permission-note">
+            <p className="text-sm text-base-content/60">
               Only household admins can add documents.
             </p>
           )}
+          </div>
         </section>
       )}
 

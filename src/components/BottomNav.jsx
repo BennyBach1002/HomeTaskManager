@@ -1,41 +1,39 @@
 import { NavLink } from "react-router-dom";
-import {
-  HiOutlineHome,
-  HiOutlineListBullet,
-  HiOutlineUser,
-  HiOutlineDocumentText,
-  HiMiniHome,
-  HiMiniListBullet,
-  HiMiniUser,
-  HiMiniDocumentText,
-} from "react-icons/hi2";
+import TablerIcon from "./TablerIcon";
 
 const navItems = [
-  { label: "Home", path: "/", outlineIcon: HiOutlineHome, filledIcon: HiMiniHome },
-  { label: "Tasks", path: "/tasks", outlineIcon: HiOutlineListBullet, filledIcon: HiMiniListBullet },
-  { label: "Documents", path: "/documents", outlineIcon: HiOutlineDocumentText, filledIcon: HiMiniDocumentText },
-  { label: "Profile", path: "/profile", outlineIcon: HiOutlineUser, filledIcon: HiMiniUser },
+  { label: "Home", path: "/", outlineIcon: "home", filledIcon: "home-2" },
+  { label: "Tasks", path: "/tasks", outlineIcon: "list-details", filledIcon: "list-details" },
+  { label: "Documents", path: "/documents", outlineIcon: "file", filledIcon: "file" },
+  { label: "Profile", path: "/profile", outlineIcon: "user-circle", filledIcon: "user-circle" },
 ];
 
 function BottomNav() {
   return (
-    <div className="bottom-nav-shell">
-      <nav className="bottom-nav" aria-label="Main navigation">
-        {navItems.map(({ label, path, outlineIcon: OutlineIcon, filledIcon: FilledIcon }) => (
+    <div className="z-10 w-full shrink-0 touch-pan-x overscroll-none bg-base-100/80 px-3 pb-[calc(14px+env(safe-area-inset-bottom,0px))] pt-2 backdrop-blur-sm">
+      <nav
+        className="mx-auto grid w-full max-w-[1920px] grid-cols-4 px-1.5 overscroll-none"
+        aria-label="Main navigation"
+      >
+        {navItems.map(({ label, path, outlineIcon, filledIcon }) => (
           <NavLink
             key={label}
             to={path}
             className={({ isActive }) =>
-              isActive ? "nav-item active" : "nav-item"
+              `flex flex-col items-center justify-center gap-[3px] rounded-xl px-1 py-2 text-[0.58rem] font-medium no-underline transition-colors ${
+                isActive
+                  ? "text-primary"
+                  : "text-base-content/60 hover:text-base-content"
+              }`
             }
             end={path === "/"}
           >
             {({ isActive }) => (
               <>
                 {isActive ? (
-                  <FilledIcon className="nav-icon" />
+                  <TablerIcon icon={filledIcon} className="size-[1.1rem]" />
                 ) : (
-                  <OutlineIcon className="nav-icon" />
+                  <TablerIcon icon={outlineIcon} className="size-[1.1rem]" />
                 )}
                 <span>{label}</span>
               </>

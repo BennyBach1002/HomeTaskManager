@@ -1,14 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  HiArrowPath,
-  HiArrowRightOnRectangle,
-  HiOutlineEnvelope,
-  HiOutlineEye,
-  HiOutlineEyeSlash,
-  HiOutlineFingerPrint,
-  HiOutlineLockClosed,
-} from "react-icons/hi2";
+import TablerIcon from "../../components/TablerIcon";
 import { loginWithEmail } from "../../services/firebase";
 import AuthPageLayout from "./AuthPageLayout";
 import { getAuthErrorMessage } from "./authErrorMessages";
@@ -55,7 +47,7 @@ function LoginPage() {
         <>
           New to HomeFlow?{" "}
           <Link
-            className="text-link login-text-button"
+            className="link link-primary font-semibold"
             to="/register"
             aria-disabled={busy}
             onClick={(event) => {
@@ -67,12 +59,13 @@ function LoginPage() {
         </>
       }
     >
-      <form className="login-form" onSubmit={handleLogin}>
-        <label className="login-field">
+      <form className="flex flex-col gap-4" onSubmit={handleLogin}>
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
           <span>Email address</span>
-          <span className="login-input-wrap">
-            <HiOutlineEnvelope aria-hidden="true" />
+          <span className="relative flex items-center">
+            <TablerIcon icon="mail" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
             <input
+              className="input input-bordered w-full pl-10"
               type="email"
               name="email"
               autoComplete="email"
@@ -85,13 +78,14 @@ function LoginPage() {
           </span>
         </label>
 
-        <div className="login-field">
-          <label className="login-field-label" htmlFor="login-password">
+        <div className="flex flex-col gap-1.5 text-sm font-medium">
+          <label htmlFor="login-password">
             Password
           </label>
-          <span className="login-input-wrap">
-            <HiOutlineLockClosed aria-hidden="true" />
+          <span className="relative flex items-center">
+            <TablerIcon icon="lock" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
             <input
+              className="input input-bordered w-full py-2 pl-10 pr-12"
               id="login-password"
               type={passwordVisible ? "text" : "password"}
               name="password"
@@ -104,24 +98,25 @@ function LoginPage() {
               required
             />
             <button
-              className="login-password-toggle"
+              className="btn btn-ghost btn-circle btn-sm absolute right-1"
               type="button"
               disabled={busy}
               aria-label={passwordVisible ? "Hide password" : "Show password"}
               onClick={() => setPasswordVisible((visible) => !visible)}
             >
               {passwordVisible ? (
-                <HiOutlineEyeSlash aria-hidden="true" />
+                <TablerIcon icon="eye-off" />
               ) : (
-                <HiOutlineEye aria-hidden="true" />
+                <TablerIcon icon="eye" />
               )}
             </button>
           </span>
         </div>
 
-        <div className="login-inline-row">
-          <label className="checkbox-row">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-sm text-base-content/70">
             <input
+              className="checkbox checkbox-primary checkbox-sm"
               type="checkbox"
               checked={rememberMe}
               disabled={busy}
@@ -130,7 +125,7 @@ function LoginPage() {
             <span>Remember me</span>
           </label>
           <Link
-            className="text-link login-text-button"
+            className="link link-primary text-sm"
             to="/reset-password"
             aria-disabled={busy}
             onClick={(event) => {
@@ -142,36 +137,36 @@ function LoginPage() {
         </div>
 
         {errorMessage && (
-          <p className="login-message login-message-error" role="alert">
+          <p className="alert alert-soft alert-error py-2 text-sm" role="alert">
             {errorMessage}
           </p>
         )}
 
         <button
-          className="primary-button login-button"
+          className="btn btn-primary w-full"
           type="submit"
           disabled={busy}
           aria-busy={busy}
         >
           {busy ? (
-            <HiArrowPath className="login-spinner" aria-hidden="true" />
+            <TablerIcon icon="loader-2" className="size-5 animate-spin" />
           ) : (
-            <HiArrowRightOnRectangle aria-hidden="true" />
+            <TablerIcon icon="login" />
           )}
           {busy ? "Please wait…" : "Log in"}
         </button>
       </form>
 
-      <div className="divider">
+      <div className="divider my-1 text-xs text-base-content/50">
         <span>or continue with</span>
       </div>
       <button
-        className="secondary-button login-secondary"
+        className="btn btn-outline w-full"
         type="button"
         disabled={busy}
         onClick={handlePasskeyUnavailable}
       >
-        <HiOutlineFingerPrint aria-hidden="true" />
+        <TablerIcon icon="fingerprint" />
         Use device passkey
       </button>
     </AuthPageLayout>

@@ -1,13 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  HiArrowPath,
-  HiOutlineEnvelope,
-  HiOutlineEye,
-  HiOutlineEyeSlash,
-  HiOutlineLockClosed,
-  HiUserPlus,
-} from "react-icons/hi2";
+import TablerIcon from "../../components/TablerIcon";
 import { registerWithEmail } from "../../services/firebase";
 import AuthPageLayout from "./AuthPageLayout";
 import { getAuthErrorMessage } from "./authErrorMessages";
@@ -49,7 +42,7 @@ function RegisterPage() {
       description="Use your household account credentials"
       footer={
         <Link
-          className="text-link login-text-button"
+          className="link link-primary font-semibold"
           to="/login"
           aria-disabled={busy}
           onClick={(event) => {
@@ -60,11 +53,12 @@ function RegisterPage() {
         </Link>
       }
     >
-      <form className="login-form" onSubmit={handleRegister}>
-        <label className="login-field">
+      <form className="flex flex-col gap-4" onSubmit={handleRegister}>
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
           <span>Display name</span>
-          <span className="login-input-wrap">
+          <span className="relative flex items-center">
             <input
+              className="input input-bordered w-full"
               type="text"
               name="displayName"
               autoComplete="name"
@@ -78,11 +72,12 @@ function RegisterPage() {
           </span>
         </label>
 
-        <label className="login-field">
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
           <span>Email address</span>
-          <span className="login-input-wrap">
-            <HiOutlineEnvelope aria-hidden="true" />
+          <span className="relative flex items-center">
+            <TablerIcon icon="mail" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
             <input
+              className="input input-bordered w-full pl-10"
               type="email"
               name="email"
               autoComplete="email"
@@ -95,13 +90,14 @@ function RegisterPage() {
           </span>
         </label>
 
-        <div className="login-field">
-          <label className="login-field-label" htmlFor="register-password">
+        <div className="flex flex-col gap-1.5 text-sm font-medium">
+          <label htmlFor="register-password">
             Password
           </label>
-          <span className="login-input-wrap">
-            <HiOutlineLockClosed aria-hidden="true" />
+          <span className="relative flex items-center">
+            <TablerIcon icon="lock" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
             <input
+              className="input input-bordered w-full py-2 pl-10 pr-12"
               id="register-password"
               type={passwordVisible ? "text" : "password"}
               name="password"
@@ -114,42 +110,42 @@ function RegisterPage() {
               required
             />
             <button
-              className="login-password-toggle"
+              className="btn btn-ghost btn-circle btn-sm absolute right-1"
               type="button"
               disabled={busy}
               aria-label={passwordVisible ? "Hide password" : "Show password"}
               onClick={() => setPasswordVisible((visible) => !visible)}
             >
               {passwordVisible ? (
-                <HiOutlineEyeSlash aria-hidden="true" />
+                <TablerIcon icon="eye-off" />
               ) : (
-                <HiOutlineEye aria-hidden="true" />
+                <TablerIcon icon="eye" />
               )}
             </button>
           </span>
         </div>
 
         {errorMessage && (
-          <p className="login-message login-message-error" role="alert">
+          <p className="alert alert-soft alert-error py-2 text-sm" role="alert">
             {errorMessage}
           </p>
         )}
         {successMessage && (
-          <p className="login-message login-message--success" role="status">
+          <p className="alert alert-soft alert-success py-2 text-sm" role="status">
             {successMessage}
           </p>
         )}
 
         <button
-          className="primary-button login-button"
+          className="btn btn-primary w-full"
           type="submit"
           disabled={busy}
           aria-busy={busy}
         >
           {busy ? (
-            <HiArrowPath className="login-spinner" aria-hidden="true" />
+            <TablerIcon icon="loader-2" className="size-5 animate-spin" />
           ) : (
-            <HiUserPlus aria-hidden="true" />
+            <TablerIcon icon="user-plus" />
           )}
           {busy ? "Please wait…" : "Create account"}
         </button>

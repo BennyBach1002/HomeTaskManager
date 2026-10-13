@@ -10,7 +10,7 @@ const categories = [
 
 function Field({ label, children }) {
   return (
-    <label className="item-form-field">
+    <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
       <span>{label}</span>
       {children}
     </label>
@@ -85,11 +85,11 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
   }
 
   return (
-    <form className="item-form document-form" onSubmit={handleSubmit}>
-      <div className="document-form-grid">
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Document name">
           <input
-            autoFocus
+            className="input input-bordered w-full"
             name="title"
             type="text"
             value={form.title}
@@ -101,7 +101,12 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
         </Field>
 
         <Field label="Category">
-          <select name="category" value={form.category} onChange={updateField}>
+          <select
+            className="select select-bordered w-full"
+            name="category"
+            value={form.category}
+            onChange={updateField}
+          >
             {categories.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -112,6 +117,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         <Field label="Provider">
           <input
+            className="input input-bordered w-full"
             name="provider"
             type="text"
             value={form.provider}
@@ -123,6 +129,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         <Field label="Account, policy or reference number">
           <input
+            className="input input-bordered w-full"
             name="referenceNumber"
             type="text"
             value={form.referenceNumber}
@@ -133,6 +140,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         <Field label="Amount">
           <input
+            className="input input-bordered w-full"
             name="amount"
             type="number"
             min="0"
@@ -144,6 +152,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         <Field label="Currency">
           <input
+            className="input input-bordered w-full"
             name="currency"
             type="text"
             value={form.currency}
@@ -155,6 +164,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         <Field label="Billing period starts">
           <input
+            className="input input-bordered w-full"
             name="billingPeriodStart"
             type="date"
             value={form.billingPeriodStart}
@@ -164,6 +174,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         <Field label="Billing period ends">
           <input
+            className="input input-bordered w-full"
             name="billingPeriodEnd"
             type="date"
             value={form.billingPeriodEnd}
@@ -173,6 +184,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         <Field label="Payment due date">
           <input
+            className="input input-bordered w-full"
             name="dueDate"
             type="date"
             value={form.dueDate}
@@ -182,6 +194,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         <Field label="Renewal date">
           <input
+            className="input input-bordered w-full"
             name="renewalDate"
             type="date"
             value={form.renewalDate}
@@ -191,6 +204,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         <Field label="Responsible household member">
           <select
+            className="select select-bordered w-full"
             name="responsibleMemberId"
             value={form.responsibleMemberId}
             onChange={updateField}
@@ -207,6 +221,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
       <Field label="Notes">
         <textarea
+          className="textarea textarea-bordered w-full"
           name="description"
           value={form.description}
           onChange={updateField}
@@ -217,6 +232,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
       <Field label="Images">
         <input
+          className="file-input file-input-bordered w-full"
           type="file"
           accept="image/*"
           multiple
@@ -224,29 +240,37 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
         />
       </Field>
       {picked.length > 0 && (
-        <div className="item-image-preview" aria-label="Selected images">
+        <div
+          className="flex flex-wrap gap-2"
+          aria-label="Selected images"
+        >
           {picked.map(({ url }, index) => (
-            <img key={url} src={url} alt={`Selected image ${index + 1}`} />
+            <img
+              key={url}
+              className="size-16 rounded-lg object-cover"
+              src={url}
+              alt={`Selected image ${index + 1}`}
+            />
           ))}
         </div>
       )}
 
       {submitError && (
-        <p className="login-message login-message-error" role="alert">
+        <p className="alert alert-soft alert-error text-sm" role="alert">
           {submitError}
         </p>
       )}
 
-      <div className="item-form-actions">
+      <div className="flex justify-end gap-2 pt-1">
         <button
-          className="secondary-button"
+          className="btn btn-outline"
           type="button"
           onClick={onCancel}
           disabled={submitting}
         >
           Cancel
         </button>
-        <button className="primary-button" type="submit" disabled={submitting}>
+        <button className="btn btn-primary" type="submit" disabled={submitting}>
           {submitting ? "Saving..." : "Add document"}
         </button>
       </div>

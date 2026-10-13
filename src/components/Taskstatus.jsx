@@ -1,16 +1,15 @@
-import {
-  HiMiniCheckCircle,
-  HiMiniClock,
-  HiMiniExclamationCircle,
-  HiMiniUserCircle,
-} from "react-icons/hi2";
+import TablerIcon from "./TablerIcon";
+
+const statusIcon = (icon) => (props) => (
+  <TablerIcon icon={icon} {...props} />
+);
 
 // Display status only. Priority: Done > Overdue > Taken > Pending.
 export const STATUS_META = {
-  done: { label: "Done", Icon: HiMiniCheckCircle },
-  overdue: { label: "Overdue", Icon: HiMiniExclamationCircle },
-  taken: { label: "Taken", Icon: HiMiniUserCircle },
-  pending: { label: "Pending", Icon: HiMiniClock },
+  done: { label: "Done", Icon: statusIcon("circle-check") },
+  overdue: { label: "Overdue", Icon: statusIcon("alert-circle") },
+  taken: { label: "Taken", Icon: statusIcon("user-circle") },
+  pending: { label: "Pending", Icon: statusIcon("clock") },
 };
 
 export const getTaskStatus = (task) => {
