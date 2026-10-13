@@ -1,14 +1,19 @@
+import { getLocale, useTranslation } from "../i18n.js";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import TablerIcon from "../components/TablerIcon";
+import ErrorScreen from "../components/ErrorScreen";
 import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "../services/firebase";
+import { getNotificationMessage, getNotificationTitle } from "../notificationText";
 
 function NotificationsPage() {
+  const { t } = useTranslation();
+  const locale = getLocale();
   const uid = useSelector((state) => state.auth.user?.uid);
   const notifications = useSelector((state) => state.notifications.items);
   const loading = useSelector((state) => state.notifications.loading);
@@ -18,13 +23,23 @@ function NotificationsPage() {
     (notification) => !notification.read,
   ).length;
 
+  if (!loading && loadError) {
+    return (
+      <ErrorScreen
+        message={t("Could not load notifications: {{error}}", {
+          error: loadError,
+        })}
+      />
+    );
+  }
+
   const handleMarkAllRead = async () => {
     setActionError("");
     try {
       await markAllNotificationsRead(uid, notifications);
     } catch (error) {
       console.error("Could not mark notifications as read:", error);
-      setActionError("Could not update notifications. Please try again.");
+      setActionError(t("Could not update notifications. Please try again."));
     }
   };
 
@@ -32,7 +47,7 @@ function NotificationsPage() {
     if (!uid) return;
     markNotificationRead(uid, notificationId).catch((error) => {
       console.error("Could not mark notification as read:", error);
-      setActionError("Could not update this notification.");
+      setActionError(t("Could not update this notification."));
     });
   };
 
@@ -41,15 +56,13 @@ function NotificationsPage() {
       <Link
         to="/"
         className="btn btn-circle btn-ghost btn-sm"
-        aria-label="Back to home"
+        aria-label={t("Back to home")}
       >
         <TablerIcon icon="arrow-left" className="size-5" />
       </Link>
       <div>
-        <h1 className="text-lg font-bold text-base-content">Notifications</h1>
-        <p className="text-sm text-base-content/60">
-          Updates about household tasks
-        </p>
+        <h1 className="text-lg font-bold text-base-content">{t("Notifications")}</h1>
+        <p className="text-sm text-base-content/60">{t("Updates about household tasks")}</p>
       </div>
     </div>
   );
@@ -60,11 +73,13 @@ function NotificationsPage() {
         <div className="card-body gap-0 p-0">
           <div className="flex items-center justify-between gap-3 border-b border-base-content/10 p-4">
             <div>
-              <h2 className="font-semibold">Task updates</h2>
+              <h2 className="font-semibold">{t("Task updates")}</h2>
               <p className="text-sm text-base-content/60">
                 {unreadCount
-                  ? `${unreadCount} unread`
-                  : "You’re all caught up"}
+                  ? t("{{count}} unread", {
+                      count: unreadCount.toLocaleString(locale),
+                    })
+                  : t("You’re all caught up")}
               </p>
             </div>
             {unreadCount > 0 && (
@@ -72,20 +87,16 @@ function NotificationsPage() {
                 type="button"
                 className="btn btn-ghost btn-sm text-primary"
                 onClick={handleMarkAllRead}
-              >
-                Mark all read
-              </button>
+              >{t("Mark all read")}</button>
             )}
           </div>
-          {(loadError || actionError) && (
+          {actionError && (
             <p className="px-4 pt-3 text-sm text-error" role="alert">
-              {actionError || `Could not load notifications: ${loadError}`}
+              {actionError}
             </p>
           )}
           {loading ? (
-            <p className="p-6 text-center text-sm text-base-content/60" role="status">
-              Loading notifications…
-            </p>
+            <p className="p-6 text-center text-sm text-base-content/60" role="status">{t("Loading notifications…")}</p>
           ) : notifications.length ? (
             <ul>
               {notifications.map((notification) => (
@@ -105,10 +116,10 @@ function NotificationsPage() {
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium text-base-content">
-                        {notification.title}
+                        {getNotificationTitle(notification, t)}
                       </span>
                       <span className="block text-sm text-base-content/60">
-                        {notification.message}
+                        {getNotificationMessage(notification)}
                       </span>
                     </span>
                     {!notification.read && (
@@ -119,9 +130,7 @@ function NotificationsPage() {
               ))}
             </ul>
           ) : loadError ? null : (
-            <p className="p-6 text-center text-sm text-base-content/60">
-              No task notifications yet.
-            </p>
+            <p className="p-6 text-center text-sm text-base-content/60">{t("No task notifications yet.")}</p>
           )}
         </div>
       </section>

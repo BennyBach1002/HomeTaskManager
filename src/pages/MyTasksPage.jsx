@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n.js";
 import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -5,18 +6,20 @@ import { useAutoAnimate } from "@formkit/auto-animate/react";
 import AppLayout from "../components/AppLayout";
 import FormDialog from "../components/FormDialog";
 import SkeletonScreen from "../components/SkeletonScreen";
+import ErrorScreen from "../components/ErrorScreen";
 import TablerIcon from "../components/TablerIcon";
 import { createTask, updateTask } from "../services/firebase";
 import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
+import { getLocale } from "../i18n";
 
-const formatDate = (value) =>
+const formatDate = (value, locale, fallback) =>
   value
-    ? new Date(value).toLocaleDateString("en-US", {
+    ? new Date(value).toLocaleDateString(locale, {
         month: "short",
         day: "numeric",
         year: "numeric",
       })
-    : "No date";
+    : fallback;
 
 // ---- Sorting ----------------------------------------------------------
 const STATUS_ORDER = { overdue: 0, pending: 1, taken: 2, done: 3 };
@@ -73,11 +76,12 @@ const OPEN_SORTS = ["urgency", "status", "category"];
 const ALL_SORTS = ["urgency", "status", "category", "assignee"];
 
 function SortBar({ value, onChange, options }) {
+  const { t } = useTranslation();
   return (
     <div
       className="flex flex-wrap items-center gap-2 py-3"
       role="group"
-      aria-label="Sort tasks"
+      aria-label={t("Sort tasks")}
     >
       <TablerIcon
         icon="sort-descending"
@@ -92,7 +96,7 @@ function SortBar({ value, onChange, options }) {
           aria-pressed={value === option}
           onClick={() => onChange(option)}
         >
-          {SORT_LABELS[option]}
+          {t(SORT_LABELS[option])}
         </button>
       ))}
     </div>
@@ -104,6 +108,8 @@ const NO_MEMBERS = {};
 const LIST_ANIMATION = { duration: 300, easing: "ease-in-out" };
 
 function MyTasksPage() {
+  const { t } = useTranslation();
+  const locale = getLocale();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -112,6 +118,7 @@ function MyTasksPage() {
   const [mySort, setMySort] = useState("urgency");
   const [availableSort, setAvailableSort] = useState("urgency");
   const [allSort, setAllSort] = useState("urgency");
+  const [taskActionError, setTaskActionError] = useState("");
   const navigate = useNavigate();
   const TASK_CATEGORIES = [
     "Cleaning",
@@ -138,6 +145,7 @@ function MyTasksPage() {
   // Tasks come from the single listener in App (observeTasks -> Redux).
   const tasks = useSelector((state) => state.tasks.items);
   const loading = useSelector((state) => state.tasks.loading);
+  const tasksError = useSelector((state) => state.tasks.error);
   const user = useSelector((state) => state.auth.user);
   const canAddTasks = user?.role === "admin";
   // Household members by uid, filled by a listener in App.
@@ -200,6 +208,14 @@ function MyTasksPage() {
     [tasks, allSort, getAssignee],
   );
 
+  if (!loading && tasksError) {
+    return (
+      <ErrorScreen
+        message={t("Could not load tasks: {{error}}", { error: tasksError })}
+      />
+    );
+  }
+
   // const groceryItems = useMemo(
   //   () =>
   //     tasks
@@ -212,12 +228,13 @@ function MyTasksPage() {
   async function handleAssignToggle(task) {
     if (!uid || task.status === "completed") return;
     if (task.assignedTo && task.assignedTo !== uid) return; // taken by someone else
+    setTaskActionError("");
     try {
       await updateTask(task.id, {
         assignedTo: task.assignedTo === uid ? null : uid,
       });
     } catch {
-      // Already logged in the service. The listener keeps the UI correct.
+      setTaskActionError(t("Could not update this task. Please try again."));
     }
   }
 
@@ -257,14 +274,15 @@ function MyTasksPage() {
     const takenByOther = Boolean(task.assignedTo) && task.assignedTo !== uid;
     const isDone = task.status === "completed";
     const status = getTaskStatus(task);
-    const { label, Icon } = STATUS_META[status];
+    const { Icon } = STATUS_META[status];
+    const label = t(STATUS_META[status].label);
 
     const assignee = getAssignee(task);
     const photo = assignee?.profilePicture || null;
-    const assigneeName = assignee?.displayName || "Assigned member";
+    const assigneeName = assignee?.displayName || t("Assigned member");
     const statusTitle =
       status === "taken" && assignee?.displayName
-        ? `Taken by ${assignee.displayName}`
+        ? t("Taken by {{name}}", { name: assignee.displayName })
         : label;
 
     // Taken: the assignee photo replaces the status icon (icon is the fallback).
@@ -282,10 +300,10 @@ function MyTasksPage() {
           ? "signed-out"
           : null;
     const lockLabel = isDone
-      ? "Completed, can't be changed"
+      ? t("Completed, can't be changed")
       : takenByOther
-        ? `Taken by ${assigneeName}`
-        : "Sign in to take tasks";
+        ? t("Taken by {{name}}", { name: assigneeName })
+        : t("Sign in to take tasks");
     const statusBadge = {
       done: "badge-success",
       overdue: "badge-error",
@@ -352,12 +370,16 @@ function MyTasksPage() {
               {task.title}
             </div>
             <span className="badge badge-soft badge-primary shrink-0">
-              {formatDate(task.dueDate)}
+              {formatDate(task.dueDate, locale, t("No date"))}
             </span>
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-base-content/60">
-            <span>Due: {formatDate(task.dueDate)}</span>
-            <span>Issued: {formatDate(task.createdAt)}</span>
+            <span>
+              {t("Due:")} {formatDate(task.dueDate, locale, t("No date"))}
+            </span>
+            <span>
+              {t("Issued:")} {formatDate(task.createdAt, locale, t("No date"))}
+            </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {task.category && (
@@ -394,8 +416,8 @@ function MyTasksPage() {
               onChange={() => handleAssignToggle(task)}
               aria-label={
                 isMine
-                  ? `Unassign ${task.title} from me`
-                  : `Assign ${task.title} to me`
+                  ? t("Unassign {{task}} from me", { task: task.title })
+                  : t("Assign {{task}} to me", { task: task.title })
               }
             />
           )}
@@ -407,7 +429,8 @@ function MyTasksPage() {
   // One-line row for the Completed block. Same markup and classes as the
   // "My tasks" rows on the Home page, so it picks up the same styling.
   const renderCompactRow = (task) => {
-    const { label, Icon } = STATUS_META[getTaskStatus(task)];
+    const { Icon } = STATUS_META[getTaskStatus(task)];
+    const label = t(STATUS_META[getTaskStatus(task)].label);
     const compactBadge = {
       done: "badge-success",
       overdue: "badge-error",
@@ -453,22 +476,24 @@ function MyTasksPage() {
         <Link
           to="/"
           className="btn btn-circle btn-ghost btn-sm"
-          aria-label="Back"
+          aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
           <div className="truncate text-lg font-bold text-base-content">
-            My Tasks
+            {t("My Tasks")}
           </div>
-          <div className="text-sm text-base-content/60">Available tasks</div>
+          <div className="text-sm text-base-content/60">
+            {t("Available tasks")}
+          </div>
         </div>
       </div>
       {canAddTasks && (
         <button
           className="btn btn-primary btn-circle btn-sm"
           type="button"
-          aria-label="Add task"
+          aria-label={t("Add task")}
           onClick={() => setIsFormOpen(true)}
         >
           <TablerIcon icon="plus" className="size-5" />
@@ -479,20 +504,23 @@ function MyTasksPage() {
 
   return (
     <AppLayout header={header} contentClassName="tasks-screen">
+      {taskActionError && (
+        <p className="alert alert-soft alert-error mt-3 break-words" role="alert">
+          {taskActionError}
+        </p>
+      )}
       {loading ? (
         <SkeletonScreen />
       ) : (
         <>
-          <section
-            className="card mt-4 bg-base-100 shadow-sm"
-            ref={myCardRef}
-          >
+          <section className="card mt-4 bg-base-100 shadow-sm" ref={myCardRef}>
             <div className="card-body gap-3 p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="card-title text-base">My tasks</h2>
+                  <h2 className="card-title text-base">{t("My tasks")}</h2>
                   <small className="text-sm text-base-content/60">
-                    {myCompletedCount} of {myAssigned.length} complete
+                    {myCompletedCount} {t("of")} {myAssigned.length}{" "}
+                    {t(" complete")}
                   </small>
                 </div>
               </div>
@@ -505,7 +533,7 @@ function MyTasksPage() {
                     : 0
                 }
                 max="100"
-                aria-label="Task completion"
+                aria-label={t("Task completion")}
               />
 
               <SortBar
@@ -518,7 +546,7 @@ function MyTasksPage() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-sm font-semibold text-success">
                     <TablerIcon icon="rosette-check" className="size-5" />
-                    <span>Completed</span>
+                    <span>{t("Completed")}</span>
                     <span className="badge badge-soft badge-success badge-sm">
                       {completedTaskList.length}
                     </span>
@@ -535,8 +563,8 @@ function MyTasksPage() {
                 ) : (
                   <p className="py-3 text-center text-sm text-base-content/60">
                     {myAssigned.length
-                      ? "All your tasks are done"
-                      : "No tasks assigned to you"}
+                      ? t("All your tasks are done")
+                      : t("No tasks assigned to you")}
                   </p>
                 )}
               </div>
@@ -547,7 +575,9 @@ function MyTasksPage() {
             <div className="card-body gap-2 p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="card-title text-base">Available tasks</h2>
+                  <h2 className="card-title text-base">
+                    {t("Available tasks")}
+                  </h2>
                 </div>
               </div>
               <SortBar
@@ -565,33 +595,39 @@ function MyTasksPage() {
                   )
                 ) : (
                   <p className="py-3 text-center text-sm text-base-content/60">
-                    Currently no tasks
+                    {t("Currently no tasks")}
                   </p>
                 )}
               </div>
             </div>
           </section>
 
-          <section className="card mt-4 bg-base-100 shadow-sm">
-            <div className="card-body gap-2 p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="card-title text-base">All tasks</h2>
+          {user?.role === "admin" && (
+            <section className="card mt-4 bg-base-100 shadow-sm">
+              <div className="card-body gap-2 p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="card-title text-base">{t("All tasks")}</h2>
+                  </div>
+                </div>
+
+                <SortBar
+                  value={allSort}
+                  onChange={setAllSort}
+                  options={ALL_SORTS}
+                />
+                <div className="flex flex-col gap-2" ref={allListRef}>
+                  {tasks.length ? (
+                    sortedAll.map((task) => renderTaskRow(task))
+                  ) : (
+                    <p className="py-3 text-center text-sm text-base-content/60">
+                      {t("Currently no tasks")}
+                    </p>
+                  )}
                 </div>
               </div>
-
-              <SortBar value={allSort} onChange={setAllSort} options={ALL_SORTS} />
-              <div className="flex flex-col gap-2" ref={allListRef}>
-                {tasks.length ? (
-                  sortedAll.map((task) => renderTaskRow(task))
-                ) : (
-                  <p className="py-3 text-center text-sm text-base-content/60">
-                    Currently no tasks
-                  </p>
-                )}
-              </div>
-            </div>
-          </section>
+            </section>
+          )}
 
           {/*
           <section className="content-panel grocery-panel">
@@ -618,13 +654,10 @@ function MyTasksPage() {
       )}
 
       {isFormOpen && (
-        <FormDialog title="Add task" onClose={() => setIsFormOpen(false)}>
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={handleAddTask}
-          >
+        <FormDialog title={t("Add task")} onClose={() => setIsFormOpen(false)}>
+          <form className="flex flex-col gap-4" onSubmit={handleAddTask}>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
-              <span>Title</span>
+              <span>{t("Title")}</span>
               <input
                 className="input input-bordered w-full"
                 type="text"
@@ -635,7 +668,7 @@ function MyTasksPage() {
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
-              <span>Description</span>
+              <span>{t("Description")}</span>
               <textarea
                 className="textarea textarea-bordered w-full"
                 value={description}
@@ -646,7 +679,7 @@ function MyTasksPage() {
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
-              <span>Category</span>
+              <span>{t("Category")}</span>
               <select
                 className="select select-bordered w-full"
                 value={category}
@@ -654,20 +687,21 @@ function MyTasksPage() {
                 required
               >
                 <option value="" disabled>
-                  Select a category
+                  {t("Select a category")}
                 </option>
                 {TASK_CATEGORIES.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {t(item)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
-              <span>Due date</span>
+              <span>{t("Due date")}</span>
               <input
                 className="input input-bordered w-full"
                 type="date"
+                class="input"
                 value={dueDate}
                 onChange={(event) => setDueDate(event.target.value)}
               />
@@ -678,10 +712,10 @@ function MyTasksPage() {
                 type="button"
                 onClick={() => setIsFormOpen(false)}
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button className="btn btn-primary" type="submit">
-                Add task
+                {t("Add task")}
               </button>
             </div>
           </form>

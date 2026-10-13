@@ -2,6 +2,7 @@ const iconClasses = {
   "alert-circle": "icon-[tabler--alert-circle]",
   "arrow-back-up": "icon-[tabler--arrow-back-up]",
   "arrow-left": "icon-[tabler--arrow-left]",
+  "basket": "icon-[tabler--basket]",
   bell: "icon-[tabler--bell]",
   bolt: "icon-[tabler--bolt]",
   "circle-check": "icon-[tabler--circle-check]",
@@ -34,6 +35,8 @@ const iconClasses = {
   "user-circle": "icon-[tabler--user-circle]",
   "user-minus": "icon-[tabler--user-minus]",
   "user-plus": "icon-[tabler--user-plus]",
+  "trending-up": "icon-[tabler--trending-up]",
+  "route": "icon-[tabler--route]",
   x: "icon-[tabler--x]",
 };
 

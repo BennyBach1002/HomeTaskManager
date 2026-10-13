@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n.js";
 import { NavLink } from "react-router-dom";
 import TablerIcon from "./TablerIcon";
 
@@ -9,11 +10,12 @@ const navItems = [
 ];
 
 function BottomNav() {
+  const { t } = useTranslation();
   return (
     <div className="z-10 w-full shrink-0 touch-pan-x overscroll-none bg-base-100/80 px-3 pb-[calc(14px+env(safe-area-inset-bottom,0px))] pt-2 backdrop-blur-sm">
       <nav
         className="mx-auto grid w-full max-w-[1920px] grid-cols-4 px-1.5 overscroll-none"
-        aria-label="Main navigation"
+        aria-label={t("Main navigation")}
       >
         {navItems.map(({ label, path, outlineIcon, filledIcon }) => (
           <NavLink
@@ -35,7 +37,7 @@ function BottomNav() {
                 ) : (
                   <TablerIcon icon={outlineIcon} className="size-[1.1rem]" />
                 )}
-                <span>{label}</span>
+                <span>{t(label)}</span>
               </>
             )}
           </NavLink>

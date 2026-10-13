@@ -1,3 +1,5 @@
+import i18n from "../../i18n";
+
 const authErrorMessages = {
   "auth/invalid-credential": "Email or password is incorrect.",
   "auth/user-not-found": "No account was found for this email address.",
@@ -15,7 +17,8 @@ const authErrorMessages = {
 };
 
 export function getAuthErrorMessage(error) {
-  return (
-    authErrorMessages[error.code] || `Authentication failed: ${error.message}`
-  );
+  const message = authErrorMessages[error.code];
+  return message
+    ? i18n.t(message)
+    : i18n.t("Authentication failed: {{error}}", { error: error.message });
 }

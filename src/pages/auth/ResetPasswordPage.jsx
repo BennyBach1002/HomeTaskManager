@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import TablerIcon from "../../components/TablerIcon";
@@ -6,6 +7,7 @@ import AuthPageLayout from "./AuthPageLayout";
 import { getAuthErrorMessage } from "./authErrorMessages";
 
 function ResetPasswordPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -20,7 +22,7 @@ function ResetPasswordPage() {
     try {
       await resetPassword(email.trim());
       setSuccessMessage(
-        "Password reset instructions have been sent to your email.",
+        t("Password reset instructions have been sent to your email."),
       );
     } catch (error) {
       setErrorMessage(getAuthErrorMessage(error));
@@ -31,8 +33,8 @@ function ResetPasswordPage() {
 
   return (
     <AuthPageLayout
-      title="Reset password"
-      description="We will email you a link to reset your password."
+      title={t("Reset password")}
+      description={t("We will email you a link to reset your password.")}
       footer={
         <Link
           className="link link-primary font-semibold"
@@ -41,14 +43,12 @@ function ResetPasswordPage() {
           onClick={(event) => {
             if (busy) event.preventDefault();
           }}
-        >
-          Back to log in
-        </Link>
+        >{t("Back to log in")}</Link>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={handleResetPassword}>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          <span>Email address</span>
+          <span>{t("Email address")}</span>
           <span className="relative flex items-center">
             <TablerIcon icon="mail" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
             <input
@@ -56,7 +56,7 @@ function ResetPasswordPage() {
               type="email"
               name="email"
               autoComplete="email"
-              placeholder="name@example.com"
+              placeholder={t("name@example.com")}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               disabled={busy}
@@ -87,7 +87,7 @@ function ResetPasswordPage() {
           ) : (
             <TablerIcon icon="send" />
           )}
-          {busy ? "Please wait…" : "Send reset link"}
+          {busy ? t("Please wait…") : t("Send reset link")}
         </button>
       </form>
     </AuthPageLayout>

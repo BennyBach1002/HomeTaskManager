@@ -1,8 +1,11 @@
+import { useTranslation } from "../i18n.js";
 import { useSelector } from "react-redux";
 import { Link, useParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
 import TablerIcon from "../components/TablerIcon";
+import ErrorScreen from "../components/ErrorScreen";
+import { getLocale } from "../i18n";
 
 const categoryLabels = {
   utility: "Utility / bill",
@@ -12,21 +15,33 @@ const categoryLabels = {
   other: "Other",
 };
 
-const formatDate = (value) => {
+const formatDate = (value, locale) => {
   if (!value) return "";
   const date = new Date(
     /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value,
   );
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleDateString(undefined, {
+    : date.toLocaleDateString(locale, {
         day: "numeric",
         month: "long",
         year: "numeric",
       });
 };
 
+const formatAmount = (amount, currency, locale) => {
+  if (amount == null) return null;
+  const numericAmount = Number(amount);
+  const value =
+    String(amount).trim() && Number.isFinite(numericAmount)
+      ? numericAmount.toLocaleString(locale)
+      : amount;
+  return `${currency ? `${currency} ` : ""}${value}`;
+};
+
 function DocumentDetailPage() {
+  const { t } = useTranslation();
+  const locale = getLocale();
   const { id } = useParams();
   const loading = useSelector((state) => state.documents.loading);
   const error = useSelector((state) => state.documents.error);
@@ -37,26 +52,35 @@ function DocumentDetailPage() {
   const responsibleMember = document?.responsibleMemberId
     ? members[document.responsibleMemberId]?.displayName
     : null;
-  const amount =
-    document?.amount == null
-      ? null
-      : `${document.currency ? `${document.currency} ` : ""}${document.amount}`;
+  const amount = formatAmount(
+    document?.amount,
+    document?.currency,
+    locale,
+  );
+
+  if (!loading && error) {
+    return (
+      <ErrorScreen
+        message={t("Could not load this document: {{error}}", { error })}
+      />
+    );
+  }
 
   const header = (
     <div className="flex items-center gap-3 py-2">
       <Link
         to="/documents"
         className="btn btn-circle btn-ghost btn-sm"
-        aria-label="Back"
+        aria-label={t("Back")}
       >
         <TablerIcon icon="arrow-left" className="size-5" />
       </Link>
       <div className="min-w-0">
         <div className="truncate text-lg font-bold text-base-content">
-          {document?.title || "Document"}
+          {document?.title || t("Document")}
         </div>
         <div className="text-sm text-base-content/60">
-          {categoryLabels[document?.category] || ""}
+          {document?.category ? t(categoryLabels[document.category] || "Other") : null}
         </div>
       </div>
     </div>
@@ -66,17 +90,8 @@ function DocumentDetailPage() {
     <AppLayout header={header} contentClassName="document-detail-screen">
       {loading ? (
         <SkeletonScreen />
-      ) : error ? (
-        <p
-          className="py-8 text-center text-sm text-error"
-          role="alert"
-        >
-          Could not load this document.
-        </p>
       ) : !document ? (
-        <div className="py-8 text-center text-sm text-base-content/60">
-          Document not found.
-        </div>
+        <div className="py-8 text-center text-sm text-base-content/60">{t("Document not found.")}</div>
       ) : (
         <div className="flex flex-col gap-4 py-3">
           <section className="card bg-base-100 shadow-sm">
@@ -93,17 +108,23 @@ function DocumentDetailPage() {
                   >
                     <img
                       src={image.downloadUrl}
-                      alt={`${document.title} image ${index + 1}`}
+                      alt={t("{{title}} image {{number}}", {
+                        title: document.title,
+                        number: (index + 1).toLocaleString(locale),
+                      })}
                       className="max-h-[min(65vh,640px)] w-full rounded-xl bg-base-200 object-contain"
                     />
-                    <span>{image.name || `Image ${index + 1}`}</span>
+                    <span>
+                      {image.name ||
+                        t("Image {{number}}", {
+                          number: (index + 1).toLocaleString(locale),
+                        })}
+                    </span>
                   </a>
                 ))}
               </div>
             ) : (
-              <div className="grid min-h-40 place-items-center rounded-xl bg-base-200 text-sm text-base-content/60">
-                No images attached
-              </div>
+              <div className="grid min-h-40 place-items-center rounded-xl bg-base-200 text-sm text-base-content/60">{t("No images attached")}</div>
             )}
             </div>
           </section>
@@ -112,52 +133,53 @@ function DocumentDetailPage() {
             <div className="card-body divide-y divide-base-content/10 p-4">
             {document.provider && (
               <div className="flex items-start justify-between gap-4 py-3 first:pt-0">
-                <span className="shrink-0 text-sm text-base-content/60">Provider</span>
+                <span className="shrink-0 text-sm text-base-content/60">{t("Provider")}</span>
                 <strong className="text-right text-sm font-medium text-base-content">{document.provider}</strong>
               </div>
             )}
             {document.referenceNumber && (
               <div className="flex items-start justify-between gap-4 py-3">
-                <span className="shrink-0 text-sm text-base-content/60">Reference number</span>
+                <span className="shrink-0 text-sm text-base-content/60">{t("Reference number")}</span>
                 <strong className="text-right text-sm font-medium text-base-content">{document.referenceNumber}</strong>
               </div>
             )}
             {amount && (
               <div className="flex items-start justify-between gap-4 py-3">
-                <span className="shrink-0 text-sm text-base-content/60">Amount</span>
+                <span className="shrink-0 text-sm text-base-content/60">{t("Amount")}</span>
                 <strong className="text-right text-sm font-medium text-base-content">{amount}</strong>
               </div>
             )}
             {(document.billingPeriodStart || document.billingPeriodEnd) && (
               <div className="flex items-start justify-between gap-4 py-3">
-                <span className="shrink-0 text-sm text-base-content/60">Billing period</span>
+                <span className="shrink-0 text-sm text-base-content/60">{t("Billing period")}</span>
                 <strong className="text-right text-sm font-medium text-base-content">
-                  {formatDate(document.billingPeriodStart) || "—"} –{" "}
-                  {formatDate(document.billingPeriodEnd) || "—"}
+                  {formatDate(document.billingPeriodStart, locale) || "—"}{" "}
+                  –{" "}
+                  {formatDate(document.billingPeriodEnd, locale) || "—"}
                 </strong>
               </div>
             )}
             {document.dueDate && (
               <div className="flex items-start justify-between gap-4 py-3">
-                <span className="shrink-0 text-sm text-base-content/60">Payment due</span>
-                <strong className="text-right text-sm font-medium text-base-content">{formatDate(document.dueDate)}</strong>
+                <span className="shrink-0 text-sm text-base-content/60">{t("Payment due")}</span>
+                <strong className="text-right text-sm font-medium text-base-content">{formatDate(document.dueDate, locale)}</strong>
               </div>
             )}
             {document.renewalDate && (
               <div className="flex items-start justify-between gap-4 py-3">
-                <span className="shrink-0 text-sm text-base-content/60">Renewal date</span>
-                <strong className="text-right text-sm font-medium text-base-content">{formatDate(document.renewalDate)}</strong>
+                <span className="shrink-0 text-sm text-base-content/60">{t("Renewal date")}</span>
+                <strong className="text-right text-sm font-medium text-base-content">{formatDate(document.renewalDate, locale)}</strong>
               </div>
             )}
             {responsibleMember && (
               <div className="flex items-start justify-between gap-4 py-3">
-                <span className="shrink-0 text-sm text-base-content/60">Responsible member</span>
+                <span className="shrink-0 text-sm text-base-content/60">{t("Responsible member")}</span>
                 <strong className="text-right text-sm font-medium text-base-content">{responsibleMember}</strong>
               </div>
             )}
             {document.description && (
               <div className="space-y-2 py-3 last:pb-0">
-                <span className="block text-sm text-base-content/60">Notes</span>
+                <span className="block text-sm text-base-content/60">{t("Notes")}</span>
                 <p className="whitespace-pre-wrap text-sm text-base-content">{document.description}</p>
               </div>
             )}

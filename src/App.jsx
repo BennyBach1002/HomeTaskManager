@@ -1,3 +1,4 @@
+import { useTranslation } from "./i18n.js";
 import { lazy, Suspense, useEffect } from "react";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import {
@@ -17,6 +18,8 @@ import DocumentDetailPage from "./pages/DocumentDetailPage";
 import ProfilePage from "./pages/ProfilePage";
 import NotificationsPage from "./pages/NotificationsPage";
 import HouseholdMembersPage from "./pages/HouseholdMembersPage";
+import FinancePage from "./pages/FinancePage";
+import ErrorScreen from "./components/ErrorScreen";
 import { store } from "./store/store";
 // import "./App.css";
 import SkeletonScreen from "./components/SkeletonScreen";
@@ -28,6 +31,7 @@ import {
   observeHouseholdMembers,
   observeNotifications,
   observeTasks,
+  signOutUser,
 } from "./services/firebase";
 import { setAuthError, setAuthLoading, setAuthUser } from "./store/authSlice";
 import {
@@ -55,11 +59,12 @@ const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
 const ResetPasswordPage = lazy(() => import("./pages/auth/ResetPasswordPage"));
 
 function AuthLoading() {
+  const { t } = useTranslation();
   return (
     <div
       className="grid min-h-dvh place-items-center p-4"
       role="status"
-      aria-label="Checking sign-in"
+      aria-label={t("Checking sign-in")}
     >
       <div className="w-full max-w-md">
         <SkeletonScreen />
@@ -69,6 +74,7 @@ function AuthLoading() {
 }
 
 function RequireAuth() {
+  const { t } = useTranslation();
   const authState = useSelector((state) => state.auth);
 
   if (authState.status === "loading") {
@@ -76,17 +82,16 @@ function RequireAuth() {
   }
 
   if (authState.status === "error") {
-    return (
-      <div className="alert alert-soft alert-error m-4" role="alert">
-        Could not verify your sign-in status: {authState.error}
-      </div>
-    );
+    return <ErrorScreen message={t("Could not verify your sign-in status: {{error}}", {
+      error: authState.error,
+    })} />;
   }
 
   return authState.user ? <Outlet /> : <Navigate to="/login" replace />;
 }
 
 function RequireGuest() {
+  const { t } = useTranslation();
   const authState = useSelector((state) => state.auth);
 
   if (authState.status === "loading") {
@@ -94,11 +99,9 @@ function RequireGuest() {
   }
 
   if (authState.status === "error") {
-    return (
-      <div className="alert alert-soft alert-error m-4" role="alert">
-        Could not verify your sign-in status: {authState.error}
-      </div>
-    );
+    return <ErrorScreen message={t("Could not verify your sign-in status: {{error}}", {
+      error: authState.error,
+    })} />;
   }
 
   return authState.user ? <Navigate to="/" replace /> : <Outlet />;
@@ -132,16 +135,25 @@ function AppContent() {
   // Auth observer
   useEffect(() => {
     dispatch(setAuthLoading());
-    return observeAuthState(
+    let currentUid = null;
+    const unsubscribe = observeAuthState(
       async (user) => {
         if (!user) {
+          currentUid = null;
           dispatch(setAuthUser(null));
           return;
         }
+        currentUid = user.uid;
         try {
-          //Fetch profile from fire store doc
           const profile = await getUserProfile(user.uid);
-          // console.log("User profile:", profile);
+          if (currentUid !== user.uid) return;
+          if (!profile) {
+            await signOutUser();
+            if (currentUid === user.uid) {
+              dispatch(setAuthError("No account profile was found. You have been signed out."));
+            }
+            return;
+          }
           dispatch(
             setAuthUser({
               uid: profile.id,
@@ -154,11 +166,15 @@ function AppContent() {
             }),
           );
         } catch (err) {
-          dispatch(setAuthError(err.message));
+          if (currentUid === user.uid) dispatch(setAuthError(err.message));
         }
       },
       (err) => dispatch(setAuthError(err.message)),
     );
+    return () => {
+      currentUid = null;
+      unsubscribe();
+    };
   }, [dispatch]);
   const householdId = useSelector((state) => state.auth.user?.householdId);
   const userId = useSelector((state) => state.auth.user?.uid);
@@ -271,6 +287,7 @@ function AppContent() {
             element={<ElectricityHome />}
           />
           <Route path="/water" element={<WaterHome />} />
+          <Route path="/finance" element={<FinancePage />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/document/:id" element={<DocumentDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />

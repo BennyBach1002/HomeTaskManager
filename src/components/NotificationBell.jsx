@@ -1,10 +1,14 @@
+import { getLocale, useTranslation } from "../i18n.js";
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import TablerIcon from "./TablerIcon";
 import { markNotificationRead } from "../services/firebase";
+import { getNotificationMessage, getNotificationTitle } from "../notificationText";
 
 function NotificationBell() {
+  const { t } = useTranslation();
+  const locale = getLocale();
   const [open, setOpen] = useState(false);
   const [actionError, setActionError] = useState("");
   const rootRef = useRef(null);
@@ -42,7 +46,13 @@ function NotificationBell() {
       <button
         className="btn btn-circle btn-ghost btn-sm relative"
         type="button"
-        aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+        aria-label={
+          unreadCount
+            ? t("Notifications, {{count}} unread", {
+                count: unreadCount.toLocaleString(locale),
+              })
+            : t("Notifications")
+        }
         aria-expanded={open}
         aria-controls="home-notifications-menu"
         onClick={() => setOpen((current) => !current)}
@@ -60,13 +70,15 @@ function NotificationBell() {
         <section
           id="home-notifications-menu"
           className="absolute right-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-base-content/10 bg-base-100 shadow-xl"
-          aria-label="Recent notifications"
+          aria-label={t("Recent notifications")}
         >
           <div className="flex items-center justify-between border-b border-base-content/10 px-4 py-3">
-            <h2 className="font-semibold">Notifications</h2>
+            <h2 className="font-semibold">{t("Notifications")}</h2>
             {unreadCount > 0 && (
               <span className="text-xs text-base-content/60">
-                {unreadCount} unread
+                {t("{{count}} unread", {
+                  count: unreadCount.toLocaleString(locale),
+                })}
               </span>
             )}
           </div>
@@ -77,13 +89,13 @@ function NotificationBell() {
           )}
           {loadError && (
             <p className="px-4 py-2 text-xs text-error" role="alert">
-              Could not load notifications: {loadError}
+              {t("Could not load notifications: {{error}}", {
+                error: loadError,
+              })}
             </p>
           )}
           {loading ? (
-            <p className="px-4 py-6 text-center text-sm text-base-content/60" role="status">
-              Loading notifications…
-            </p>
+            <p className="px-4 py-6 text-center text-sm text-base-content/60" role="status">{t("Loading notifications…")}</p>
           ) : recentNotifications.length ? (
             <ul className="max-h-80 overflow-y-auto">
               {recentNotifications.map((notification) => (
@@ -99,9 +111,7 @@ function NotificationBell() {
                               "Could not mark notification as read:",
                               error,
                             );
-                            setActionError(
-                              "Could not update this notification.",
-                            );
+                            setActionError(t("Could not update this notification."));
                           },
                         );
                       }
@@ -114,16 +124,16 @@ function NotificationBell() {
                     />
                     <span className="min-w-0">
                       <span className="block text-sm font-medium text-base-content">
-                        {notification.title}
+                        {getNotificationTitle(notification, t)}
                       </span>
                       <span className="block truncate text-xs text-base-content/60">
-                        {notification.message}
+                        {getNotificationMessage(notification)}
                       </span>
                     </span>
                     {!notification.read && (
                       <span
                         className="mt-1 size-2 shrink-0 rounded-full bg-primary"
-                        aria-label="Unread"
+                        aria-label={t("Unread")}
                       />
                     )}
                   </Link>
@@ -131,17 +141,13 @@ function NotificationBell() {
               ))}
             </ul>
           ) : loadError ? null : (
-            <p className="px-4 py-6 text-center text-sm text-base-content/60">
-              You’re all caught up.
-            </p>
+            <p className="px-4 py-6 text-center text-sm text-base-content/60">{t("You’re all caught up.")}</p>
           )}
           <Link
             to="/notifications"
             className="block px-4 py-3 text-center text-sm font-semibold text-primary no-underline hover:bg-base-200/70"
             onClick={() => setOpen(false)}
-          >
-            View all notifications
-          </Link>
+          >{t("View all notifications")}</Link>
         </section>
       )}
     </div>

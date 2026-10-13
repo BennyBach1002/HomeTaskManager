@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n.js";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import TablerIcon from "../../components/TablerIcon";
@@ -6,6 +7,7 @@ import AuthPageLayout from "./AuthPageLayout";
 import { getAuthErrorMessage } from "./authErrorMessages";
 
 function LoginPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,17 +37,16 @@ function LoginPage() {
 
   function handlePasskeyUnavailable() {
     setErrorMessage(
-      "Passkey sign-in is not configured yet. Use your email and password instead.",
+      t("Passkey sign-in is not configured yet. Use your email and password instead."),
     );
   }
 
   return (
     <AuthPageLayout
-      title="Log in"
-      description="Use your household account credentials"
+      title={t("Log in")}
+      description={t("Use your household account credentials")}
       footer={
-        <>
-          New to HomeFlow?{" "}
+        <>{t("New to HomeFlow?")}{t(" ")}
           <Link
             className="link link-primary font-semibold"
             to="/register"
@@ -53,15 +54,13 @@ function LoginPage() {
             onClick={(event) => {
               if (busy) event.preventDefault();
             }}
-          >
-            Create an account
-          </Link>
+          >{t("Create an account")}</Link>
         </>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={handleLogin}>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          <span>Email address</span>
+          <span>{t("Email address")}</span>
           <span className="relative flex items-center">
             <TablerIcon icon="mail" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
             <input
@@ -69,7 +68,7 @@ function LoginPage() {
               type="email"
               name="email"
               autoComplete="email"
-              placeholder="name@example.com"
+              placeholder={t("name@example.com")}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               disabled={busy}
@@ -79,9 +78,7 @@ function LoginPage() {
         </label>
 
         <div className="flex flex-col gap-1.5 text-sm font-medium">
-          <label htmlFor="login-password">
-            Password
-          </label>
+          <label htmlFor="login-password">{t("Password")}</label>
           <span className="relative flex items-center">
             <TablerIcon icon="lock" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
             <input
@@ -90,7 +87,7 @@ function LoginPage() {
               type={passwordVisible ? "text" : "password"}
               name="password"
               autoComplete="current-password"
-              placeholder="Enter your password"
+              placeholder={t("Enter your password")}
               minLength={6}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -101,7 +98,7 @@ function LoginPage() {
               className="btn btn-ghost btn-circle btn-sm absolute right-1"
               type="button"
               disabled={busy}
-              aria-label={passwordVisible ? "Hide password" : "Show password"}
+              aria-label={t(passwordVisible ? "Hide password" : "Show password")}
               onClick={() => setPasswordVisible((visible) => !visible)}
             >
               {passwordVisible ? (
@@ -122,7 +119,7 @@ function LoginPage() {
               disabled={busy}
               onChange={(event) => setRememberMe(event.target.checked)}
             />
-            <span>Remember me</span>
+            <span>{t("Remember me")}</span>
           </label>
           <Link
             className="link link-primary text-sm"
@@ -131,9 +128,7 @@ function LoginPage() {
             onClick={(event) => {
               if (busy) event.preventDefault();
             }}
-          >
-            Forgot password?
-          </Link>
+          >{t("Forgot password?")}</Link>
         </div>
 
         {errorMessage && (
@@ -153,12 +148,12 @@ function LoginPage() {
           ) : (
             <TablerIcon icon="login" />
           )}
-          {busy ? "Please wait…" : "Log in"}
+          {busy ? t("Please wait…") : t("Log in")}
         </button>
       </form>
 
       <div className="divider my-1 text-xs text-base-content/50">
-        <span>or continue with</span>
+        <span>{t("or continue with")}</span>
       </div>
       <button
         className="btn btn-outline w-full"
@@ -166,9 +161,7 @@ function LoginPage() {
         disabled={busy}
         onClick={handlePasskeyUnavailable}
       >
-        <TablerIcon icon="fingerprint" />
-        Use device passkey
-      </button>
+        <TablerIcon icon="fingerprint" />{t("Use device passkey")}</button>
     </AuthPageLayout>
   );
 }

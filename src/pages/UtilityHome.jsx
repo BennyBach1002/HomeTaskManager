@@ -1,10 +1,14 @@
+import { useTranslation } from "../i18n.js";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
 import TablerIcon from "../components/TablerIcon";
+import { getLocale } from "../i18n";
 
 function UtilityHome({ config }) {
+  const { t } = useTranslation();
+  const locale = getLocale();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -18,23 +22,23 @@ function UtilityHome({ config }) {
         <Link
           to="/"
           className="btn btn-circle btn-ghost btn-sm"
-          aria-label="Back"
+          aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
           <h1 className="truncate text-lg font-bold text-base-content">
-            {config.title}
+            {t(config.title)}
           </h1>
           <p className="truncate text-sm text-base-content/60">
-            {config.summary}
+            {t(config.summary)}
           </p>
         </div>
       </div>
       <button
         className="btn btn-circle btn-ghost btn-sm"
         type="button"
-        aria-label={`${config.title} actions`}
+        aria-label={t("{{title}} actions", { title: t(config.title) })}
       >
         <TablerIcon icon={config.icon} className="size-5" />
       </button>
@@ -55,13 +59,13 @@ function UtilityHome({ config }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="text-3xl font-bold text-base-content">
-                    {config.total}{" "}
+                    {Number(config.total.replaceAll(",", "")).toLocaleString(locale)}{" "}
                     <span className="text-base font-medium text-base-content/60">
-                      {config.unit}
+                      {t(config.unit)}
                     </span>
                   </div>
                   <p className="text-sm text-base-content/60">
-                    {config.lastMonth}
+                    {t(config.lastMonth)}
                   </p>
                 </div>
                 <span className="badge badge-soft badge-success">
@@ -74,16 +78,18 @@ function UtilityHome({ config }) {
           <section className="card bg-base-100 shadow-sm">
             <div className="card-body gap-3 p-4">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="card-title text-base">Monthly usage</h2>
+                <h2 className="card-title text-base">{t("Monthly usage")}</h2>
                 <span className="badge badge-soft badge-primary">
-                  {config.badge}
+                  {t(config.badge)}
                 </span>
               </div>
-              <p className="text-sm text-base-content/60">{config.range}</p>
+              <p className="text-sm text-base-content/60">{t(config.range)}</p>
               <div
                 className="flex h-44 items-end justify-between gap-2 border-b border-base-content/10 px-1"
                 role="img"
-                aria-label={`${config.title} monthly usage chart`}
+                aria-label={t("{{title}} monthly usage chart", {
+                  title: t(config.title),
+                })}
               >
                 {config.readings.map((item) => (
                   <div
@@ -101,10 +107,11 @@ function UtilityHome({ config }) {
                 ))}
               </div>
               <div className="flex flex-wrap justify-between gap-2 text-xs text-base-content/60">
-                <span>
-                  Average · {config.total} {config.unit}
+                <span>{t("Average ·")}{" "}
+                  {Number(config.total.replaceAll(",", "")).toLocaleString(locale)}{" "}
+                  {t(config.unit)}
                 </span>
-                <span>{config.measurement}</span>
+                <span>{t(config.measurement)}</span>
               </div>
             </div>
           </section>
@@ -117,12 +124,14 @@ function UtilityHome({ config }) {
               >
                 <div className="card-body gap-1 p-4">
                   <span className="text-sm text-base-content/60">
-                    {stat.label}
+                    {t(stat.label)}
                   </span>
                   <strong className="text-lg text-base-content">
-                    {stat.value}
+                    {stat.value.replace(/\d[\d,]*(?:\.\d+)?/g, (number) =>
+                      Number(number.replaceAll(",", "")).toLocaleString(locale),
+                    )}
                   </strong>
-                  <small className="text-base-content/50">{stat.foot}</small>
+                  <small className="text-base-content/50">{t(stat.foot)}</small>
                 </div>
               </div>
             ))}
@@ -130,22 +139,18 @@ function UtilityHome({ config }) {
 
           <section className="card bg-base-100 shadow-sm">
             <div className="card-body gap-2 p-4">
-              <h2 className="card-title text-base">{config.message}</h2>
+              <h2 className="card-title text-base">{t(config.message)}</h2>
               <p className="text-sm leading-relaxed text-base-content/70">
-                {config.detail}
+                {t(config.detail)}
               </p>
             </div>
           </section>
 
           <div className="flex gap-3">
             <button className="btn btn-outline flex-1" type="button">
-              <TablerIcon icon="share" className="size-5" />
-              Share
-            </button>
+              <TablerIcon icon="share" className="size-5" />{t("Share")}</button>
             <button className="btn btn-primary flex-1" type="button">
-              <TablerIcon icon="printer" className="size-5" />
-              Print
-            </button>
+              <TablerIcon icon="printer" className="size-5" />{t("Print")}</button>
           </div>
         </div>
       )}
