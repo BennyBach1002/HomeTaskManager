@@ -1,8 +1,10 @@
+import { useTranslation } from "../i18n.js";
 import { useEffect, useId, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import TablerIcon from "./TablerIcon";
 
 function FormDialog({ title, onClose, children, className = "" }) {
+  const { t } = useTranslation();
   const titleId = useId();
 
   useLayoutEffect(() => {
@@ -87,7 +89,7 @@ function FormDialog({ title, onClose, children, className = "" }) {
           <button
             className="btn btn-circle btn-ghost btn-sm shrink-0"
             type="button"
-            aria-label="Close form"
+            aria-label={t("Close form")}
             onClick={onClose}
           >
             <TablerIcon icon="x" className="size-5" />

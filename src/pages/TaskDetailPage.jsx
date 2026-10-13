@@ -1,17 +1,20 @@
+import { useTranslation } from "../i18n.js";
 import { useSelector } from "react-redux";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
 import { updateTask } from "../services/firebase";
 import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
 import TablerIcon from "../components/TablerIcon";
+import ErrorScreen from "../components/ErrorScreen";
+import { getLocale } from "../i18n";
 
 const NO_MEMBERS = {};
-const relativeDays = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
-const formatDate = (value, fallback = "Not set") =>
+const formatDate = (value, locale, fallback = "Not set") =>
   value
-    ? new Date(value).toLocaleDateString("en-US", {
+    ? new Date(value).toLocaleDateString(locale, {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -27,12 +30,15 @@ const dayDiff = (value) => {
   return Math.round((due - today) / 86400000);
 };
 
-const getDueNote = (task, status) => {
+const getDueNote = (task, status, locale, t) => {
   if (!task.dueDate || status === "done") return null;
   const days = dayDiff(task.dueDate);
+  const relativeDate = new Intl.RelativeTimeFormat(locale, {
+    numeric: "auto",
+  }).format(days, "day");
   return status === "overdue"
-    ? `Overdue, ${relativeDays.format(days, "day")}`
-    : `Due ${relativeDays.format(days, "day")}`;
+    ? t("Overdue, {{date}}", { date: relativeDate })
+    : t("Due {{date}}", { date: relativeDate });
 };
 
 function PersonRow({ label, person, name, isEmpty = false }) {
@@ -60,11 +66,15 @@ function PersonRow({ label, person, name, isEmpty = false }) {
 }
 
 function TaskDetailPage() {
+  const { t } = useTranslation();
+  const [actionError, setActionError] = useState("");
+  const locale = getLocale();
   const { taskId } = useParams();
   const task = useSelector((state) =>
     state.tasks.items.find((item) => item.id === taskId),
   );
   const loading = useSelector((state) => state.tasks.loading);
+  const tasksError = useSelector((state) => state.tasks.error);
   const user = useSelector((state) => state.auth.user);
   // Household members by uid, filled by a listener in App.
   const membersById = useSelector((state) => state.members?.byId ?? NO_MEMBERS);
@@ -76,12 +86,13 @@ function TaskDetailPage() {
   const personName = (id, fallback) => {
     if (!id) return fallback;
     const name = getPerson(id)?.displayName;
-    if (id === uid) return name ? `${name} (you)` : "You";
-    return name || "Household member";
+    if (id === uid) return name ? t("{{name}} (you)", { name }) : t("You");
+    return name || t("Household member");
   };
 
   const status = task ? getTaskStatus(task) : "pending";
-  const { label, Icon } = STATUS_META[status];
+  const { Icon } = STATUS_META[status];
+  const label = t(STATUS_META[status].label);
   const statusBadge = {
     done: "badge-success",
     overdue: "badge-error",
@@ -90,14 +101,23 @@ function TaskDetailPage() {
   }[status];
   const isDone = task?.status === "completed";
   const isMine = Boolean(uid) && task?.assignedTo === uid;
-  const assigneeName = personName(task?.assignedTo, "Unassigned");
-  const dueNote = task ? getDueNote(task, status) : null;
+  const assigneeName = personName(task?.assignedTo, t("Unassigned"));
+  const dueNote = task ? getDueNote(task, status, locale, t) : null;
+
+  if (!loading && tasksError) {
+    return (
+      <ErrorScreen
+        message={t("Could not load tasks: {{error}}", { error: tasksError })}
+      />
+    );
+  }
 
   async function applyUpdate(updates) {
+    setActionError("");
     try {
       await updateTask(task.id, updates);
     } catch {
-      // Already logged in the service. The listener keeps the UI correct.
+      setActionError(t("Could not update this task. Please try again."));
     }
   }
 
@@ -128,7 +148,7 @@ function TaskDetailPage() {
       return (
         <div className="flex items-center gap-2 rounded-xl bg-base-200/60 p-3 text-sm text-base-content/70">
           <TablerIcon icon="lock" className="size-5" />
-          <span>Sign in to take or complete tasks.</span>
+          <span>{t("Sign in to take or complete tasks.")}</span>
         </div>
       );
     }
@@ -140,10 +160,12 @@ function TaskDetailPage() {
             <TablerIcon icon="lock" className="size-5" />
             <span>
               {isMine
-                ? "Completed. You can reopen it if needed."
+                ? t("Completed. You can reopen it if needed.")
                 : task.assignedTo
-                  ? `Completed. Only ${assigneeName} can reopen it.`
-                  : "Completed."}
+                  ? t("Completed. Only {{name}} can reopen it.", {
+                      name: assigneeName,
+                    })
+                  : t("Completed.")}
             </span>
           </div>
           {isMine && (
@@ -152,9 +174,7 @@ function TaskDetailPage() {
               className="btn btn-outline"
               onClick={handleReopen}
             >
-              <TablerIcon icon="arrow-back-up" className="size-5" />
-              Reopen task
-            </button>
+              <TablerIcon icon="arrow-back-up" className="size-5" />{t("Reopen task")}</button>
           )}
         </div>
       );
@@ -164,9 +184,7 @@ function TaskDetailPage() {
       return (
         <div className="flex flex-wrap gap-3">
           <button type="button" className="btn btn-primary" onClick={handleTake}>
-            <TablerIcon icon="user-plus" className="size-5" />
-            Take task
-          </button>
+            <TablerIcon icon="user-plus" className="size-5" />{t("Take task")}</button>
         </div>
       );
     }
@@ -175,17 +193,13 @@ function TaskDetailPage() {
       return (
         <div className="flex flex-wrap gap-3">
           <button type="button" className="btn btn-primary" onClick={handleDone}>
-            <TablerIcon icon="circle-check" className="size-5" />
-            Mark as done
-          </button>
+            <TablerIcon icon="circle-check" className="size-5" />{t("Mark as done")}</button>
           <button
             type="button"
             className="btn btn-outline"
             onClick={handleRelease}
           >
-            <TablerIcon icon="user-minus" className="size-5" />
-            Release task
-          </button>
+            <TablerIcon icon="user-minus" className="size-5" />{t("Release task")}</button>
         </div>
       );
     }
@@ -193,7 +207,11 @@ function TaskDetailPage() {
     return (
       <div className="flex items-center gap-2 rounded-xl bg-base-200/60 p-3 text-sm text-base-content/70">
         <TablerIcon icon="lock" className="size-5" />
-        <span>Taken by {assigneeName}. Only they can mark it done.</span>
+        <span>
+          {t("Taken by {{name}}. Only they can mark it done.", {
+            name: assigneeName,
+          })}
+        </span>
       </div>
     );
   };
@@ -204,15 +222,13 @@ function TaskDetailPage() {
         <Link
           to="/tasks"
           className="btn btn-circle btn-ghost btn-sm"
-          aria-label="Back"
+          aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         {task && (
           <div className="min-w-0">
-            <div className="text-lg font-bold text-base-content">
-              Task details
-            </div>
+            <div className="text-lg font-bold text-base-content">{t("Task details")}</div>
             <div className="truncate text-sm text-base-content/60">
               {task.title}
             </div>
@@ -224,12 +240,15 @@ function TaskDetailPage() {
 
   return (
     <AppLayout header={header} contentClassName="task-detail-shell">
+      {actionError && (
+        <p className="alert alert-soft alert-error mt-3 break-words" role="alert">
+          {actionError}
+        </p>
+      )}
       {loading ? (
         <SkeletonScreen />
       ) : !task ? (
-        <div className="py-8 text-center text-sm text-base-content/60">
-          Task not found.
-        </div>
+        <div className="py-8 text-center text-sm text-base-content/60">{t("Task not found.")}</div>
       ) : (
         <section className="card mt-2 bg-base-100 shadow-sm">
           <div className="card-body gap-5 p-4 sm:p-6">
@@ -247,13 +266,13 @@ function TaskDetailPage() {
                   {label}
                 </div>
                 <h2 className="mt-1 break-words text-xl font-bold text-base-content">
-                  {task.title || "Untitled task"}
+                  {task.title || t("Untitled task")}
                 </h2>
               </div>
               <span
                 className={`shrink-0 ${isDone ? "text-success" : "text-base-content/40"}`}
                 role="img"
-                aria-label={isDone ? "Completed" : "Not completed"}
+                aria-label={t(isDone ? "Completed" : "Not completed")}
               >
                 {isDone ? (
                   <TablerIcon icon="circle-check" className="size-6" />
@@ -267,28 +286,22 @@ function TaskDetailPage() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-xl bg-base-200/50 p-3">
-                <span className="block text-xs text-base-content/60">
-                  Due date
-                </span>
+                <span className="block text-xs text-base-content/60">{t("Due date")}</span>
                 <strong className="mt-1 block text-sm text-base-content">
-                  {formatDate(task.dueDate, "Not set")}
+                  {formatDate(task.dueDate, locale, t("Not set"))}
                 </strong>
                 {dueNote && (
                   <small className="mt-1 block text-warning">{dueNote}</small>
                 )}
               </div>
               <div className="rounded-xl bg-base-200/50 p-3">
-                <span className="block text-xs text-base-content/60">
-                  Issue date
-                </span>
+                <span className="block text-xs text-base-content/60">{t("Issue date")}</span>
                 <strong className="mt-1 block text-sm text-base-content">
-                  {formatDate(task.createdAt, "No date")}
+                  {formatDate(task.createdAt, locale, t("No date"))}
                 </strong>
               </div>
               <div className="rounded-xl bg-base-200/50 p-3">
-                <span className="block text-xs text-base-content/60">
-                  Status
-                </span>
+                <span className="block text-xs text-base-content/60">{t("Status")}</span>
                 <strong className="mt-1 flex items-center gap-1.5 text-sm text-base-content">
                   <Icon className="size-4" />
                   {label}
@@ -298,12 +311,12 @@ function TaskDetailPage() {
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <PersonRow
-                label="Issued by"
+                label={t("Issued by")}
                 person={getPerson(task.createdBy)}
-                name={personName(task.createdBy, "Unknown")}
+                name={personName(task.createdBy, t("Unknown"))}
               />
               <PersonRow
-                label="Assigned to"
+                label={t("Assigned to")}
                 person={getPerson(task.assignedTo)}
                 name={assigneeName}
                 isEmpty={!task.assignedTo}
@@ -311,21 +324,17 @@ function TaskDetailPage() {
             </div>
 
             <div className="space-y-2">
-              <span className="text-sm font-semibold text-base-content">
-                Description
-              </span>
+              <span className="text-sm font-semibold text-base-content">{t("Description")}</span>
               <p className="whitespace-pre-wrap text-sm text-base-content/80">
-                {task.description || "No description"}
+                {task.description || t("No description")}
               </p>
             </div>
 
             <div className="space-y-2">
-              <span className="text-sm font-semibold text-base-content">
-                Category
-              </span>
+              <span className="text-sm font-semibold text-base-content">{t("Category")}</span>
               <div>
                 <span className="badge badge-outline">
-                  {task.category || "No category"}
+                  {task.category || t("No category")}
                 </span>
               </div>
             </div>

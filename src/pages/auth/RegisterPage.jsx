@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import TablerIcon from "../../components/TablerIcon";
@@ -6,6 +7,7 @@ import AuthPageLayout from "./AuthPageLayout";
 import { getAuthErrorMessage } from "./authErrorMessages";
 
 function RegisterPage() {
+  const { t } = useTranslation();
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,7 +29,7 @@ function RegisterPage() {
         password,
       });
       setSuccessMessage(
-        "Account created. Ask your household admin to add you to the household.",
+        t("Account created. Ask your household admin to add you to the household."),
       );
     } catch (error) {
       setErrorMessage(getAuthErrorMessage(error));
@@ -38,8 +40,8 @@ function RegisterPage() {
 
   return (
     <AuthPageLayout
-      title="Create an account"
-      description="Use your household account credentials"
+      title={t("Create an account")}
+      description={t("Use your household account credentials")}
       footer={
         <Link
           className="link link-primary font-semibold"
@@ -48,21 +50,19 @@ function RegisterPage() {
           onClick={(event) => {
             if (busy) event.preventDefault();
           }}
-        >
-          Back to log in
-        </Link>
+        >{t("Back to log in")}</Link>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={handleRegister}>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          <span>Display name</span>
+          <span>{t("Display name")}</span>
           <span className="relative flex items-center">
             <input
               className="input input-bordered w-full"
               type="text"
               name="displayName"
               autoComplete="name"
-              placeholder="Your name"
+              placeholder={t("Your name")}
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
               maxLength={80}
@@ -73,7 +73,7 @@ function RegisterPage() {
         </label>
 
         <label className="flex flex-col gap-1.5 text-sm font-medium">
-          <span>Email address</span>
+          <span>{t("Email address")}</span>
           <span className="relative flex items-center">
             <TablerIcon icon="mail" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
             <input
@@ -81,7 +81,7 @@ function RegisterPage() {
               type="email"
               name="email"
               autoComplete="email"
-              placeholder="name@example.com"
+              placeholder={t("name@example.com")}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               disabled={busy}
@@ -91,9 +91,7 @@ function RegisterPage() {
         </label>
 
         <div className="flex flex-col gap-1.5 text-sm font-medium">
-          <label htmlFor="register-password">
-            Password
-          </label>
+          <label htmlFor="register-password">{t("Password")}</label>
           <span className="relative flex items-center">
             <TablerIcon icon="lock" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
             <input
@@ -102,7 +100,7 @@ function RegisterPage() {
               type={passwordVisible ? "text" : "password"}
               name="password"
               autoComplete="new-password"
-              placeholder="At least 6 characters"
+              placeholder={t("At least 6 characters")}
               minLength={6}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -113,7 +111,7 @@ function RegisterPage() {
               className="btn btn-ghost btn-circle btn-sm absolute right-1"
               type="button"
               disabled={busy}
-              aria-label={passwordVisible ? "Hide password" : "Show password"}
+              aria-label={t(passwordVisible ? "Hide password" : "Show password")}
               onClick={() => setPasswordVisible((visible) => !visible)}
             >
               {passwordVisible ? (
@@ -147,7 +145,7 @@ function RegisterPage() {
           ) : (
             <TablerIcon icon="user-plus" />
           )}
-          {busy ? "Please wait…" : "Create account"}
+          {busy ? t("Please wait…") : t("Create account")}
         </button>
       </form>
     </AuthPageLayout>

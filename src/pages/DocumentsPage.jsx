@@ -1,5 +1,7 @@
+import { useTranslation } from "../i18n.js";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { createSelector } from "@reduxjs/toolkit";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
@@ -8,6 +10,8 @@ import DocumentForm from "../components/DocumentForm";
 import { addDocument } from "../store/documentsSlice";
 import { createDocument } from "../services/firebase";
 import TablerIcon from "../components/TablerIcon";
+import ErrorScreen from "../components/ErrorScreen";
+import { getLocale } from "../i18n";
 
 const categoryLabels = {
   utility: "Utility / bill",
@@ -17,16 +21,26 @@ const categoryLabels = {
   other: "Other",
 };
 
-const formatDate = (value) => {
+const formatDate = (value, locale) => {
   if (!value) return "";
   const date = new Date(`${value}T00:00:00`);
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleDateString(undefined, {
+    : date.toLocaleDateString(locale, {
         day: "numeric",
         month: "short",
         year: "numeric",
       });
+};
+
+const formatAmount = (amount, currency, locale) => {
+  if (amount == null) return null;
+  const numericAmount = Number(amount);
+  const value =
+    String(amount).trim() && Number.isFinite(numericAmount)
+      ? numericAmount.toLocaleString(locale)
+      : amount;
+  return `${currency ? `${currency} ` : ""}${value}`;
 };
 
 const categoryBadgeTone = {
@@ -37,13 +51,20 @@ const categoryBadgeTone = {
   other: "badge-neutral",
 };
 
+const selectHouseholdMembers = createSelector(
+  [(state) => state.members.byId],
+  (membersById) => Object.values(membersById),
+);
+
 function DocumentsPage() {
+  const { t } = useTranslation();
+  const locale = getLocale();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const dispatch = useDispatch();
   const documents = useSelector((state) => state.documents.items);
   const documentsLoading = useSelector((state) => state.documents.loading);
   const documentsError = useSelector((state) => state.documents.error);
-  const members = useSelector((state) => Object.values(state.members.byId));
+  const members = useSelector(selectHouseholdMembers);
   const user = useSelector((state) => state.auth.user);
   const canAddDocuments = user?.role === "admin";
 
@@ -65,22 +86,31 @@ function DocumentsPage() {
     setIsFormOpen(false);
   }
 
+  if (!documentsLoading && documentsError) {
+    return (
+      <ErrorScreen
+        message={t("Could not load household documents: {{error}}", {
+          error: documentsError,
+        })}
+      />
+    );
+  }
+
   const header = (
     <div className="flex items-center justify-between gap-3 py-2">
       <div className="flex min-w-0 items-center gap-3">
         <Link
           to="/"
           className="btn btn-circle btn-ghost btn-sm"
-          aria-label="Back"
+          aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
-          <div className="truncate text-lg font-bold text-base-content">
-            Household documents
-          </div>
+          <div className="truncate text-lg font-bold text-base-content">{t("Household documents")}</div>
           <div className="text-sm text-base-content/60">
-            {documents.length} {documents.length === 1 ? "document" : "documents"}
+            {documents.length.toLocaleString(locale)}{" "}
+            {documents.length === 1 ? t("document") : t("documents")}
           </div>
         </div>
       </div>
@@ -88,7 +118,7 @@ function DocumentsPage() {
         <button
           className="btn btn-primary btn-circle btn-sm"
           type="button"
-          aria-label="Add document"
+          aria-label={t("Add document")}
           onClick={() => setIsFormOpen(true)}
         >
           <TablerIcon icon="plus" className="size-5" />
@@ -101,21 +131,14 @@ function DocumentsPage() {
     <AppLayout header={header} contentClassName="documents-screen">
       {documentsLoading ? (
         <SkeletonScreen />
-      ) : documentsError ? (
-        <p className="empty-state" role="alert">
-          Could not load household documents.
-        </p>
       ) : sortedDocuments.length ? (
         <section
           className="grid grid-cols-1 gap-4 py-3 sm:grid-cols-2 xl:grid-cols-3"
-          aria-label="Household documents"
+          aria-label={t("Household documents")}
         >
           {sortedDocuments.map((item) => {
             const nextDate = item.dueDate || item.renewalDate;
-            const amount =
-              item.amount == null
-                ? null
-                : `${item.currency ? `${item.currency} ` : ""}${item.amount}`;
+            const amount = formatAmount(item.amount, item.currency, locale);
 
             const tone =
               categoryBadgeTone[item.category] || "badge-neutral";
@@ -138,7 +161,7 @@ function DocumentsPage() {
                     aria-hidden="true"
                   >
                     <span className={`badge badge-soft ${tone}`}>
-                      {categoryLabels[item.category] || "Document"}
+                      {t(categoryLabels[item.category] || "Document")}
                     </span>
                   </div>
                 )}
@@ -146,7 +169,7 @@ function DocumentsPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <span className={`badge badge-soft badge-sm ${tone}`}>
-                        {categoryLabels[item.category] || "Document"}
+                        {t(categoryLabels[item.category] || "Document")}
                       </span>
                       <h2 className="mt-2 break-words text-base font-semibold text-base-content">
                         {item.title}
@@ -162,10 +185,17 @@ function DocumentsPage() {
                   <div className="mt-auto flex items-center justify-between gap-2 border-t border-base-content/10 pt-3 text-xs text-base-content/60">
                     <span className="truncate">
                       {nextDate
-                        ? `${item.dueDate ? "Due" : "Renewal"} ${formatDate(nextDate)}`
+                        ? `${t(item.dueDate ? "Due" : "Renewal")} ${formatDate(nextDate, locale)}`
                         : item.images?.length
-                          ? `${item.images.length} image${item.images.length === 1 ? "" : "s"}`
-                          : "No date"}
+                          ? t(
+                              item.images.length === 1
+                                ? "{{count}} image"
+                                : "{{count}} images",
+                              {
+                                count: item.images.length.toLocaleString(locale),
+                              },
+                            )
+                          : t("No date")}
                     </span>
                     {amount && (
                       <strong className="shrink-0 text-sm text-base-content">
@@ -181,22 +211,17 @@ function DocumentsPage() {
       ) : (
         <section className="card mt-3 bg-base-100 shadow-sm">
           <div className="card-body items-center gap-3 p-8 text-center">
-          <h2 className="card-title text-lg">No household documents yet</h2>
-          <p className="max-w-sm text-sm text-base-content/60">
-            Add bills, warranties, insurance and other important household records.
-          </p>
+          <h2 className="card-title text-lg">{t("No household documents yet")}</h2>
+          <p className="max-w-sm text-sm text-base-content/60">{t("Add bills, warranties, insurance and other important household records.")}</p>
           {canAddDocuments ? (
             <button
               className="btn btn-primary mt-1"
               type="button"
               onClick={() => setIsFormOpen(true)}
             >
-              <TablerIcon icon="plus" className="size-5" /> Add document
-            </button>
+              <TablerIcon icon="plus" className="size-5" />{t("Add document")}</button>
           ) : (
-            <p className="text-sm text-base-content/60">
-              Only household admins can add documents.
-            </p>
+            <p className="text-sm text-base-content/60">{t("Only household admins can add documents.")}</p>
           )}
           </div>
         </section>
@@ -204,7 +229,7 @@ function DocumentsPage() {
 
       {isFormOpen && canAddDocuments && (
         <FormDialog
-          title="Add household document"
+          title={t("Add household document")}
           className="document-form-dialog"
           onClose={() => setIsFormOpen(false)}
         >

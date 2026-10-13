@@ -1,6 +1,8 @@
+import { useTranslation } from "../../i18n.js";
 import TablerIcon from "../../components/TablerIcon";
 
 function AuthPageLayout({ title, description, children, footer }) {
+  const { t } = useTranslation();
   return (
     <div className="flex min-h-dvh w-full items-center justify-center overflow-y-auto px-3 py-6 sm:px-6">
       <main className="my-auto w-full max-w-lg">
@@ -14,12 +16,8 @@ function AuthPageLayout({ title, description, children, footer }) {
           <h1
             id="login-welcome-title"
             className="text-3xl font-bold tracking-tight text-base-content"
-          >
-            Welcome home
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-base-content/65">
-            Sign in to manage 150-152, your family, utilities and documents.
-          </p>
+          >{t("Welcome home")}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-base-content/65">{t("Sign in to manage 150-152, your family, utilities and documents.")}</p>
         </section>
 
         <section

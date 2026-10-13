@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n.js";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -7,11 +8,14 @@ import { overviewCards } from "../data/dummyData";
 import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
 import TablerIcon from "../components/TablerIcon";
 import NotificationBell from "../components/NotificationBell";
+import { getLocale } from "../i18n";
 
 // Small status icon (Done / Overdue / Taken / Pending) for the compact rows.
 function TaskStatusIcon({ task }) {
+  const { t } = useTranslation();
   const status = getTaskStatus(task);
-  const { label, Icon } = STATUS_META[status];
+  const { Icon } = STATUS_META[status];
+  const label = t(STATUS_META[status].label);
   const statusBadge = {
     done: "badge-success",
     overdue: "badge-error",
@@ -32,13 +36,15 @@ function TaskStatusIcon({ task }) {
 }
 
 function HomePage() {
+  const { t } = useTranslation();
+  const locale = getLocale();
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const tasks = useSelector((state) => state.tasks.items);
   const user = useSelector((state) => state.auth.user);
   // console.log(user);
   const displayName =
-    user?.displayName || user?.email?.split("@")[0] || "Home member";
+    user?.displayName || user?.email?.split("@")[0] || t("Home member");
   const initials = displayName.charAt(0).toUpperCase();
   const uid = user?.uid;
 
@@ -78,7 +84,7 @@ function HomePage() {
               <img
                 className="size-full object-cover"
                 src={user.profilePicture}
-                alt="Profile"
+                alt={t("Profile")}
               />
             ) : (
               initials
@@ -89,7 +95,7 @@ function HomePage() {
               {displayName}
             </div>
             <div className="truncate text-sm text-base-content/60">
-              {user?.email || "Signed in"}
+              {user?.email || t("Signed in")}
             </div>
           </div>
         </div>
@@ -105,12 +111,9 @@ function HomePage() {
       ) : (
         <>
           <section className="space-y-1 py-5">
-            <h1 className="text-3xl font-bold tracking-tight text-base-content">
-              Hi, {displayName.split(/\s+/)[0]}
+            <h1 className="text-3xl font-bold tracking-tight text-base-content">            {t("Hi, {{name}}", { name: displayName.split(/\s+/)[0] })}
             </h1>
-            <p className="text-sm text-base-content/60">
-              150-152 is calm, affluent, and on track today.
-            </p>
+            <p className="text-sm text-base-content/60">{t("150-152 is calm, affluent, and on track today.")}</p>
           </section>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -126,14 +129,14 @@ function HomePage() {
                         {card.delta}
                       </span>
                       <span className="text-xs text-base-content/60">
-                        {card.name}
+                        {t(card.name)}
                       </span>
                     </div>
                     <div className="text-xl font-bold text-base-content">
                       {card.value}
                     </div>
                     <div className="text-xs text-base-content/60">
-                      {card.meta}
+                      {t(card.meta)}
                     </div>
                   </div>
                 </div>
@@ -153,14 +156,15 @@ function HomePage() {
             <div className="card-body gap-4 p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="card-title text-base">My tasks</h2>
+                  <h2 className="card-title text-base">{t("My tasks")}</h2>
                   <small className="text-sm text-base-content/60">
-                    {myCompletedCount} of {myAssigned.length} complete
+                    {t("{{completed}} of {{total}} complete", {
+                      completed: myCompletedCount.toLocaleString(locale),
+                      total: myAssigned.length.toLocaleString(locale),
+                    })}
                   </small>
                 </div>
-                <Link to="/tasks" className="font-semibold text-primary">
-                  View all
-                </Link>
+                <Link to="/tasks" className="font-semibold text-primary">{t("View all")}</Link>
               </div>
 
               <div className="flex flex-col gap-2">
@@ -191,17 +195,15 @@ function HomePage() {
                 ) : (
                   <p className="py-2 text-center text-sm text-base-content/60">
                     {myAssigned.length
-                      ? "All your tasks are done"
-                      : "No tasks assigned to you"}
+                      ? t("All your tasks are done")
+                      : t("No tasks assigned to you")}
                   </p>
                 )}
               </div>
 
               <div className="border-t border-base-content/10" />
 
-              <h3 className="font-semibold text-base-content">
-                Available tasks
-              </h3>
+              <h3 className="font-semibold text-base-content">{t("Available tasks")}</h3>
               <div className="flex flex-col gap-2">
                 {availableTasks.length ? (
                   availableTasks.slice(0, 4).map((task) => (
@@ -225,9 +227,7 @@ function HomePage() {
                     </div>
                   ))
                 ) : (
-                  <p className="py-2 text-center text-sm text-base-content/60">
-                    Currently no tasks
-                  </p>
+                  <p className="py-2 text-center text-sm text-base-content/60">{t("Currently no tasks")}</p>
                 )}
               </div>
             </div>

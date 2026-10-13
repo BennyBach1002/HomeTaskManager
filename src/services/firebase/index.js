@@ -170,6 +170,52 @@ export async function getUserProfile(uid) {
   }
 }
 
+export async function uploadProfilePicture(file) {
+  if (!auth.currentUser) throw new Error("You must be signed in to update your profile picture.");
+  if (!file?.type?.startsWith("image/")) {
+    throw new Error("Profile pictures must be image files.");
+  }
+  if (file.size >= 5 * 1024 * 1024) {
+    throw new Error("Profile pictures must be smaller than 5 MB.");
+  }
+
+  const user = auth.currentUser;
+  const userRef = doc(db, "users", user.uid);
+  const pictureRef = ref(
+    storage,
+    `profilePics/${user.uid}/${createImageObjectId()}`,
+  );
+
+  try {
+    const oldUserProfile = await getDoc(userRef);
+    const oldPicture = oldUserProfile.data()?.profilePicture;
+    await uploadBytes(pictureRef, file, { contentType: file.type });
+    const downloadUrl = await getDownloadURL(pictureRef);
+    await updateDoc(userRef, {
+      profilePicture: downloadUrl,
+    });
+
+    if (oldPicture) {
+      try {
+        await deleteObject(ref(storage, oldPicture));
+      } catch (error) {
+        console.error("Could not remove the previous profile picture:", error);
+      }
+    }
+    return downloadUrl;
+  } catch (err) {
+    logError("uploadProfilePicture", err);
+    try {
+      await deleteObject(pictureRef);
+    } catch (cleanupError) {
+      if (cleanupError?.code !== "storage/object-not-found") {
+        console.error("Could not clean up the failed profile picture upload:", cleanupError);
+      }
+    }
+    throw err;
+  }
+}
+
 export async function updateHouseholdMemberRole(memberId, role) {
   if (!memberId) throw new Error("A household member is required.");
   if (role !== "admin" && role !== "member") {
@@ -612,8 +658,7 @@ function addTaskNotification(
     type: wasTakenByUser ? "task_taken" : "task_assigned",
     taskId,
     householdId,
-    title: wasTakenByUser ? "You took this task" : "Task assigned to you",
-    message: taskTitle || "A task was assigned to you.",
+    taskTitle: taskTitle || "",
     createdAt: serverTimestamp(),
     readAt: null,
   });
@@ -749,8 +794,7 @@ export async function ensureDueSoonNotification(userId, taskId) {
         type: "task_due_soon",
         taskId,
         householdId: currentTask.householdId,
-        title: "Task due within 24 hours",
-        message: currentTask.title || "Your task is nearly due.",
+        taskTitle: currentTask.title || "",
         createdAt: serverTimestamp(),
         readAt: null,
       });

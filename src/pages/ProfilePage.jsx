@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useTranslation } from "../i18n.js";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
+import i18n from "../i18n";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
 import TablerIcon from "../components/TablerIcon";
 import { profileSettings } from "../data/dummyData";
 import { setTheme } from "../store/themeSlice";
-import { signOutUser } from "../services/firebase";
+import { setAuthUser } from "../store/authSlice";
+import { signOutUser, uploadProfilePicture } from "../services/firebase";
 
 const themeOptions = [
   {
@@ -33,13 +36,20 @@ const themeOptions = [
 ];
 
 function ProfilePage() {
+  const { t } = useTranslation();
+  const language = ["vi", "zh-CN"].includes(i18n.resolvedLanguage)
+    ? i18n.resolvedLanguage
+    : "en";
   const dispatch = useDispatch();
   const theme = useSelector((state) => state.theme.mode);
   const user = useSelector((state) => state.auth.user);
   const [loading, setLoading] = useState(true);
   const [signOutError, setSignOutError] = useState("");
+  const [pictureError, setPictureError] = useState("");
+  const [pictureUploading, setPictureUploading] = useState(false);
+  const pictureInputRef = useRef(null);
   const displayName =
-    user?.displayName || user?.email?.split("@")[0] || "Home member";
+    user?.displayName || user?.email?.split("@")[0] || t("Home member");
   const initials = displayName.charAt(0).toUpperCase();
 
   useEffect(() => {
@@ -53,24 +63,26 @@ function ProfilePage() {
         <Link
           to="/"
           className="btn btn-circle btn-ghost btn-sm"
-          aria-label="Back"
+          aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
-          <div className="text-lg font-bold text-base-content">Profile</div>
+          <div className="text-lg font-bold text-base-content">
+            {t("Profile")}
+          </div>
           <div className="text-sm text-base-content/60">
-            Account and app settings
+            {t("Account and app settings")}
           </div>
         </div>
       </div>
-      <button
+      {/* <button
         className="btn btn-circle btn-ghost btn-sm"
         type="button"
-        aria-label="Edit profile"
+        aria-label={t("Edit profile")}
       >
         <TablerIcon icon="pencil" className="size-5" />
-      </button>
+      </button> */}
     </div>
   );
 
@@ -80,7 +92,28 @@ function ProfilePage() {
       await signOutUser();
     } catch (error) {
       console.error("Error signing out:", error);
-      setSignOutError("Could not log out. Please try again.");
+      setSignOutError(t("Could not log out. Please try again."));
+    }
+  };
+
+  const handlePictureChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setPictureError("");
+    setPictureUploading(true);
+    try {
+      const profilePicture = await uploadProfilePicture(file);
+      dispatch(setAuthUser({ ...user, profilePicture }));
+    } catch (error) {
+      console.error("Could not update profile picture:", error);
+      setPictureError(
+        error?.code === "storage/unauthorized"
+          ? t("You are not allowed to upload this profile picture.")
+          : t("Could not update your profile picture. Please try again."),
+      );
+    } finally {
+      setPictureUploading(false);
     }
   };
 
@@ -97,7 +130,7 @@ function ProfilePage() {
                   <img
                     className="size-full object-cover"
                     src={user.profilePicture}
-                    alt="Profile"
+                    alt={t("Profile")}
                   />
                 ) : (
                   initials
@@ -108,82 +141,139 @@ function ProfilePage() {
                   {displayName}
                 </h1>
                 <p className="truncate text-sm text-base-content/70">
-                  {user?.email || "No email address"}
+                  {user?.email || t("No email address")}
                 </p>
                 <span
                   className={`badge badge-soft badge-sm mt-2 ${user?.emailVerified ? "badge-success" : "badge-warning"}`}
                 >
-                  {user?.emailVerified ? "Email verified" : "Email not verified"}
+                  {user?.emailVerified
+                    ? t("Email verified")
+                    : t("Email not verified")}
                 </span>
               </div>
+              <input
+                ref={pictureInputRef}
+                className="sr-only"
+                type="file"
+                accept="image/*"
+                aria-label={t("Choose a profile picture")}
+                onChange={handlePictureChange}
+              />
+              <button
+                className="btn btn-outline btn-sm ml-auto shrink-0"
+                type="button"
+                onClick={() => pictureInputRef.current?.click()}
+                disabled={pictureUploading}
+              >
+                {pictureUploading
+                  ? t("Uploading...")
+                  : t("Update photo")}
+              </button>
             </div>
+            {pictureError && (
+              <p className="px-4 pb-4 text-sm text-error" role="alert">
+                {pictureError}
+              </p>
+            )}
           </section>
 
           <section className="card bg-base-100 shadow-sm">
             <div className="card-body gap-4 p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="card-title text-base">Appearance</h2>
+                  <h2 className="card-title text-base">{t("Appearance")}</h2>
                   <p className="text-sm text-base-content/60">
-                    Choose a theme for the app
+                    {t("Choose a theme for the app")}
                   </p>
                 </div>
                 <span className="badge badge-soft badge-primary">
-                  {themeOptions.find((option) => option.id === theme)?.label ??
-                    "Black"}
+                  {t(
+                    themeOptions.find((option) => option.id === theme)?.label ??
+                      "Black",
+                  )}
                 </span>
               </div>
 
               <div
                 className="grid grid-cols-1 gap-3 sm:grid-cols-3"
                 role="group"
-                aria-label="App theme"
+                aria-label={t("App theme")}
               >
-                {themeOptions.map(({ id, label, description, icon, colors }) => {
-                  const selected = theme === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      className={`flex min-w-0 flex-col gap-3 rounded-2xl border p-3 text-left transition hover:border-primary/50 hover:bg-base-200/50 focus-visible:outline-2 focus-visible:outline-primary ${selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-base-content/15"}`}
-                      aria-pressed={selected}
-                      onClick={() => dispatch(setTheme(id))}
-                    >
-                      <span className="flex w-full items-center gap-1.5">
-                        {colors.map((color, index) => (
-                          <span
-                            key={`${id}-${index}`}
-                            className={`h-8 flex-1 rounded-lg border border-base-content/10 ${color}`}
-                          />
-                        ))}
-                      </span>
-                      <span className="flex w-full items-center justify-between gap-2">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <TablerIcon icon={icon} className="size-4 text-primary" />
-                          <span className="min-w-0">
-                            <span className="block font-semibold text-base-content">
-                              {label}
-                            </span>
-                            <span className="block text-xs text-base-content/60">
-                              {description}
+                {themeOptions.map(
+                  ({ id, label, description, icon, colors }) => {
+                    const selected = theme === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`flex min-w-0 flex-col gap-3 rounded-2xl border p-3 text-left transition hover:border-primary/50 hover:bg-base-200/50 focus-visible:outline-2 focus-visible:outline-primary ${selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-base-content/15"}`}
+                        aria-pressed={selected}
+                        onClick={() => dispatch(setTheme(id))}
+                      >
+                        <span className="flex w-full items-center gap-1.5">
+                          {colors.map((color, index) => (
+                            <span
+                              key={`${id}-${index}`}
+                              className={`h-8 flex-1 rounded-lg border border-base-content/10 ${color}`}
+                            />
+                          ))}
+                        </span>
+                        <span className="flex w-full items-center justify-between gap-2">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <TablerIcon
+                              icon={icon}
+                              className="size-4 text-primary"
+                            />
+                            <span className="min-w-0">
+                              <span className="block font-semibold text-base-content">
+                                {t(label)}
+                              </span>
+                              <span className="block text-xs text-base-content/60">
+                                {t(description)}
+                              </span>
                             </span>
                           </span>
+                          {selected && (
+                            <TablerIcon
+                              icon="check"
+                              className="size-5 text-primary"
+                              aria-label={t("Selected")}
+                            />
+                          )}
                         </span>
-                        {selected && (
-                          <TablerIcon
-                            icon="check"
-                            className="size-5 text-primary"
-                            aria-label="Selected"
-                          />
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  },
+                )}
               </div>
-              <p className="text-xs text-base-content/50">
-                Your theme choice is saved on this browser.
-              </p>
+              {/* <p className="text-xs text-base-content/50">
+                {t("Your theme choice is saved on this browser.")}
+              </p> */}
+            </div>
+          </section>
+
+          <section className="card bg-base-100 shadow-sm">
+            <div className="card-body gap-3 p-4">
+              {/* <div>
+                <h2 className="card-title text-base">{t("Language")}</h2>
+                <p className="text-sm text-base-content/60">
+                  {t("Choose the language used throughout the app.")}
+                </p>
+              </div> */}
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
+                <span>{t("Language")}</span>
+                <select
+                  className="select select-bordered w-full"
+                  value={language}
+                  onChange={(event) => {
+                    i18n.changeLanguage(event.target.value);
+                  }}
+                >
+                  <option value="en">English</option>
+                  <option value="vi">Tiếng Việt</option>
+                  <option value="zh-CN">简体中文</option>
+                </select>
+              </label>
             </div>
           </section>
 
@@ -206,10 +296,10 @@ function ProfilePage() {
                   <>
                     <div className="min-w-0">
                       <div className="font-medium text-base-content">
-                        {item.label}
+                        {t(item.label)}
                       </div>
                       <div className="truncate text-sm text-base-content/60">
-                        {item.meta}
+                        {t(item.meta)}
                       </div>
                     </div>
                     <TablerIcon
@@ -232,7 +322,7 @@ function ProfilePage() {
                     key={item.id}
                     className="flex items-center justify-between gap-3 rounded-xl p-3"
                   >
-                    {contents}
+                    {/* {contents} */}
                   </div>
                 );
               })}
@@ -241,8 +331,11 @@ function ProfilePage() {
                 type="button"
                 onClick={handleSignOut}
               >
-                <span className="font-semibold text-error">Logout</span>
-                <TablerIcon icon="chevron-right" className="size-5 text-error/60" />
+                <span className="font-semibold text-error">{t("Logout")}</span>
+                <TablerIcon
+                  icon="chevron-right"
+                  className="size-5 text-error/60"
+                />
               </button>
             </div>
           </section>

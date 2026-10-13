@@ -30,12 +30,12 @@ export const familyMembers = [
 
 export const overviewCards = [
   {
-    name: "Available",
+    name: "Finance",
     value: "$3,842",
-    meta: "$1,286 spent",
+    meta: "Sample data",
     tone: "accent",
     delta: "+6%",
-    path: null,
+    path: "/finance",
   },
   {
     name: "Electricity",
