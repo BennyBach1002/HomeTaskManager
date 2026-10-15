@@ -1,14 +1,15 @@
 import { useTranslation } from "../i18n.js";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
-import { updateTask } from "../services/firebase";
+import { deleteTask, updateTask } from "../services/firebase";
 import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
 import TablerIcon from "../components/TablerIcon";
 import ErrorScreen from "../components/ErrorScreen";
 import { getLocale } from "../i18n";
+import { removeTask } from "../store/tasksSlice.js";
 
 const NO_MEMBERS = {};
 
@@ -57,7 +58,13 @@ function PersonRow({ label, person, name, isEmpty = false }) {
       </span>
       <div className="min-w-0">
         <span className="block text-xs text-base-content/60">{label}</span>
-        <strong className={isEmpty ? "font-medium text-base-content/60" : "font-semibold text-base-content"}>
+        <strong
+          className={
+            isEmpty
+              ? "font-medium text-base-content/60"
+              : "font-semibold text-base-content"
+          }
+        >
           {name}
         </strong>
       </div>
@@ -68,6 +75,7 @@ function PersonRow({ label, person, name, isEmpty = false }) {
 function TaskDetailPage() {
   const { t } = useTranslation();
   const [actionError, setActionError] = useState("");
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const locale = getLocale();
   const { taskId } = useParams();
   const task = useSelector((state) =>
@@ -76,10 +84,12 @@ function TaskDetailPage() {
   const loading = useSelector((state) => state.tasks.loading);
   const tasksError = useSelector((state) => state.tasks.error);
   const user = useSelector((state) => state.auth.user);
+  const userIsAdmin = user?.role === "admin";
   // Household members by uid, filled by a listener in App.
   const membersById = useSelector((state) => state.members?.byId ?? NO_MEMBERS);
   const uid = user?.uid;
-
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
   const getPerson = (id) =>
     id ? (membersById[id] ?? (id === uid ? user : null)) : null;
 
@@ -120,6 +130,23 @@ function TaskDetailPage() {
       setActionError(t("Could not update this task. Please try again."));
     }
   }
+
+  const handleDelete = async () => {
+    try {
+      // 1. Delete from Firestore & clean up user's myTasks array
+      await deleteTask(taskId);
+
+      // 2. Remove from Redux state store
+      dispatch(removeTask(taskId));
+
+      // 3. Close modal and navigate back
+      setIsDeleteModalOpen(false);
+      navigate("/tasks");
+    } catch (err) {
+      setActionError(t("Failed to delete task. Please try again."));
+      setIsDeleteModalOpen(false);
+    }
+  };
 
   // Same rules as the tickbox on the task list.
   function handleTake() {
@@ -174,7 +201,9 @@ function TaskDetailPage() {
               className="btn btn-outline"
               onClick={handleReopen}
             >
-              <TablerIcon icon="arrow-back-up" className="size-5" />{t("Reopen task")}</button>
+              <TablerIcon icon="arrow-back-up" className="size-5" />
+              {t("Reopen task")}
+            </button>
           )}
         </div>
       );
@@ -183,8 +212,14 @@ function TaskDetailPage() {
     if (!task.assignedTo) {
       return (
         <div className="flex flex-wrap gap-3">
-          <button type="button" className="btn btn-primary" onClick={handleTake}>
-            <TablerIcon icon="user-plus" className="size-5" />{t("Take task")}</button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleTake}
+          >
+            <TablerIcon icon="user-plus" className="size-5" />
+            {t("Take task")}
+          </button>
         </div>
       );
     }
@@ -192,14 +227,22 @@ function TaskDetailPage() {
     if (isMine) {
       return (
         <div className="flex flex-wrap gap-3">
-          <button type="button" className="btn btn-primary" onClick={handleDone}>
-            <TablerIcon icon="circle-check" className="size-5" />{t("Mark as done")}</button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleDone}
+          >
+            <TablerIcon icon="circle-check" className="size-5" />
+            {t("Mark as done")}
+          </button>
           <button
             type="button"
             className="btn btn-outline"
             onClick={handleRelease}
           >
-            <TablerIcon icon="user-minus" className="size-5" />{t("Release task")}</button>
+            <TablerIcon icon="user-minus" className="size-5" />
+            {t("Release task")}
+          </button>
         </div>
       );
     }
@@ -228,7 +271,9 @@ function TaskDetailPage() {
         </Link>
         {task && (
           <div className="min-w-0">
-            <div className="text-lg font-bold text-base-content">{t("Task details")}</div>
+            <div className="text-lg font-bold text-base-content">
+              {t("Task details")}
+            </div>
             <div className="truncate text-sm text-base-content/60">
               {task.title}
             </div>
@@ -241,105 +286,174 @@ function TaskDetailPage() {
   return (
     <AppLayout header={header} contentClassName="task-detail-shell">
       {actionError && (
-        <p className="alert alert-soft alert-error mt-3 break-words" role="alert">
+        <p
+          className="alert alert-soft alert-error mt-3 break-words"
+          role="alert"
+        >
           {actionError}
         </p>
       )}
       {loading ? (
         <SkeletonScreen />
       ) : !task ? (
-        <div className="py-8 text-center text-sm text-base-content/60">{t("Task not found.")}</div>
+        <div className="py-8 text-center text-sm text-base-content/60">
+          {t("Task not found.")}
+        </div>
       ) : (
-        <section className="card mt-2 bg-base-100 shadow-sm">
-          <div className="card-body gap-5 p-4 sm:p-6">
-            <div className="flex items-center gap-3">
-              <span
-                className={`badge badge-soft ${statusBadge} size-12 shrink-0 rounded-2xl p-0`}
-                role="img"
-                aria-label={label}
-                title={label}
-              >
-                <Icon className="size-7" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className={`badge badge-soft ${statusBadge} badge-sm`}>
-                  {label}
+        <div className="flex flex-col gap-4 py-3">
+          <section className="card bg-base-100 shadow-sm">
+            <div className="card-body gap-5 p-4 sm:p-6">
+              <div className="flex items-center gap-3">
+                <span
+                  className={`badge badge-soft ${statusBadge} size-12 shrink-0 rounded-2xl p-0`}
+                  role="img"
+                  aria-label={label}
+                  title={label}
+                >
+                  <Icon className="size-7" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className={`badge badge-soft ${statusBadge} badge-sm`}>
+                    {label}
+                  </div>
+                  <h2 className="mt-1 break-words text-xl font-bold text-base-content">
+                    {task.title || t("Untitled task")}
+                  </h2>
                 </div>
-                <h2 className="mt-1 break-words text-xl font-bold text-base-content">
-                  {task.title || t("Untitled task")}
-                </h2>
-              </div>
-              <span
-                className={`shrink-0 ${isDone ? "text-success" : "text-base-content/40"}`}
-                role="img"
-                aria-label={t(isDone ? "Completed" : "Not completed")}
-              >
-                {isDone ? (
-                  <TablerIcon icon="circle-check" className="size-6" />
-                ) : (
-                  <TablerIcon icon="circle-minus" className="size-6" />
-                )}
-              </span>
-            </div>
-
-            {renderActions()}
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-base-200/50 p-3">
-                <span className="block text-xs text-base-content/60">{t("Due date")}</span>
-                <strong className="mt-1 block text-sm text-base-content">
-                  {formatDate(task.dueDate, locale, t("Not set"))}
-                </strong>
-                {dueNote && (
-                  <small className="mt-1 block text-warning">{dueNote}</small>
-                )}
-              </div>
-              <div className="rounded-xl bg-base-200/50 p-3">
-                <span className="block text-xs text-base-content/60">{t("Issue date")}</span>
-                <strong className="mt-1 block text-sm text-base-content">
-                  {formatDate(task.createdAt, locale, t("No date"))}
-                </strong>
-              </div>
-              <div className="rounded-xl bg-base-200/50 p-3">
-                <span className="block text-xs text-base-content/60">{t("Status")}</span>
-                <strong className="mt-1 flex items-center gap-1.5 text-sm text-base-content">
-                  <Icon className="size-4" />
-                  {label}
-                </strong>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <PersonRow
-                label={t("Issued by")}
-                person={getPerson(task.createdBy)}
-                name={personName(task.createdBy, t("Unknown"))}
-              />
-              <PersonRow
-                label={t("Assigned to")}
-                person={getPerson(task.assignedTo)}
-                name={assigneeName}
-                isEmpty={!task.assignedTo}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <span className="text-sm font-semibold text-base-content">{t("Description")}</span>
-              <p className="whitespace-pre-wrap text-sm text-base-content/80">
-                {task.description || t("No description")}
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <span className="text-sm font-semibold text-base-content">{t("Category")}</span>
-              <div>
-                <span className="badge badge-outline">
-                  {task.category || t("No category")}
+                <span
+                  className={`shrink-0 ${isDone ? "text-success" : "text-base-content/40"}`}
+                  role="img"
+                  aria-label={t(isDone ? "Completed" : "Not completed")}
+                >
+                  {isDone ? (
+                    <TablerIcon icon="circle-check" className="size-6" />
+                  ) : (
+                    <TablerIcon icon="circle-minus" className="size-6" />
+                  )}
                 </span>
               </div>
+
+              {renderActions()}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="rounded-xl bg-base-200/50 p-3">
+                  <span className="block text-xs text-base-content/60">
+                    {t("Due date")}
+                  </span>
+                  <strong className="mt-1 block text-sm text-base-content">
+                    {formatDate(task.dueDate, locale, t("Not set"))}
+                  </strong>
+                  {dueNote && (
+                    <small className="mt-1 block text-warning">{dueNote}</small>
+                  )}
+                </div>
+                <div className="rounded-xl bg-base-200/50 p-3">
+                  <span className="block text-xs text-base-content/60">
+                    {t("Issue date")}
+                  </span>
+                  <strong className="mt-1 block text-sm text-base-content">
+                    {formatDate(task.createdAt, locale, t("No date"))}
+                  </strong>
+                </div>
+                <div className="rounded-xl bg-base-200/50 p-3">
+                  <span className="block text-xs text-base-content/60">
+                    {t("Status")}
+                  </span>
+                  <strong className="mt-1 flex items-center gap-1.5 text-sm text-base-content">
+                    <Icon className="size-4" />
+                    {label}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <PersonRow
+                  label={t("Issued by")}
+                  person={getPerson(task.createdBy)}
+                  name={personName(task.createdBy, t("Unknown"))}
+                />
+                <PersonRow
+                  label={t("Assigned to")}
+                  person={getPerson(task.assignedTo)}
+                  name={assigneeName}
+                  isEmpty={!task.assignedTo}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-sm font-semibold text-base-content">
+                  {t("Description")}
+                </span>
+                <p className="whitespace-pre-wrap text-sm text-base-content/80">
+                  {task.description || t("No description")}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-sm font-semibold text-base-content">
+                  {t("Category")}
+                </span>
+                <div>
+                  <span className="badge badge-outline">
+                    {task.category || t("No category")}
+                  </span>
+                </div>
+              </div>
+
+              {userIsAdmin && (
+                <div className="pt-2 border-t border-base-content/10">
+                  <button
+                    type="button"
+                    className="btn btn-error btn-soft w-full gap-2"
+                    onClick={() => setIsDeleteModalOpen(true)}
+                  >
+                    <span className="icon-[tabler--trash] size-5"></span>
+                    {t("Delete Task")}
+                  </button>
+                </div>
+              )}
             </div>
-          </div>
-        </section>
+          </section>
+
+          {/* FlyonUI Confirmation Modal */}
+          {isDeleteModalOpen && (
+            <div className="overlay modal modal-open fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+              <div className="modal-dialog max-w-md w-full p-4">
+                <div className="modal-content bg-base-100 rounded-xl shadow-lg p-6 space-y-4">
+                  <div className="flex items-center gap-3 text-error">
+                    <span className="icon-[tabler--alert-triangle] size-7"></span>
+                    <h3 className="text-lg font-bold text-base-content">
+                      {t("Delete Task")}
+                    </h3>
+                  </div>
+
+                  <p className="text-sm text-base-content/70">
+                    {t(
+                      "Are you sure you want to delete this task? This action cannot be undone.",
+                    )}
+                  </p>
+
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => setIsDeleteModalOpen(false)}
+                    >
+                      {t("Cancel")}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-error"
+                      onClick={handleDelete}
+                    >
+                      {t("Delete")}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </AppLayout>
   );

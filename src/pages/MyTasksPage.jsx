@@ -505,7 +505,10 @@ function MyTasksPage() {
   return (
     <AppLayout header={header} contentClassName="tasks-screen">
       {taskActionError && (
-        <p className="alert alert-soft alert-error mt-3 break-words" role="alert">
+        <p
+          className="alert alert-soft alert-error mt-3 break-words"
+          role="alert"
+        >
           {taskActionError}
         </p>
       )}

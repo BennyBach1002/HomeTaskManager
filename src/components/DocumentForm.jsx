@@ -1,5 +1,8 @@
 import { getLocale, useTranslation } from "../i18n.js";
 import { useEffect, useRef, useState } from "react";
+// --- HEIC CONVERSION IMPORT ---
+import heic2any from "heic2any";
+// ------------------------------
 
 const categories = [
   ["utility", "Utility / bill"],
@@ -107,20 +110,75 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
     setForm((current) => ({ ...current, [name]: value }));
   }
 
-  function handleImageSelection(event) {
-    const files = Array.from(event.target.files || []);
-    if (files.some((file) => !file.type.startsWith("image/"))) {
-      setSubmitError(t("Only image attachments are supported."));
-      event.target.value = "";
-      return;
-    }
+  async function handleImageSelection(event) {
+    const rawFiles = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (rawFiles.length === 0) return;
 
-    urlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-    urlsRef.current = files.map((file) => URL.createObjectURL(file));
-    setPicked(
-      files.map((file, index) => ({ file, url: urlsRef.current[index] })),
-    );
     setSubmitError("");
+    setSubmitting(true);
+
+    try {
+      const processedFiles = [];
+
+      for (const file of rawFiles) {
+        // Basic type/extension check for images (including HEIC/HEIF)
+        const isHeic =
+          file.type === "image/heic" ||
+          file.type === "image/heif" ||
+          file.name.toLowerCase().endsWith(".heic") ||
+          file.name.toLowerCase().endsWith(".heif");
+
+        const isStandardImage = file.type.startsWith("image/");
+
+        if (!isStandardImage && !isHeic) {
+          setSubmitError(t("Only image attachments are supported."));
+          setSubmitting(false);
+          return;
+        }
+
+        if (isHeic) {
+          try {
+            const convertedBlob = await heic2any({
+              blob: file,
+              toType: "image/jpeg",
+              quality: 0.8,
+            });
+
+            const singleBlob = Array.isArray(convertedBlob)
+              ? convertedBlob[0]
+              : convertedBlob;
+
+            const convertedFile = new File(
+              [singleBlob],
+              file.name.replace(/\.(heic|heif)$/i, ".jpg"),
+              { type: "image/jpeg" },
+            );
+            processedFiles.push(convertedFile);
+          } catch (heicErr) {
+            console.error("HEIC conversion failed:", heicErr);
+            // Fallback to original file if conversion fails
+            processedFiles.push(file);
+          }
+        } else {
+          processedFiles.push(file);
+        }
+      }
+
+      urlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      urlsRef.current = processedFiles.map((file) => URL.createObjectURL(file));
+      setPicked(
+        processedFiles.map((file, index) => ({
+          file,
+          url: urlsRef.current[index],
+        })),
+      );
+    } catch (err) {
+      console.error("Image processing error:", err);
+      setSubmitError(t("Could not process selected images. Please try again."));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function goNext() {
@@ -361,7 +419,8 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
                 id="doc-images"
                 className="input"
                 type="file"
-                accept="image/*"
+                // Updated accept attribute to include HEIC/HEIF files
+                accept="image/*,.heic,.heif"
                 multiple
                 onChange={handleImageSelection}
               />
@@ -424,6 +483,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
               className="btn btn-primary"
               type="button"
               onClick={goNext}
+              disabled={submitting}
             >
               <span className="max-sm:hidden">{t("Next")}</span>
               <span className="icon-[tabler--chevron-right] size-5 rtl:rotate-180"></span>

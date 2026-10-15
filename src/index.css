@@ -6,6 +6,9 @@
   themes:
     light --default,
     black,
+    dark,
+    spotify,
+    valorant,
     ghibli;
 }
 
@@ -16,6 +19,37 @@
 @plugin "flyonui/theme" {
   name: ghibli;
   font-family: "Amaranth";
+}
+
+/* Custom theme declarations for FlyonUI v4 / Tailwind v4 */
+@plugin "flyonui/theme" {
+  name: spotify;
+  primary: #1db954;
+  "primary-content": #ffffff;
+  "base-100": #121212;
+  "base-200": #181818;
+  "base-300": "#282828";
+  "base-content": #ffffff;
+}
+
+@plugin "flyonui/theme" {
+  name: valorant;
+  primary: #ff4655;
+  "primary-content": #ffffff;
+  "base-100": #0f1923;
+  "base-200": #1b2733;
+  "base-300": "#233342";
+  "base-content": #ece8e1;
+}
+
+@plugin "flyonui/theme" {
+  name: dark;
+  primary: #6366f1;
+  "primary-content": #ffffff;
+  "base-100": #111827;
+  "base-200": #1f2937;
+  "base-300": "#374151";
+  "base-content": #f9fafb;
 }
 
 @theme {
@@ -41,7 +75,11 @@ body,
   min-height: 100dvh;
   margin: 0;
 }
+
 body[data-theme="black"],
+body[data-theme="dark"],
+body[data-theme="spotify"],
+body[data-theme="valorant"],
 body[data-theme="ghibli"] {
   --screen-bg: var(--color-base-100);
   --card-bg: color-mix(
@@ -68,14 +106,6 @@ body[data-theme="ghibli"] {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-task-lead html,
-body,
-#root {
-  height: 100dvh;
-  margin: 0;
-  overflow: hidden;
-  overscroll-behavior: none;
 }
 
 body {

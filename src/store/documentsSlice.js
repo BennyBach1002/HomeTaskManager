@@ -20,6 +20,10 @@ const documentsSlice = createSlice({
         ...state.items.filter((item) => item.id !== action.payload.id),
       ];
     },
+    removeDocument: (state, action) => {
+      // Expects action.payload to be the document ID string (e.g., dispatch(removeDocument(documentId)))
+      state.items = state.items.filter((item) => item.id !== action.payload);
+    },
     setDocumentsError: (state, action) => {
       state.error = action.payload;
       state.loading = false;
@@ -32,6 +36,12 @@ const documentsSlice = createSlice({
   },
 });
 
-export const { setDocuments, addDocument, setDocumentsError, clearDocuments } =
-  documentsSlice.actions;
+export const {
+  setDocuments,
+  addDocument,
+  removeDocument,
+  setDocumentsError,
+  clearDocuments,
+} = documentsSlice.actions;
+
 export default documentsSlice.reducer;

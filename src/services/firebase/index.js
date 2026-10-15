@@ -171,7 +171,8 @@ export async function getUserProfile(uid) {
 }
 
 export async function uploadProfilePicture(file) {
-  if (!auth.currentUser) throw new Error("You must be signed in to update your profile picture.");
+  if (!auth.currentUser)
+    throw new Error("You must be signed in to update your profile picture.");
   if (!file?.type?.startsWith("image/")) {
     throw new Error("Profile pictures must be image files.");
   }
@@ -187,21 +188,15 @@ export async function uploadProfilePicture(file) {
   );
 
   try {
-    const oldUserProfile = await getDoc(userRef);
-    const oldPicture = oldUserProfile.data()?.profilePicture;
+    // Upload the new image and get its download URL
     await uploadBytes(pictureRef, file, { contentType: file.type });
     const downloadUrl = await getDownloadURL(pictureRef);
+
+    // Update the user document with the new profile picture URL
     await updateDoc(userRef, {
       profilePicture: downloadUrl,
     });
 
-    if (oldPicture) {
-      try {
-        await deleteObject(ref(storage, oldPicture));
-      } catch (error) {
-        console.error("Could not remove the previous profile picture:", error);
-      }
-    }
     return downloadUrl;
   } catch (err) {
     logError("uploadProfilePicture", err);
@@ -209,7 +204,10 @@ export async function uploadProfilePicture(file) {
       await deleteObject(pictureRef);
     } catch (cleanupError) {
       if (cleanupError?.code !== "storage/object-not-found") {
-        console.error("Could not clean up the failed profile picture upload:", cleanupError);
+        console.error(
+          "Could not clean up the failed profile picture upload:",
+          cleanupError,
+        );
       }
     }
     throw err;
@@ -336,8 +334,7 @@ export async function updateTask(taskId, updates) {
       data.assignedAt = data.assignedTo ? serverTimestamp() : null;
     }
     if ("status" in data && data.status !== previous.status) {
-      data.completedAt =
-        data.status === "completed" ? serverTimestamp() : null;
+      data.completedAt = data.status === "completed" ? serverTimestamp() : null;
     }
 
     const batch = writeBatch(db);
@@ -396,6 +393,7 @@ export async function deleteTask(taskId) {
     throw err;
   }
 }
+
 const toISO = (ts) => ts?.toDate?.().toISOString() ?? ts ?? null;
 
 const mapTask = (d) => {
@@ -479,6 +477,39 @@ export function observeHouseholdMembers(householdId, onChange, onError) {
   }
 }
 
+export async function deleteDocument(documentId, images = []) {
+  try {
+    if (!documentId) {
+      throw new Error("A document ID is required to delete a document.");
+    }
+
+    // 1. Delete all attached images from Firebase Storage first
+    if (Array.isArray(images) && images.length > 0) {
+      await Promise.all(
+        images.map(async (image) => {
+          if (!image.storagePath) return;
+          try {
+            const imageRef = ref(storage, image.storagePath);
+            await deleteObject(imageRef);
+          } catch (storageErr) {
+            // Log but don't fail the whole deletion if a single file is already gone
+            logError("deleteDocument storage cleanup", storageErr);
+          }
+        }),
+      );
+    }
+
+    // 2. Delete the document from Firestore
+    const documentRef = doc(db, "documents", documentId);
+    await deleteDoc(documentRef);
+
+    return { id: documentId };
+  } catch (err) {
+    logError("deleteDocument", err);
+    throw err;
+  }
+}
+
 /* ------------------------------ Documents ------------------------------ */
 
 const mapDocument = (snapshot) => {
@@ -538,7 +569,8 @@ export async function createDocument({
   images = [],
 }) {
   try {
-    if (!householdId) throw new Error("A household is required to save a document.");
+    if (!householdId)
+      throw new Error("A household is required to save a document.");
     if (images.some((image) => !image.type.startsWith("image/"))) {
       throw new Error("Documents can only include image attachments.");
     }
@@ -650,9 +682,7 @@ function addTaskNotification(
   batch,
   { userId, householdId, taskId, taskTitle },
 ) {
-  const notificationRef = doc(
-    collection(db, "users", userId, "notifications"),
-  );
+  const notificationRef = doc(collection(db, "users", userId, "notifications"));
   const wasTakenByUser = auth.currentUser?.uid === userId;
   batch.set(notificationRef, {
     type: wasTakenByUser ? "task_taken" : "task_assigned",
@@ -708,10 +738,9 @@ export function observeNotifications(userId, onChange, onError) {
 
 export async function markNotificationRead(userId, notificationId) {
   try {
-    await updateDoc(
-      doc(db, "users", userId, "notifications", notificationId),
-      { readAt: serverTimestamp() },
-    );
+    await updateDoc(doc(db, "users", userId, "notifications", notificationId), {
+      readAt: serverTimestamp(),
+    });
   } catch (err) {
     logError("markNotificationRead", err);
     throw err;

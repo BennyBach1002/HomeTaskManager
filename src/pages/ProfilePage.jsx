@@ -2,11 +2,13 @@ import { useTranslation } from "../i18n.js";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
+// --- HEIC CONVERSION IMPORT ---
+import heic2any from "heic2any";
+// ------------------------------
 import i18n from "../i18n";
 import AppLayout from "../components/AppLayout";
 import SkeletonScreen from "../components/SkeletonScreen";
 import TablerIcon from "../components/TablerIcon";
-import { profileSettings } from "../data/dummyData";
 import { setTheme } from "../store/themeSlice";
 import { setAuthUser } from "../store/authSlice";
 import { signOutUser, uploadProfilePicture } from "../services/firebase";
@@ -27,11 +29,32 @@ const themeOptions = [
     colors: ["bg-neutral-950", "bg-neutral-800", "bg-violet-500"],
   },
   {
+    id: "dark",
+    label: "Dark",
+    description: "Classic clean dark mode",
+    icon: "moon-stars",
+    colors: ["bg-gray-900", "bg-gray-800", "bg-indigo-500"],
+  },
+  {
     id: "ghibli",
     label: "Ghibli",
     description: "Soft, storybook colors",
     icon: "sparkles",
     colors: ["bg-[#f7f3e8]", "bg-[#dce9da]", "bg-[#669477]"],
+  },
+  {
+    id: "spotify",
+    label: "Spotify",
+    description: "Vibrant dark with green accents",
+    icon: "headphones",
+    colors: ["bg-[#121212]", "bg-[#181818]", "bg-[#1db954]"],
+  },
+  {
+    id: "valorant",
+    label: "Valorant",
+    description: "Tactical dark with red highlights",
+    icon: "sword",
+    colors: ["bg-[#0f1923]", "bg-[#1b2733]", "bg-[#ff4655]"],
   },
 ];
 
@@ -51,6 +74,21 @@ function ProfilePage() {
   const displayName =
     user?.displayName || user?.email?.split("@")[0] || t("Home member");
   const initials = displayName.charAt(0).toUpperCase();
+
+  const profileSettings = [
+    {
+      id: "family",
+      label: t("Household members"),
+      meta: t("Roles and access"),
+      destination: "/household-members",
+    },
+    {
+      id: "notifications",
+      label: t("Notifications"),
+      meta: t("Task, bill, and home alerts"),
+      destination: "/notifications",
+    },
+  ];
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLoading(false), 350);
@@ -76,13 +114,6 @@ function ProfilePage() {
           </div>
         </div>
       </div>
-      {/* <button
-        className="btn btn-circle btn-ghost btn-sm"
-        type="button"
-        aria-label={t("Edit profile")}
-      >
-        <TablerIcon icon="pencil" className="size-5" />
-      </button> */}
     </div>
   );
 
@@ -97,12 +128,38 @@ function ProfilePage() {
   };
 
   const handlePictureChange = async (event) => {
-    const file = event.target.files?.[0];
+    let file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+
     setPictureError("");
     setPictureUploading(true);
+
     try {
+      const isHeic =
+        file.type === "image/heic" ||
+        file.type === "image/heif" ||
+        file.name.toLowerCase().endsWith(".heic") ||
+        file.name.toLowerCase().endsWith(".heif");
+
+      if (isHeic) {
+        const convertedBlob = await heic2any({
+          blob: file,
+          toType: "image/jpeg",
+          quality: 0.8,
+        });
+
+        const singleBlob = Array.isArray(convertedBlob)
+          ? convertedBlob[0]
+          : convertedBlob;
+
+        file = new File(
+          [singleBlob],
+          file.name.replace(/\.(heic|heif)$/i, ".jpg"),
+          { type: "image/jpeg" },
+        );
+      }
+
       const profilePicture = await uploadProfilePicture(file);
       dispatch(setAuthUser({ ...user, profilePicture }));
     } catch (error) {
@@ -155,7 +212,7 @@ function ProfilePage() {
                 ref={pictureInputRef}
                 className="sr-only"
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif"
                 aria-label={t("Choose a profile picture")}
                 onChange={handlePictureChange}
               />
@@ -165,9 +222,7 @@ function ProfilePage() {
                 onClick={() => pictureInputRef.current?.click()}
                 disabled={pictureUploading}
               >
-                {pictureUploading
-                  ? t("Uploading...")
-                  : t("Update photo")}
+                {pictureUploading ? t("Uploading...") : t("Update photo")}
               </button>
             </div>
             {pictureError && (
@@ -194,8 +249,25 @@ function ProfilePage() {
                 </span>
               </div>
 
+              {/* Mobile View: Dropdown Selection */}
+              <div className="block sm:hidden">
+                <select
+                  className="select select-bordered w-full"
+                  value={theme}
+                  onChange={(event) => dispatch(setTheme(event.target.value))}
+                  aria-label={t("App theme")}
+                >
+                  {themeOptions.map(({ id, label }) => (
+                    <option key={id} value={id}>
+                      {t(label)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Tablet & Desktop View: Grid Selection Cards */}
               <div
-                className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                className="hidden sm:grid grid-cols-1 gap-3 sm:grid-cols-3"
                 role="group"
                 aria-label={t("App theme")}
               >
@@ -246,20 +318,11 @@ function ProfilePage() {
                   },
                 )}
               </div>
-              {/* <p className="text-xs text-base-content/50">
-                {t("Your theme choice is saved on this browser.")}
-              </p> */}
             </div>
           </section>
 
           <section className="card bg-base-100 shadow-sm">
             <div className="card-body gap-3 p-4">
-              {/* <div>
-                <h2 className="card-title text-base">{t("Language")}</h2>
-                <p className="text-sm text-base-content/60">
-                  {t("Choose the language used throughout the app.")}
-                </p>
-              </div> */}
               <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
                 <span>{t("Language")}</span>
                 <select
@@ -287,45 +350,26 @@ function ProfilePage() {
                   {signOutError}
                 </p>
               )}
-              {profileSettings.map((item) => {
-                const destination = {
-                  family: "/household-members",
-                  notifications: "/notifications",
-                }[item.id];
-                const contents = (
-                  <>
-                    <div className="min-w-0">
-                      <div className="font-medium text-base-content">
-                        {t(item.label)}
-                      </div>
-                      <div className="truncate text-sm text-base-content/60">
-                        {t(item.meta)}
-                      </div>
+              {profileSettings.map((item) => (
+                <Link
+                  key={item.id}
+                  to={item.destination}
+                  className="flex items-center justify-between gap-3 rounded-xl p-3 no-underline transition hover:bg-base-200/60"
+                >
+                  <div className="min-w-0">
+                    <div className="font-medium text-base-content">
+                      {item.label}
                     </div>
-                    <TablerIcon
-                      icon="chevron-right"
-                      className="size-5 text-base-content/40"
-                    />
-                  </>
-                );
-
-                return destination ? (
-                  <Link
-                    key={item.id}
-                    to={destination}
-                    className="flex items-center justify-between gap-3 rounded-xl p-3 no-underline transition hover:bg-base-200/60"
-                  >
-                    {contents}
-                  </Link>
-                ) : (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-xl p-3"
-                  >
-                    {/* {contents} */}
+                    <div className="truncate text-sm text-base-content/60">
+                      {item.meta}
+                    </div>
                   </div>
-                );
-              })}
+                  <TablerIcon
+                    icon="chevron-right"
+                    className="size-5 text-base-content/40"
+                  />
+                </Link>
+              ))}
               <button
                 className="flex items-center justify-between gap-3 rounded-xl p-3 text-left transition hover:bg-error/10"
                 type="button"

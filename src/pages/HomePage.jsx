@@ -111,9 +111,13 @@ function HomePage() {
       ) : (
         <>
           <section className="space-y-1 py-5">
-            <h1 className="text-3xl font-bold tracking-tight text-base-content">            {t("Hi, {{name}}", { name: displayName.split(/\s+/)[0] })}
+            <h1 className="text-3xl font-bold tracking-tight text-base-content">
+              {" "}
+              {t("Hi, {{name}}", { name: displayName.split(/\s+/)[0] })}
             </h1>
-            <p className="text-sm text-base-content/60">{t("150-152 is calm, affluent, and on track today.")}</p>
+            <p className="text-sm text-base-content/60">
+              {t("150-152 is calm, affluent, and on track today.")}
+            </p>
           </section>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -164,7 +168,9 @@ function HomePage() {
                     })}
                   </small>
                 </div>
-                <Link to="/tasks" className="font-semibold text-primary">{t("View all")}</Link>
+                <Link to="/tasks" className="font-semibold text-primary">
+                  {t("View all")}
+                </Link>
               </div>
 
               <div className="flex flex-col gap-2">
@@ -203,7 +209,9 @@ function HomePage() {
 
               <div className="border-t border-base-content/10" />
 
-              <h3 className="font-semibold text-base-content">{t("Available tasks")}</h3>
+              <h3 className="font-semibold text-base-content">
+                {t("Available tasks")}
+              </h3>
               <div className="flex flex-col gap-2">
                 {availableTasks.length ? (
                   availableTasks.slice(0, 4).map((task) => (
@@ -227,7 +235,9 @@ function HomePage() {
                     </div>
                   ))
                 ) : (
-                  <p className="py-2 text-center text-sm text-base-content/60">{t("Currently no tasks")}</p>
+                  <p className="py-2 text-center text-sm text-base-content/60">
+                    {t("Currently no tasks")}
+                  </p>
                 )}
               </div>
             </div>

@@ -17,6 +17,10 @@ const tasksSlice = createSlice({
     addTask: (state, action) => {
       state.items.unshift(action.payload);
     },
+    removeTask: (state, action) => {
+      // Expects action.payload to be the task ID string
+      state.items = state.items.filter((item) => item.id !== action.payload);
+    },
     setTasks: (state, action) => {
       state.items = action.payload;
       state.loading = false;
@@ -41,9 +45,11 @@ const tasksSlice = createSlice({
 export const {
   toggleTaskStatus,
   addTask,
+  removeTask,
   setTasks,
   setTasksLoading,
   setTasksError,
   clearTasks,
 } = tasksSlice.actions;
+
 export default tasksSlice.reducer;

@@ -1,6 +1,13 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-const availableThemes = ["light", "black", "ghibli"];
+const availableThemes = [
+  "light",
+  "black",
+  "dark",
+  "spotify",
+  "valorant",
+  "ghibli",
+];
 
 function getInitialTheme() {
   try {

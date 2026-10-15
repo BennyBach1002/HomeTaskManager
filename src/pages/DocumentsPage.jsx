@@ -107,7 +107,9 @@ function DocumentsPage() {
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
-          <div className="truncate text-lg font-bold text-base-content">{t("Household documents")}</div>
+          <div className="truncate text-lg font-bold text-base-content">
+            {t("Household documents")}
+          </div>
           <div className="text-sm text-base-content/60">
             {documents.length.toLocaleString(locale)}{" "}
             {documents.length === 1 ? t("document") : t("documents")}
@@ -140,8 +142,7 @@ function DocumentsPage() {
             const nextDate = item.dueDate || item.renewalDate;
             const amount = formatAmount(item.amount, item.currency, locale);
 
-            const tone =
-              categoryBadgeTone[item.category] || "badge-neutral";
+            const tone = categoryBadgeTone[item.category] || "badge-neutral";
 
             return (
               <Link
@@ -175,7 +176,10 @@ function DocumentsPage() {
                         {item.title}
                       </h2>
                     </div>
-                    <TablerIcon icon="chevron-right" className="mt-1 size-5 text-base-content/40" />
+                    <TablerIcon
+                      icon="chevron-right"
+                      className="mt-1 size-5 text-base-content/40"
+                    />
                   </div>
                   {item.provider && (
                     <p className="text-sm text-base-content/60">
@@ -192,7 +196,8 @@ function DocumentsPage() {
                                 ? "{{count}} image"
                                 : "{{count}} images",
                               {
-                                count: item.images.length.toLocaleString(locale),
+                                count:
+                                  item.images.length.toLocaleString(locale),
                               },
                             )
                           : t("No date")}
@@ -211,18 +216,28 @@ function DocumentsPage() {
       ) : (
         <section className="card mt-3 bg-base-100 shadow-sm">
           <div className="card-body items-center gap-3 p-8 text-center">
-          <h2 className="card-title text-lg">{t("No household documents yet")}</h2>
-          <p className="max-w-sm text-sm text-base-content/60">{t("Add bills, warranties, insurance and other important household records.")}</p>
-          {canAddDocuments ? (
-            <button
-              className="btn btn-primary mt-1"
-              type="button"
-              onClick={() => setIsFormOpen(true)}
-            >
-              <TablerIcon icon="plus" className="size-5" />{t("Add document")}</button>
-          ) : (
-            <p className="text-sm text-base-content/60">{t("Only household admins can add documents.")}</p>
-          )}
+            <h2 className="card-title text-lg">
+              {t("No household documents yet")}
+            </h2>
+            <p className="max-w-sm text-sm text-base-content/60">
+              {t(
+                "Add bills, warranties, insurance and other important household records.",
+              )}
+            </p>
+            {canAddDocuments ? (
+              <button
+                className="btn btn-primary mt-1"
+                type="button"
+                onClick={() => setIsFormOpen(true)}
+              >
+                <TablerIcon icon="plus" className="size-5" />
+                {t("Add document")}
+              </button>
+            ) : (
+              <p className="text-sm text-base-content/60">
+                {t("Only household admins can add documents.")}
+              </p>
+            )}
           </div>
         </section>
       )}
