@@ -1,15 +1,15 @@
-import { useTranslation } from "../i18n.js";
+import { useTranslation } from "../../i18n.js";
 import { useDispatch, useSelector } from "react-redux";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import AppLayout from "../components/AppLayout";
-import SkeletonScreen from "../components/SkeletonScreen";
-import { deleteTask, updateTask } from "../services/firebase";
-import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
-import TablerIcon from "../components/TablerIcon";
-import ErrorScreen from "../components/ErrorScreen";
-import { getLocale } from "../i18n";
-import { removeTask } from "../store/tasksSlice.js";
+import AppLayout from "../../components/AppLayout.jsx";
+import SkeletonScreen from "../../components/SkeletonScreen.jsx";
+import { deleteTask, updateTask } from "../../services/firebase/index.js";
+import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
+import TablerIcon from "../../components/TablerIcon.jsx";
+import ErrorScreen from "../../components/ErrorScreen.jsx";
+import { getLocale } from "../../i18n.js";
+import { removeTask } from "../../store/tasksSlice.js";
 
 const NO_MEMBERS = {};
 

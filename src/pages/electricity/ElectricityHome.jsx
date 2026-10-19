@@ -1,5 +1,5 @@
-import { electricityReadings } from "../data/dummyData";
-import UtilityHome from "./UtilityHome";
+import { electricityReadings } from "../../data/dummyData";
+import UtilityHome from "../UtilityHome";
 
 const config = {
   title: "Electricity",

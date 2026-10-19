@@ -1,7 +1,7 @@
-import { useTranslation } from "../i18n.js";
+import { useTranslation } from "../../i18n.js";
 import { useEffect, useId, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
-import TablerIcon from "./TablerIcon";
+import TablerIcon from "../TablerIcon.jsx";
 
 function FormDialog({ title, onClose, children, className = "" }) {
   const { t } = useTranslation();

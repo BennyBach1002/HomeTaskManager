@@ -8,17 +8,17 @@ import {
   Route,
   Routes,
 } from "react-router-dom";
-import HomePage from "./pages/HomePage";
-import MyTasksPage from "./pages/MyTasksPage";
-import TaskDetailPage from "./pages/TaskDetailPage";
-import ElectricityHome from "./pages/ElectricityHome";
-import WaterHome from "./pages/WaterHome";
-import DocumentsPage from "./pages/DocumentsPage";
-import DocumentDetailPage from "./pages/DocumentDetailPage";
-import ProfilePage from "./pages/ProfilePage";
-import NotificationsPage from "./pages/NotificationsPage";
-import HouseholdMembersPage from "./pages/HouseholdMembersPage";
-import FinancePage from "./pages/FinancePage";
+import HomePage from "./pages/home/HomePage";
+import MyTasksPage from "./pages/task/MyTasksPage.jsx";
+import TaskDetailPage from "./pages/task/TaskDetailPage.jsx";
+import ElectricityHome from "./pages/electricity/ElectricityHome.jsx";
+import WaterHome from "./pages/water/WaterHome.jsx";
+import DocumentsPage from "./pages/document/DocumentsPage.jsx";
+import DocumentDetailPage from "./pages/document/DocumentDetailPage.jsx";
+import ProfilePage from "./pages/profile/ProfilePage.jsx";
+import NotificationsPage from "./pages/profile/NotificationsPage.jsx";
+import HouseholdMembersPage from "./pages/profile/HouseholdMembersPage.jsx";
+import FinancePage from "./pages/financial/FinancePage.jsx";
 import ErrorScreen from "./components/ErrorScreen";
 import { store } from "./store/store";
 // import "./App.css";
@@ -82,9 +82,13 @@ function RequireAuth() {
   }
 
   if (authState.status === "error") {
-    return <ErrorScreen message={t("Could not verify your sign-in status: {{error}}", {
-      error: authState.error,
-    })} />;
+    return (
+      <ErrorScreen
+        message={t("Could not verify your sign-in status: {{error}}", {
+          error: authState.error,
+        })}
+      />
+    );
   }
 
   return authState.user ? <Outlet /> : <Navigate to="/login" replace />;
@@ -99,9 +103,13 @@ function RequireGuest() {
   }
 
   if (authState.status === "error") {
-    return <ErrorScreen message={t("Could not verify your sign-in status: {{error}}", {
-      error: authState.error,
-    })} />;
+    return (
+      <ErrorScreen
+        message={t("Could not verify your sign-in status: {{error}}", {
+          error: authState.error,
+        })}
+      />
+    );
   }
 
   return authState.user ? <Navigate to="/" replace /> : <Outlet />;
@@ -150,7 +158,11 @@ function AppContent() {
           if (!profile) {
             await signOutUser();
             if (currentUid === user.uid) {
-              dispatch(setAuthError("No account profile was found. You have been signed out."));
+              dispatch(
+                setAuthError(
+                  "No account profile was found. You have been signed out.",
+                ),
+              );
             }
             return;
           }
@@ -282,20 +294,14 @@ function AppContent() {
           <Route path="/" element={<HomePage />} />
           <Route path="/tasks" element={<MyTasksPage />} />
           <Route path="/tasks/:taskId" element={<TaskDetailPage />} />
-          <Route
-            path="/electricity"
-            element={<ElectricityHome />}
-          />
+          <Route path="/electricity" element={<ElectricityHome />} />
           <Route path="/water" element={<WaterHome />} />
           <Route path="/finance" element={<FinancePage />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/document/:id" element={<DocumentDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
-          <Route
-            path="/household-members"
-            element={<HouseholdMembersPage />}
-          />
+          <Route path="/household-members" element={<HouseholdMembersPage />} />
         </Route>
         <Route element={<RequireGuest />}>
           <Route

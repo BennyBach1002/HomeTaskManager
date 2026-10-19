@@ -1,0 +1,86 @@
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  where,
+} from "firebase/firestore";
+import { db } from "./client";
+import { logError } from "./utils";
+
+/* --------------------------- Households --------------------------- */
+
+export async function createHousehold({ name, address }) {
+  try {
+    const ref = await addDoc(collection(db, "households"), {
+      name,
+      address,
+      createdAt: serverTimestamp(),
+      memberIds: [],
+    });
+    return ref.id;
+  } catch (err) {
+    logError("createHousehold", err);
+    throw err;
+  }
+}
+
+// Creates the single household only if none exists yet. Returns its id.
+export async function initHousehold({ name, address }) {
+  try {
+    const existing = await getDocs(
+      query(collection(db, "households"), limit(1)),
+    );
+    if (!existing.empty) return existing.docs[0].id;
+    return await createHousehold({ name, address });
+  } catch (err) {
+    logError("initHousehold", err);
+    throw err;
+  }
+}
+
+// Note: does not touch users' householdId or the household's tasks.
+export async function deleteHousehold(householdId) {
+  try {
+    await deleteDoc(doc(db, "households", householdId));
+  } catch (err) {
+    logError("deleteHousehold", err);
+    throw err;
+  }
+}
+
+/* ------------------------------ Online household data sharing ------------------------------ */
+
+export function observeHouseholdMembers(householdId, onChange, onError) {
+  try {
+    const q = query(
+      collection(db, "users"),
+      where("householdId", "==", householdId),
+    );
+    return onSnapshot(
+      q,
+      (snap) =>
+        onChange(
+          snap.docs.map((d) => ({
+            id: d.id,
+            displayName: d.data().displayName ?? "",
+            email: d.data().email ?? "",
+            role: d.data().role ?? "member",
+            profilePicture: d.data().profilePicture ?? null,
+          })),
+        ),
+      (err) => {
+        logError("observeHouseholdMembers", err);
+        onError?.(err);
+      },
+    );
+  } catch (err) {
+    logError("observeHouseholdMembers", err);
+    throw err;
+  }
+}

@@ -1,5 +1,5 @@
-import { waterReadings } from "../data/dummyData";
-import UtilityHome from "./UtilityHome";
+import { waterReadings } from "../../data/dummyData";
+import UtilityHome from "../UtilityHome";
 
 const config = {
   title: "Water",

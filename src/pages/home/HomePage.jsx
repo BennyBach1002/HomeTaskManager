@@ -1,14 +1,13 @@
-import { useTranslation } from "../i18n.js";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import AppLayout from "../components/AppLayout";
-import SkeletonScreen from "../components/SkeletonScreen";
-import { overviewCards } from "../data/dummyData";
-import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
-import TablerIcon from "../components/TablerIcon";
-import NotificationBell from "../components/NotificationBell";
-import { getLocale } from "../i18n";
+import AppLayout from "../../components/AppLayout.jsx";
+import SkeletonScreen from "../../components/SkeletonScreen.jsx";
+import { overviewCards } from "../../data/dummyData.js";
+import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
+import TablerIcon from "../../components/TablerIcon.jsx";
+import NotificationBell from "../../components/NotificationBell.jsx";
+import { getLocale, useTranslation } from "../../i18n.js";
 
 // Small status icon (Done / Overdue / Taken / Pending) for the compact rows.
 function TaskStatusIcon({ task }) {

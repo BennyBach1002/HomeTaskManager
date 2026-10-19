@@ -1,16 +1,16 @@
-import { useTranslation } from "../i18n.js";
+import { useTranslation } from "../../i18n.js";
 import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import AppLayout from "../components/AppLayout";
-import FormDialog from "../components/FormDialog";
-import SkeletonScreen from "../components/SkeletonScreen";
-import ErrorScreen from "../components/ErrorScreen";
-import TablerIcon from "../components/TablerIcon";
-import { createTask, updateTask } from "../services/firebase";
-import { STATUS_META, getTaskStatus } from "../components/Taskstatus";
-import { getLocale } from "../i18n";
+import AppLayout from "../../components/AppLayout.jsx";
+import FormDialog from "../../components/form/FormDialog.jsx";
+import SkeletonScreen from "../../components/SkeletonScreen.jsx";
+import ErrorScreen from "../../components/ErrorScreen.jsx";
+import TablerIcon from "../../components/TablerIcon.jsx";
+import { createTask, updateTask } from "../../services/firebase/index.js";
+import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
+import { getLocale } from "../../i18n.js";
 
 const formatDate = (value, locale, fallback) =>
   value

@@ -1,7 +1,7 @@
-import { useTranslation } from "../i18n";
+import { useTranslation } from "../../i18n";
 import { Link } from "react-router-dom";
-import AppLayout from "../components/AppLayout";
-import TablerIcon from "../components/TablerIcon";
+import AppLayout from "../../components/AppLayout";
+import TablerIcon from "../../components/TablerIcon";
 
 const monthlyBars = [44, 58, 49, 67, 54, 76, 62, 84, 72, 91, 65, 78];
 const spendingCategories = [

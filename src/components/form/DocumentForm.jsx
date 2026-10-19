@@ -1,4 +1,4 @@
-import { getLocale, useTranslation } from "../i18n.js";
+import { getLocale, useTranslation } from "../../i18n.js";
 import { useEffect, useRef, useState } from "react";
 // --- HEIC CONVERSION IMPORT ---
 import heic2any from "heic2any";

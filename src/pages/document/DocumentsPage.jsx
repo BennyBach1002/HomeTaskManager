@@ -1,17 +1,17 @@
-import { useTranslation } from "../i18n.js";
+import { useTranslation } from "../../i18n.js";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { createSelector } from "@reduxjs/toolkit";
 import { Link } from "react-router-dom";
-import AppLayout from "../components/AppLayout";
-import SkeletonScreen from "../components/SkeletonScreen";
-import FormDialog from "../components/FormDialog";
-import DocumentForm from "../components/DocumentForm";
-import { addDocument } from "../store/documentsSlice";
-import { createDocument } from "../services/firebase";
-import TablerIcon from "../components/TablerIcon";
-import ErrorScreen from "../components/ErrorScreen";
-import { getLocale } from "../i18n";
+import AppLayout from "../../components/AppLayout.jsx";
+import SkeletonScreen from "../../components/SkeletonScreen.jsx";
+import FormDialog from "../../components/form/FormDialog.jsx";
+import DocumentForm from "../../components/form/DocumentForm.jsx";
+import { addDocument } from "../../store/documentsSlice.js";
+import { createDocument } from "../../services/firebase/index.js";
+import TablerIcon from "../../components/TablerIcon.jsx";
+import ErrorScreen from "../../components/ErrorScreen.jsx";
+import { getLocale } from "../../i18n.js";
 
 const categoryLabels = {
   utility: "Utility / bill",

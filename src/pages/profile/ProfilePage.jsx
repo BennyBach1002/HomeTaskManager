@@ -1,17 +1,17 @@
-import { useTranslation } from "../i18n.js";
+import { useTranslation } from "../../i18n.js";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 // --- HEIC CONVERSION IMPORT ---
 import heic2any from "heic2any";
 // ------------------------------
-import i18n from "../i18n";
-import AppLayout from "../components/AppLayout";
-import SkeletonScreen from "../components/SkeletonScreen";
-import TablerIcon from "../components/TablerIcon";
-import { setTheme } from "../store/themeSlice";
-import { setAuthUser } from "../store/authSlice";
-import { signOutUser, uploadProfilePicture } from "../services/firebase";
+import i18n from "../../i18n.js";
+import AppLayout from "../../components/AppLayout.jsx";
+import SkeletonScreen from "../../components/SkeletonScreen.jsx";
+import TablerIcon from "../../components/TablerIcon.jsx";
+import { setTheme } from "../../store/themeSlice.js";
+import { setAuthUser } from "../../store/authSlice.js";
+import { signOutUser, uploadProfilePicture } from "../../services/firebase/index.js";
 
 const themeOptions = [
   {

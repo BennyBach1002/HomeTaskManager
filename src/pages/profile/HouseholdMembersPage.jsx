@@ -1,11 +1,11 @@
-import { useTranslation } from "../i18n.js";
+import { useTranslation } from "../../i18n.js";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import AppLayout from "../components/AppLayout";
-import TablerIcon from "../components/TablerIcon";
-import ErrorScreen from "../components/ErrorScreen";
-import { updateHouseholdMemberRole } from "../services/firebase";
+import AppLayout from "../../components/AppLayout.jsx";
+import TablerIcon from "../../components/TablerIcon.jsx";
+import ErrorScreen from "../../components/ErrorScreen.jsx";
+import { updateHouseholdMemberRole } from "../../services/firebase/index.js";
 
 function HouseholdMembersPage() {
   const { t } = useTranslation();

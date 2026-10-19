@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { useTranslation } from "../i18n.js";
+import { useTranslation } from "../../i18n.js";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import AppLayout from "../components/AppLayout";
-import SkeletonScreen from "../components/SkeletonScreen";
-import TablerIcon from "../components/TablerIcon";
-import ErrorScreen from "../components/ErrorScreen";
-import { getLocale } from "../i18n";
-import { deleteDocument } from "../services/firebase/index.js";
-import { removeDocument } from "../store/documentsSlice.js";
+import AppLayout from "../../components/AppLayout.jsx";
+import SkeletonScreen from "../../components/SkeletonScreen.jsx";
+import TablerIcon from "../../components/TablerIcon.jsx";
+import ErrorScreen from "../../components/ErrorScreen.jsx";
+import { getLocale } from "../../i18n.js";
+import { deleteDocument } from "../../services/firebase/index.js";
+import { removeDocument } from "../../store/documentsSlice.js";
 
 const categoryLabels = {
   utility: "Utility / bill",

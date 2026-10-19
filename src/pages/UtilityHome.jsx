@@ -59,7 +59,9 @@ function UtilityHome({ config }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="text-3xl font-bold text-base-content">
-                    {Number(config.total.replaceAll(",", "")).toLocaleString(locale)}{" "}
+                    {Number(config.total.replaceAll(",", "")).toLocaleString(
+                      locale,
+                    )}{" "}
                     <span className="text-base font-medium text-base-content/60">
                       {t(config.unit)}
                     </span>
@@ -107,8 +109,11 @@ function UtilityHome({ config }) {
                 ))}
               </div>
               <div className="flex flex-wrap justify-between gap-2 text-xs text-base-content/60">
-                <span>{t("Average ·")}{" "}
-                  {Number(config.total.replaceAll(",", "")).toLocaleString(locale)}{" "}
+                <span>
+                  {t("Average ·")}{" "}
+                  {Number(config.total.replaceAll(",", "")).toLocaleString(
+                    locale,
+                  )}{" "}
                   {t(config.unit)}
                 </span>
                 <span>{t(config.measurement)}</span>
@@ -118,10 +123,7 @@ function UtilityHome({ config }) {
 
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[config.stat1, config.stat2, config.stat3].map((stat) => (
-              <div
-                key={stat.label}
-                className="card bg-base-100 shadow-sm"
-              >
+              <div key={stat.label} className="card bg-base-100 shadow-sm">
                 <div className="card-body gap-1 p-4">
                   <span className="text-sm text-base-content/60">
                     {t(stat.label)}
@@ -148,9 +150,13 @@ function UtilityHome({ config }) {
 
           <div className="flex gap-3">
             <button className="btn btn-outline flex-1" type="button">
-              <TablerIcon icon="share" className="size-5" />{t("Share")}</button>
+              <TablerIcon icon="share" className="size-5" />
+              {t("Share")}
+            </button>
             <button className="btn btn-primary flex-1" type="button">
-              <TablerIcon icon="printer" className="size-5" />{t("Print")}</button>
+              <TablerIcon icon="printer" className="size-5" />
+              {t("Print")}
+            </button>
           </div>
         </div>
       )}
