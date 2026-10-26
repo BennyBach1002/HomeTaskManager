@@ -166,36 +166,6 @@ export const groceryList = [
   "Toilet paper",
 ];
 
-export const electricityReadings = [
-  { month: "N", value: 32 },
-  { month: "D", value: 38 },
-  { month: "J", value: 42 },
-  { month: "F", value: 46 },
-  { month: "M", value: 50 },
-  { month: "A", value: 41 },
-  { month: "M", value: 49 },
-  { month: "J", value: 52 },
-  { month: "J", value: 45 },
-  { month: "A", value: 47 },
-  { month: "S", value: 40 },
-  { month: "O", value: 58 },
-];
-
-export const waterReadings = [
-  { month: "N", value: 22 },
-  { month: "D", value: 25 },
-  { month: "J", value: 35 },
-  { month: "F", value: 30 },
-  { month: "M", value: 28 },
-  { month: "A", value: 31 },
-  { month: "M", value: 24 },
-  { month: "J", value: 27 },
-  { month: "J", value: 29 },
-  { month: "A", value: 26 },
-  { month: "S", value: 25 },
-  { month: "O", value: 32 },
-];
-
 export const documents = [
   {
     id: "home-insurance",

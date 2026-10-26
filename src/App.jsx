@@ -11,8 +11,8 @@ import {
 import HomePage from "./pages/home/HomePage";
 import MyTasksPage from "./pages/task/MyTasksPage.jsx";
 import TaskDetailPage from "./pages/task/TaskDetailPage.jsx";
-import ElectricityHome from "./pages/electricity/ElectricityHome.jsx";
-import WaterHome from "./pages/water/WaterHome.jsx";
+import { ElectricityHome } from "./pages/electricity/ElectricityHome.jsx";
+import { WaterHome } from "./pages/water/WaterHome.jsx";
 import DocumentsPage from "./pages/document/DocumentsPage.jsx";
 import DocumentDetailPage from "./pages/document/DocumentDetailPage.jsx";
 import ProfilePage from "./pages/profile/ProfilePage.jsx";
@@ -31,6 +31,7 @@ import {
   observeAuthState,
   observeExpenses,
   observeHouseholdMembers,
+  observeMeterReadings,
   observeNotifications,
   observeTasks,
   signOutUser,
@@ -55,6 +56,12 @@ import {
   setExpensesError,
   setExpensesLoading,
 } from "./store/expensesSlice";
+import {
+  clearMeterReadings,
+  setMeterReadings,
+  setMeterReadingsError,
+  setMeterReadingsLoading,
+} from "./store/metersSlice";
 import {
   clearNotifications,
   setNotifications,
@@ -248,6 +255,20 @@ function AppContent() {
       householdId,
       (items) => dispatch(setExpenses(items)),
       (err) => dispatch(setExpensesError(err.message)),
+    );
+  }, [householdId, dispatch]);
+
+  // Meter readings observer (cloud IoT electricity and water meters)
+  useEffect(() => {
+    if (!householdId) {
+      dispatch(clearMeterReadings());
+      return;
+    }
+    dispatch(setMeterReadingsLoading());
+    return observeMeterReadings(
+      householdId,
+      (items) => dispatch(setMeterReadings(items)),
+      (err) => dispatch(setMeterReadingsError(err.message)),
     );
   }, [householdId, dispatch]);
 

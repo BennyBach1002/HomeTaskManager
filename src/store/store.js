@@ -7,6 +7,7 @@ import membersReducer from "./membersSlice";
 import notificationsReducer from "./notificationsSlice";
 import { expensesReducer } from "./expensesSlice";
 import { smartHomeReducer } from "./smartHomeSlice";
+import { metersReducer } from "./metersSlice";
 
 export const store = configureStore({
   reducer: {
@@ -18,5 +19,6 @@ export const store = configureStore({
     notifications: notificationsReducer,
     expenses: expensesReducer,
     smartHome: smartHomeReducer,
+    meters: metersReducer,
   },
 });

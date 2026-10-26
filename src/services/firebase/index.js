@@ -53,3 +53,5 @@ export {
   markAllNotificationsRead,
   ensureDueSoonNotification,
 } from "./notifications";
+
+export { observeMeterReadings } from "./meters";
