@@ -1,0 +1,36 @@
+// Date-only values ("YYYY-MM-DD") are read and written in local time so they
+// never shift a day across timezones.
+
+export const parseDateOnly = (value) => {
+  if (!value) return null;
+  const date = new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value,
+  );
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+export const toDateOnly = (date) => {
+  if (!date) return "";
+  const pad = (number) => String(number).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+export const todayDateOnly = () => toDateOnly(new Date());
+
+// Adds whole months, clamping to the last day of shorter months (Jan 31 + 1 → Feb 28).
+export const addMonths = (date, months) => {
+  const result = new Date(date.getFullYear(), date.getMonth() + months, 1);
+  const lastDay = new Date(
+    result.getFullYear(),
+    result.getMonth() + 1,
+    0,
+  ).getDate();
+  result.setDate(Math.min(date.getDate(), lastDay));
+  return result;
+};
+
+export const addDays = (date, days) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+
+export const monthKey = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;

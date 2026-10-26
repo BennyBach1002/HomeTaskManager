@@ -5,6 +5,7 @@ import authReducer from "./authSlice";
 import documentsReducer from "./documentsSlice";
 import membersReducer from "./membersSlice";
 import notificationsReducer from "./notificationsSlice";
+import { expensesReducer } from "./expensesSlice";
 
 export const store = configureStore({
   reducer: {
@@ -14,5 +15,6 @@ export const store = configureStore({
     documents: documentsReducer,
     members: membersReducer,
     notifications: notificationsReducer,
+    expenses: expensesReducer,
   },
 });

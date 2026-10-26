@@ -27,6 +27,7 @@ export {
 export {
   createTask,
   updateTask,
+  completeTask,
   deleteTask,
   getAllTasks,
   observeTasks,
@@ -37,6 +38,14 @@ export {
   createDocument,
   deleteDocument,
 } from "./documents";
+
+export {
+  createExpense,
+  updateExpense,
+  deleteExpense,
+  observeExpenses,
+  markDocumentPaid,
+} from "./expenses";
 
 export {
   observeNotifications,

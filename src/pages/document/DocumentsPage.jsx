@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n.js";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { createSelector } from "@reduxjs/toolkit";
 import { Link } from "react-router-dom";
@@ -12,6 +12,9 @@ import { createDocument } from "../../services/firebase/index.js";
 import TablerIcon from "../../components/TablerIcon.jsx";
 import ErrorScreen from "../../components/ErrorScreen.jsx";
 import { getLocale } from "../../i18n.js";
+import { formatMoney } from "../../services/finance/currency.js";
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 const categoryLabels = {
   utility: "Utility / bill",
@@ -33,15 +36,6 @@ const formatDate = (value, locale) => {
       });
 };
 
-const formatAmount = (amount, currency, locale) => {
-  if (amount == null) return null;
-  const numericAmount = Number(amount);
-  const value =
-    String(amount).trim() && Number.isFinite(numericAmount)
-      ? numericAmount.toLocaleString(locale)
-      : amount;
-  return `${currency ? `${currency} ` : ""}${value}`;
-};
 
 const categoryBadgeTone = {
   utility: "badge-warning",
@@ -56,10 +50,42 @@ const selectHouseholdMembers = createSelector(
   (membersById) => Object.values(membersById),
 );
 
+// Shows the category badge as a placeholder until the image has loaded,
+// and keeps showing it if there is no image or the image fails to load.
+function DocumentThumbnail({ src, label, tone }) {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="relative grid h-40 w-full place-items-center bg-base-200 text-sm font-medium text-base-content/60">
+      {!loaded && (
+        <span className={`badge badge-soft ${tone}`} aria-hidden="true">
+          {label}
+        </span>
+      )}
+      {src && !failed && (
+        <img
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+            loaded ? "opacity-100" : "opacity-0"
+          }`}
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </div>
+  );
+}
+
 function DocumentsPage() {
   const { t } = useTranslation();
   const locale = getLocale();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const dispatch = useDispatch();
   const documents = useSelector((state) => state.documents.items);
   const documentsLoading = useSelector((state) => state.documents.loading);
@@ -75,6 +101,23 @@ function DocumentsPage() {
       ),
     [documents],
   );
+
+  // Only apply the typed text after the user pauses typing for 300ms.
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setDebouncedSearch(search),
+      SEARCH_DEBOUNCE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const filteredDocuments = useMemo(() => {
+    const term = debouncedSearch.trim().toLowerCase();
+    if (!term) return sortedDocuments;
+    return sortedDocuments.filter((item) =>
+      item.title?.toLowerCase().includes(term),
+    );
+  }, [sortedDocuments, debouncedSearch]);
 
   async function handleAddDocument(values) {
     const created = await createDocument({
@@ -131,16 +174,35 @@ function DocumentsPage() {
 
   return (
     <AppLayout header={header} contentClassName="documents-screen">
+      {!documentsLoading && sortedDocuments.length > 0 && (
+        <input
+          type="text"
+          placeholder={t("Search by name")}
+          aria-label={t("Search by name")}
+          className="input mt-3 max-w-sm"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      )}
+
       {documentsLoading ? (
         <SkeletonScreen />
+      ) : sortedDocuments.length > 0 && filteredDocuments.length === 0 ? (
+        <section className="card mt-3 bg-base-100 shadow-sm">
+          <div className="card-body items-center p-8 text-center">
+            <p className="text-sm text-base-content/60">
+              {t("No documents match your search")}
+            </p>
+          </div>
+        </section>
       ) : sortedDocuments.length ? (
         <section
           className="grid grid-cols-1 gap-4 py-3 sm:grid-cols-2 xl:grid-cols-3"
           aria-label={t("Household documents")}
         >
-          {sortedDocuments.map((item) => {
+          {filteredDocuments.map((item) => {
             const nextDate = item.dueDate || item.renewalDate;
-            const amount = formatAmount(item.amount, item.currency, locale);
+            const amount = formatMoney(item.amount, locale);
 
             const tone = categoryBadgeTone[item.category] || "badge-neutral";
 
@@ -150,22 +212,12 @@ function DocumentsPage() {
                 key={item.id}
                 className="card overflow-hidden border border-base-content/10 bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
-                {item.images?.[0] ? (
-                  <img
-                    className="h-40 w-full object-cover"
-                    src={item.images[0].downloadUrl}
-                    alt=""
-                  />
-                ) : (
-                  <div
-                    className="grid h-40 w-full place-items-center bg-base-200 text-sm font-medium text-base-content/60"
-                    aria-hidden="true"
-                  >
-                    <span className={`badge badge-soft ${tone}`}>
-                      {t(categoryLabels[item.category] || "Document")}
-                    </span>
-                  </div>
-                )}
+                <DocumentThumbnail
+                  key={item.images?.[0]?.downloadUrl}
+                  src={item.images?.[0]?.downloadUrl}
+                  label={t(categoryLabels[item.category] || "Document")}
+                  tone={tone}
+                />
                 <div className="card-body gap-3 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">

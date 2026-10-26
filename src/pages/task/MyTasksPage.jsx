@@ -115,6 +115,7 @@ function MyTasksPage() {
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [estimatedCost, setEstimatedCost] = useState("");
   const [mySort, setMySort] = useState("urgency");
   const [availableSort, setAvailableSort] = useState("urgency");
   const [allSort, setAllSort] = useState("urgency");
@@ -254,6 +255,7 @@ function MyTasksPage() {
         status: "pending",
         createdBy: uid,
         dueDate: taskDueDate,
+        estimatedCost,
       });
     } catch {
       return; // Already logged in the service. Keep the form open.
@@ -263,6 +265,7 @@ function MyTasksPage() {
     setDescription("");
     setCategory("");
     setDueDate("");
+    setEstimatedCost("");
     setIsFormOpen(false);
   }
 
@@ -707,6 +710,18 @@ function MyTasksPage() {
                 class="input"
                 value={dueDate}
                 onChange={(event) => setDueDate(event.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
+              <span>{t("Estimated cost (VND, optional)")}</span>
+              <input
+                className="input input-bordered w-full"
+                type="number"
+                inputMode="numeric"
+                min="0"
+                step="1"
+                value={estimatedCost}
+                onChange={(event) => setEstimatedCost(event.target.value)}
               />
             </label>
             <div className="flex justify-end gap-2 pt-1">

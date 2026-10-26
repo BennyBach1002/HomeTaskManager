@@ -4,7 +4,18 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import AppLayout from "../../components/AppLayout.jsx";
 import SkeletonScreen from "../../components/SkeletonScreen.jsx";
-import { deleteTask, updateTask } from "../../services/firebase/index.js";
+import {
+  completeTask,
+  deleteTask,
+  updateTask,
+} from "../../services/firebase/index.js";
+import FormDialog from "../../components/form/FormDialog.jsx";
+import { ExpenseForm } from "../../components/form/ExpenseForm.jsx";
+import {
+  taskFinanceCategory,
+  taskUsuallyCostsMoney,
+} from "../../services/finance/categories.js";
+import { formatMoney } from "../../services/finance/currency.js";
 import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
 import TablerIcon from "../../components/TablerIcon.jsx";
 import ErrorScreen from "../../components/ErrorScreen.jsx";
@@ -76,10 +87,17 @@ function TaskDetailPage() {
   const { t } = useTranslation();
   const [actionError, setActionError] = useState("");
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isSpendOpen, setIsSpendOpen] = useState(false);
+  const [deleteExpenseToo, setDeleteExpenseToo] = useState(false);
   const locale = getLocale();
   const { taskId } = useParams();
   const task = useSelector((state) =>
     state.tasks.items.find((item) => item.id === taskId),
+  );
+  const expense = useSelector((state) =>
+    task?.expenseId
+      ? state.expenses.items.find((item) => item.id === task.expenseId)
+      : null,
   );
   const loading = useSelector((state) => state.tasks.loading);
   const tasksError = useSelector((state) => state.tasks.error);
@@ -134,7 +152,7 @@ function TaskDetailPage() {
   const handleDelete = async () => {
     try {
       // 1. Delete from Firestore & clean up user's myTasks array
-      await deleteTask(taskId);
+      await deleteTask(taskId, { withExpense: deleteExpenseToo });
 
       // 2. Remove from Redux state store
       dispatch(removeTask(taskId));
@@ -142,7 +160,7 @@ function TaskDetailPage() {
       // 3. Close modal and navigate back
       setIsDeleteModalOpen(false);
       navigate("/tasks");
-    } catch (err) {
+    } catch {
       setActionError(t("Failed to delete task. Please try again."));
       setIsDeleteModalOpen(false);
     }
@@ -159,10 +177,23 @@ function TaskDetailPage() {
     applyUpdate({ assignedTo: null });
   }
 
-  // Only the assignee can change the completion status.
+  // Only the assignee can change the completion status. Tasks that usually
+  // cost money ask what was spent first (once: a reopened task keeps its expense).
   function handleDone() {
     if (!isMine || isDone) return;
-    applyUpdate({ status: "completed" });
+    if (!task.expenseId && taskUsuallyCostsMoney(task)) {
+      setIsSpendOpen(true);
+      return;
+    }
+    handleComplete(null).catch(() =>
+      setActionError(t("Could not update this task. Please try again.")),
+    );
+  }
+
+  async function handleComplete(spend) {
+    setActionError("");
+    await completeTask(task, spend, { createdBy: uid });
+    setIsSpendOpen(false);
   }
 
   function handleReopen() {
@@ -400,6 +431,34 @@ function TaskDetailPage() {
                 </div>
               </div>
 
+              {(task.estimatedCost != null || task.expenseId) && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-base-200/50 p-3">
+                    <span className="block text-xs text-base-content/60">
+                      {t("Estimated cost")}
+                    </span>
+                    <strong className="mt-1 block text-sm text-base-content">
+                      {task.estimatedCost != null
+                        ? formatMoney(task.estimatedCost, locale)
+                        : t("Not set")}
+                    </strong>
+                  </div>
+                  <Link
+                    to="/finance"
+                    className="rounded-xl bg-base-200/50 p-3 transition hover:bg-base-200"
+                  >
+                    <span className="block text-xs text-base-content/60">
+                      {t("Spent")}
+                    </span>
+                    <strong className="mt-1 block text-sm text-base-content">
+                      {expense
+                        ? formatMoney(expense.amount, locale)
+                        : t("Not recorded")}
+                    </strong>
+                  </Link>
+                </div>
+              )}
+
               {userIsAdmin && (
                 <div className="pt-2 border-t border-base-content/10">
                   <button
@@ -433,6 +492,20 @@ function TaskDetailPage() {
                     )}
                   </p>
 
+                  {task.expenseId && (
+                    <label className="flex cursor-pointer items-center gap-3 text-sm">
+                      <input
+                        className="checkbox checkbox-error checkbox-sm"
+                        type="checkbox"
+                        checked={deleteExpenseToo}
+                        onChange={(event) =>
+                          setDeleteExpenseToo(event.target.checked)
+                        }
+                      />
+                      <span>{t("Also delete the money spent on this task")}</span>
+                    </label>
+                  )}
+
                   <div className="flex justify-end gap-3 pt-2">
                     <button
                       type="button"
@@ -452,6 +525,29 @@ function TaskDetailPage() {
                 </div>
               </div>
             </div>
+          )}
+
+          {isSpendOpen && (
+            <FormDialog
+              title={t("How much did you spend?")}
+              onClose={() => setIsSpendOpen(false)}
+            >
+              <ExpenseForm
+                initialValues={{
+                  amount: task.estimatedCost ?? "",
+                  category: taskFinanceCategory(task.category),
+                }}
+                coverage="none"
+                hint={t(
+                  "This is added to Finance. Skip if nothing was spent.",
+                )}
+                submitLabel={t("Save and mark done")}
+                secondaryLabel={t("Skip")}
+                onSecondary={() => handleComplete(null)}
+                onSubmit={(spend) => handleComplete(spend)}
+                onCancel={() => setIsSpendOpen(false)}
+              />
+            </FormDialog>
           )}
         </div>
       )}

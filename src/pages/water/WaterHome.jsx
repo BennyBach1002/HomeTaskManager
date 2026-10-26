@@ -11,7 +11,7 @@ const config = {
   range: "Nov 2025 — Oct 2026",
   badge: "12 months",
   readings: waterReadings,
-  stat1: { label: "Est. 2025", value: "$31.08", foot: "On track" },
+  stat1: { label: "Est. 2025", value: "780.000 ₫", foot: "On track" },
   stat2: { label: "Day avg", value: "127 L", foot: "This month" },
   stat3: { label: "Peak day", value: "172 L", foot: "Oct 15" },
   message: "Better than last month",

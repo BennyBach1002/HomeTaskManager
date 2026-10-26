@@ -1,0 +1,85 @@
+import {
+  addDays,
+  addMonths,
+  parseDateOnly,
+  toDateOnly,
+  todayDateOnly,
+} from "./dates";
+
+export const BILLING_CYCLES = [
+  { value: "monthly", label: "Monthly", months: 1 },
+  { value: "quarterly", label: "Every 3 months", months: 3 },
+  { value: "yearly", label: "Yearly", months: 12 },
+  { value: "one-time", label: "One-time", months: 0 },
+];
+
+const cycleByValue = Object.fromEntries(
+  BILLING_CYCLES.map((cycle) => [cycle.value, cycle]),
+);
+
+// Documents saved before billing cycles existed count as one-time.
+export const getBillingCycle = (document) =>
+  cycleByValue[document?.billingCycle] ?? cycleByValue["one-time"];
+
+export const isRecurringBill = (document) => getBillingCycle(document).months > 0;
+
+export const isBillSettled = (document) =>
+  !isRecurringBill(document) && Boolean(document?.isPaid || document?.lastPaidAt);
+
+// Prefill for the "Mark as paid" dialog: the usual amount and the next period
+// this payment covers (starting at the stored billing period, or today).
+export function getPaymentDefaults(document) {
+  const { months } = getBillingCycle(document);
+  const today = todayDateOnly();
+  if (!months) {
+    return {
+      amount: document?.amount ?? "",
+      paidAt: today,
+      coverageStart: "",
+      coverageEnd: "",
+    };
+  }
+  const start = parseDateOnly(document?.billingPeriodStart) ?? parseDateOnly(today);
+  return {
+    amount: document?.amount ?? "",
+    paidAt: today,
+    coverageStart: toDateOnly(start),
+    coverageEnd: toDateOnly(addDays(addMonths(start, months), -1)),
+  };
+}
+
+// Fields to write on the document once a payment is recorded: recurring bills
+// move to their next due date and billing period, one-time bills are settled.
+export function getBillUpdatesAfterPayment(document, { coverageEnd }) {
+  const { months } = getBillingCycle(document);
+  if (!months) return { dueDate: null, isPaid: true };
+
+  const due = parseDateOnly(document.dueDate);
+  const paidUntil = parseDateOnly(coverageEnd);
+  const nextStart = paidUntil ? addDays(paidUntil, 1) : null;
+  return {
+    dueDate: due ? toDateOnly(addMonths(due, months)) : null,
+    billingPeriodStart: nextStart
+      ? toDateOnly(nextStart)
+      : (document.billingPeriodStart ?? null),
+    billingPeriodEnd: nextStart
+      ? toDateOnly(addDays(addMonths(nextStart, months), -1))
+      : (document.billingPeriodEnd ?? null),
+  };
+}
+
+// Unpaid bills due within `withinDays`, overdue ones first.
+export function getUpcomingBills(documents, withinDays = 30, now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const limit = addDays(today, withinDays);
+  return documents
+    .map((document) => ({ document, due: parseDateOnly(document.dueDate) }))
+    .filter(
+      ({ document, due }) => due && due <= limit && !isBillSettled(document),
+    )
+    .sort((a, b) => a.due - b.due)
+    .map(({ document, due }) => ({
+      document,
+      daysLeft: Math.round((due - today) / 86400000),
+    }));
+}
