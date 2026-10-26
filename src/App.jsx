@@ -19,6 +19,7 @@ import ProfilePage from "./pages/profile/ProfilePage.jsx";
 import NotificationsPage from "./pages/profile/NotificationsPage.jsx";
 import HouseholdMembersPage from "./pages/profile/HouseholdMembersPage.jsx";
 import FinancePage from "./pages/financial/FinancePage.jsx";
+import { SmartHomePage } from "./pages/smarthome/SmartHomePage.jsx";
 import ErrorScreen from "./components/ErrorScreen";
 import { store } from "./store/store";
 // import "./App.css";
@@ -319,6 +320,7 @@ function AppContent() {
           <Route path="/electricity" element={<ElectricityHome />} />
           <Route path="/water" element={<WaterHome />} />
           <Route path="/finance" element={<FinancePage />} />
+          <Route path="/smart-home" element={<SmartHomePage />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/document/:id" element={<DocumentDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />

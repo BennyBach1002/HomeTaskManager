@@ -129,22 +129,18 @@ function HouseholdMembersPage() {
                               ? t("Admin")
                               : t("Member")}
                         </span>
-                        <label className="switch switch-primary">
-                          <input
-                            type="checkbox"
-                            className="switch-input"
-                            checked={isAdmin}
-                            disabled={Boolean(updatingId)}
-                            onChange={() => toggleRole(member)}
-                            aria-label={t("Change {{name}} role to {{role}}", {
-                              name:
-                                member.displayName ||
-                                member.email ||
-                                t("Member"),
-                              role: t(isAdmin ? "Member" : "Admin"),
-                            })}
-                          />
-                        </label>
+                        <input
+                          type="checkbox"
+                          className="switch switch-primary"
+                          checked={isAdmin}
+                          disabled={Boolean(updatingId)}
+                          onChange={() => toggleRole(member)}
+                          aria-label={t("Change {{name}} role to {{role}}", {
+                            name:
+                              member.displayName || member.email || t("Member"),
+                            role: t(isAdmin ? "Member" : "Admin"),
+                          })}
+                        />
                       </div>
                     ) : (
                       // FlyonUI Badge for standard members / current user row

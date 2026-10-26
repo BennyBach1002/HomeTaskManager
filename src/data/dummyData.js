@@ -54,6 +54,15 @@ export const overviewCards = [
     delta: "-3%",
     path: "/water",
   },
+  {
+    name: "Smart home",
+    // value is filled from the mock devices on the Home page.
+    value: "",
+    meta: "Devices on",
+    tone: "accent",
+    delta: "Demo",
+    path: "/smart-home",
+  },
 ];
 
 export const taskItems = [
@@ -280,4 +289,22 @@ export const profileSettings = [
     meta: "Guides, contact and feedback",
     action: ">",
   },
+];
+
+// Mock smart home devices. Nothing is connected yet: the Smart home page only
+// changes this local copy (see smartHomeSlice).
+// For locks, `on` means locked; for cameras, `on` means recording.
+export const smartDevices = [
+  { id: "living-light", name: "Ceiling light", room: "living", type: "light", on: true, brightness: 80 },
+  { id: "living-ac", name: "Air conditioner", room: "living", type: "ac", on: true, temperature: 25 },
+  { id: "living-tv", name: "TV", room: "living", type: "tv", on: false },
+  { id: "kitchen-light", name: "Kitchen lights", room: "kitchen", type: "light", on: true, brightness: 60 },
+  { id: "kitchen-rice-cooker", name: "Rice cooker plug", room: "kitchen", type: "plug", on: true, watts: 450 },
+  { id: "bedroom-lamp", name: "Bedside lamp", room: "bedroom", type: "light", on: false, brightness: 30 },
+  { id: "bedroom-ac", name: "Bedroom AC", room: "bedroom", type: "ac", on: false, temperature: 26 },
+  { id: "bedroom-fan", name: "Ceiling fan", room: "bedroom", type: "fan", on: true, speed: 2 },
+  { id: "bathroom-heater", name: "Water heater", room: "bathroom", type: "heater", on: false, watts: 2500 },
+  { id: "front-door", name: "Front door lock", room: "outdoor", type: "lock", on: true },
+  { id: "gate-camera", name: "Gate camera", room: "outdoor", type: "camera", on: true },
+  { id: "garden-lights", name: "Garden lights", room: "outdoor", type: "light", on: false, brightness: 100, offline: true },
 ];
