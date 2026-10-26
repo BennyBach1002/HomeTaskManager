@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 // --- HEIC CONVERSION IMPORT ---
 import heic2any from "heic2any";
 // ------------------------------
+import { BILLING_CYCLES } from "../../services/finance/bills.js";
 
 const categories = [
   ["utility", "Utility / bill"],
@@ -85,7 +86,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
     provider: "",
     referenceNumber: "",
     amount: "",
-    currency: "",
+    billingCycle: "monthly",
     billingPeriodStart: "",
     billingPeriodEnd: "",
     dueDate: "",
@@ -106,8 +107,15 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
   );
 
   function updateField(event) {
-    const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    const { name, value, type, checked } = event.target;
+    setForm((current) => ({
+      ...current,
+      [name]: type === "checkbox" ? checked : value,
+      // Bills repeat monthly by default; other records are one-off.
+      ...(name === "category" && {
+        billingCycle: value === "utility" ? "monthly" : "one-time",
+      }),
+    }));
   }
 
   async function handleImageSelection(event) {
@@ -301,33 +309,37 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         {step === 2 && (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <Field label={t("Amount")} htmlFor="doc-amount">
+            <Field label={t("Amount (VND)")} htmlFor="doc-amount">
               <input
                 id="doc-amount"
                 className="input"
                 name="amount"
                 type="number"
+                inputMode="numeric"
                 min="0"
-                step="0.01"
+                step="1"
                 value={form.amount}
                 onChange={updateField}
               />
             </Field>
 
-            <Field label={t("Currency")} htmlFor="doc-currency">
-              <input
-                id="doc-currency"
-                className="input"
-                name="currency"
-                type="text"
-                value={form.currency}
+            <Field label={t("Billing cycle")} htmlFor="doc-cycle">
+              <select
+                id="doc-cycle"
+                className="select"
+                name="billingCycle"
+                value={form.billingCycle}
                 onChange={updateField}
-                maxLength={8}
-                placeholder={t("e.g. USD")}
-              />
+              >
+                {BILLING_CYCLES.map((cycle) => (
+                  <option key={cycle.value} value={cycle.value}>
+                    {t(cycle.label)}
+                  </option>
+                ))}
+              </select>
             </Field>
 
-            <Field label={t("Payment due date")} htmlFor="doc-due">
+            <Field label={t("Next payment due")} htmlFor="doc-due">
               <input
                 id="doc-due"
                 className="input"

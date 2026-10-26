@@ -28,6 +28,7 @@ import {
   getUserProfile,
   ensureDueSoonNotification,
   observeAuthState,
+  observeExpenses,
   observeHouseholdMembers,
   observeNotifications,
   observeTasks,
@@ -47,6 +48,12 @@ import {
   setMembersLoading,
 } from "./store/membersSlice";
 import { setDocuments, setDocumentsError } from "./store/documentsSlice";
+import {
+  clearExpenses,
+  setExpenses,
+  setExpensesError,
+  setExpensesLoading,
+} from "./store/expensesSlice";
 import {
   clearNotifications,
   setNotifications,
@@ -228,6 +235,21 @@ function AppContent() {
       (err) => dispatch(setTasksError(err.message)),
     );
   }, [householdId, dispatch]);
+  
+  // Expenses observer (Finance ledger)
+  useEffect(() => {
+    if (!householdId) {
+      dispatch(clearExpenses());
+      return;
+    }
+    dispatch(setExpensesLoading());
+    return observeExpenses(
+      householdId,
+      (items) => dispatch(setExpenses(items)),
+      (err) => dispatch(setExpensesError(err.message)),
+    );
+  }, [householdId, dispatch]);
+
   // Member obersver
   useEffect(() => {
     if (!householdId) {

@@ -20,6 +20,12 @@ const documentsSlice = createSlice({
         ...state.items.filter((item) => item.id !== action.payload.id),
       ];
     },
+    // Expects { id, changes } and merges the changed fields into the cached document.
+    patchDocument: (state, action) => {
+      const { id, changes } = action.payload;
+      const document = state.items.find((item) => item.id === id);
+      if (document) Object.assign(document, changes);
+    },
     removeDocument: (state, action) => {
       // Expects action.payload to be the document ID string (e.g., dispatch(removeDocument(documentId)))
       state.items = state.items.filter((item) => item.id !== action.payload);
@@ -39,6 +45,7 @@ const documentsSlice = createSlice({
 export const {
   setDocuments,
   addDocument,
+  patchDocument,
   removeDocument,
   setDocumentsError,
   clearDocuments,

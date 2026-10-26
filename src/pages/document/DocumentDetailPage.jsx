@@ -7,8 +7,23 @@ import SkeletonScreen from "../../components/SkeletonScreen.jsx";
 import TablerIcon from "../../components/TablerIcon.jsx";
 import ErrorScreen from "../../components/ErrorScreen.jsx";
 import { getLocale } from "../../i18n.js";
-import { deleteDocument } from "../../services/firebase/index.js";
-import { removeDocument } from "../../store/documentsSlice.js";
+import {
+  deleteDocument,
+  markDocumentPaid,
+} from "../../services/firebase/index.js";
+import { patchDocument, removeDocument } from "../../store/documentsSlice.js";
+import FormDialog from "../../components/form/FormDialog.jsx";
+import { ExpenseForm } from "../../components/form/ExpenseForm.jsx";
+import { formatMoney } from "../../services/finance/currency.js";
+import {
+  getBillingCycle,
+  getPaymentDefaults,
+  isBillSettled,
+  isRecurringBill,
+} from "../../services/finance/bills.js";
+import Lightbox from "yet-another-react-lightbox";
+import Zoom from "yet-another-react-lightbox/plugins/zoom";
+import "yet-another-react-lightbox/styles.css";
 
 const categoryLabels = {
   utility: "Utility / bill",
@@ -32,15 +47,36 @@ const formatDate = (value, locale) => {
       });
 };
 
-const formatAmount = (amount, currency, locale) => {
-  if (amount == null) return null;
-  const numericAmount = Number(amount);
-  const value =
-    String(amount).trim() && Number.isFinite(numericAmount)
-      ? numericAmount.toLocaleString(locale)
-      : amount;
-  return `${currency ? `${currency} ` : ""}${value}`;
-};
+
+// Lazy-loaded image. Shows the placeholder text ("Image 1", ...) until the
+// image has loaded, and keeps showing it if the image fails to load.
+function LazyImage({ src, alt, placeholder }) {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <span className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-xl bg-base-200">
+      {!loaded && (
+        <span className="text-sm font-medium text-base-content/60">
+          {placeholder}
+        </span>
+      )}
+      {src && !failed && (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+          className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ${
+            loaded ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
+    </span>
+  );
+}
 
 function DocumentDetailPage() {
   const { t } = useTranslation();
@@ -50,6 +86,7 @@ function DocumentDetailPage() {
   const navigate = useNavigate();
   // Modal open/close state
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const loading = useSelector((state) => state.documents.loading);
   const error = useSelector((state) => state.documents.error);
@@ -62,15 +99,32 @@ function DocumentDetailPage() {
   const responsibleMember = document?.responsibleMemberId
     ? members[document.responsibleMemberId]?.displayName
     : null;
-  const amount = formatAmount(document?.amount, document?.currency, locale);
 
-  const handleDelete = async () => {
+  const amount = formatMoney(document?.amount, locale);
+  const [isPayOpen, setIsPayOpen] = useState(false);
+  const canMarkPaid =
+    Boolean(document) &&
+    !isBillSettled(document) &&
+    (isRecurringBill(document) || document.amount != null);
+
+  const handleMarkPaid = async (payment) => {
+    const { documentUpdates } = await markDocumentPaid(document, payment, {
+      createdBy: user.uid,
+    });
+    dispatch(patchDocument({ id: document.id, changes: documentUpdates }));
+    setIsPayOpen(false);
+  };
+
+  // The document is passed in rather than read from the selector: the React
+  // Compiler reads a closure's property paths during render, and `document`
+  // is undefined while loading, for a bad link, or right after deleting.
+  const handleDelete = async (target) => {
     try {
       // 1. Delete from Firebase Firestore & Storage
-      await deleteDocument(document.id, document.images);
+      await deleteDocument(target.id, target.images);
 
       // 2. Remove from Redux state
-      dispatch(removeDocument(document.id));
+      dispatch(removeDocument(target.id));
 
       // 3. Close modal & navigate back
       setIsDeleteModalOpen(false);
@@ -87,6 +141,16 @@ function DocumentDetailPage() {
     );
   }
 
+  const documentTitle = document?.title ?? "";
+  const documentCategory = document?.category;
+  const previewSlides = (document?.images ?? []).map((image, index) => ({
+    src: image.downloadUrl,
+    alt: t("{{title}} image {{number}}", {
+      title: documentTitle,
+      number: (index + 1).toLocaleString(locale),
+    }),
+  }));
+
   const header = (
     <div className="flex items-center gap-3 py-2">
       <Link
@@ -98,11 +162,11 @@ function DocumentDetailPage() {
       </Link>
       <div className="min-w-0">
         <div className="truncate text-lg font-bold text-base-content">
-          {document?.title || t("Document")}
+          {documentTitle || t("Document")}
         </div>
         <div className="text-sm text-base-content/60">
-          {document?.category
-            ? t(categoryLabels[document.category] || "Other")
+          {documentCategory
+            ? t(categoryLabels[documentCategory] || "Other")
             : null}
         </div>
       </div>
@@ -122,31 +186,34 @@ function DocumentDetailPage() {
           <section className="card bg-base-100 shadow-sm">
             <div className="card-body p-3">
               {document.images?.length ? (
-                <div className="flex flex-col gap-3">
-                  {document.images.map((image, index) => (
-                    <a
-                      key={image.storagePath || image.downloadUrl}
-                      href={image.downloadUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex flex-col gap-2 text-xs text-base-content/60"
-                    >
-                      <img
+                <div className="flex flex-col items-center gap-3">
+                  <button
+                    type="button"
+                    className=" mb-6 w-full max-w-sm cursor-zoom-in rounded-sm"
+                    aria-label={t("Open image preview")}
+                    onClick={() => setIsPreviewOpen(true)}
+                  >
+                    {document.images.slice(0, 3).map((image, index) => (
+                      <LazyImage
+                        key={image.storagePath || image.downloadUrl}
                         src={image.downloadUrl}
-                        alt={t("{{title}} image {{number}}", {
-                          title: document.title,
+                        alt={previewSlides[index].alt}
+                        placeholder={t("Image {{number}}", {
                           number: (index + 1).toLocaleString(locale),
                         })}
-                        className="max-h-[min(65vh,640px)] w-full rounded-xl bg-base-200 object-contain"
                       />
-                      <span>
-                        {image.name ||
-                          t("Image {{number}}", {
-                            number: (index + 1).toLocaleString(locale),
-                          })}
-                      </span>
-                    </a>
-                  ))}
+                    ))}
+                  </button>
+                  <span className="text-xs text-base-content/60">
+                    {t(
+                      document.images.length === 1
+                        ? "{{count}} image"
+                        : "{{count}} images",
+                      {
+                        count: document.images.length.toLocaleString(locale),
+                      },
+                    )}
+                  </span>
                 </div>
               ) : (
                 <div className="grid min-h-40 place-items-center rounded-xl bg-base-200 text-sm text-base-content/60">
@@ -185,6 +252,26 @@ function DocumentDetailPage() {
                   </span>
                   <strong className="text-right text-sm font-medium text-base-content">
                     {amount}
+                  </strong>
+                </div>
+              )}
+              <div className="flex items-start justify-between gap-4 py-3">
+                <span className="shrink-0 text-sm text-base-content/60">
+                  {t("Billing cycle")}
+                </span>
+                <strong className="text-right text-sm font-medium text-base-content">
+                  {t(getBillingCycle(document).label)}
+                </strong>
+              </div>
+              {(document.lastPaidAt || isBillSettled(document)) && (
+                <div className="flex items-start justify-between gap-4 py-3">
+                  <span className="shrink-0 text-sm text-base-content/60">
+                    {t("Last paid")}
+                  </span>
+                  <strong className="text-right text-sm font-medium text-success">
+                    {document.lastPaidAt
+                      ? formatDate(document.lastPaidAt, locale)
+                      : t("Paid")}
                   </strong>
                 </div>
               )}
@@ -241,6 +328,19 @@ function DocumentDetailPage() {
               )}
             </div>
 
+            {canMarkPaid && (
+              <div className="p-4 pt-0">
+                <button
+                  type="button"
+                  className="btn btn-primary w-full gap-2"
+                  onClick={() => setIsPayOpen(true)}
+                >
+                  <TablerIcon icon="circle-check" className="size-5" />
+                  {t("Mark as paid")}
+                </button>
+              </div>
+            )}
+
             {userIsAdmin && (
               <div className="p-4 pt-0">
                 <button
@@ -284,7 +384,7 @@ function DocumentDetailPage() {
                     <button
                       type="button"
                       className="btn btn-error"
-                      onClick={handleDelete}
+                      onClick={() => handleDelete(document)}
                     >
                       {t("Delete")}
                     </button>
@@ -293,6 +393,36 @@ function DocumentDetailPage() {
               </div>
             </div>
           )}
+
+          {isPayOpen && (
+            <FormDialog
+              title={t("Mark {{title}} as paid", { title: document.title })}
+              onClose={() => setIsPayOpen(false)}
+            >
+              <ExpenseForm
+                initialValues={getPaymentDefaults(document)}
+                showCategory={false}
+                coverage={isRecurringBill(document) ? "always" : "none"}
+                hint={
+                  isRecurringBill(document)
+                    ? t(
+                        "Paying for several months at once? Extend the period and the monthly cost is spread across it.",
+                      )
+                    : ""
+                }
+                submitLabel={t("Mark as paid")}
+                onSubmit={handleMarkPaid}
+                onCancel={() => setIsPayOpen(false)}
+              />
+            </FormDialog>
+          )}
+
+          <Lightbox
+            open={isPreviewOpen}
+            close={() => setIsPreviewOpen(false)}
+            slides={previewSlides}
+            plugins={[Zoom]}
+          />
         </div>
       )}
     </AppLayout>

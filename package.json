@@ -24,7 +24,8 @@
     "react-i18next": "^17.0.16",
     "react-redux": "^9.3.0",
     "react-router-dom": "^7.18.4",
-    "tailwindcss": "^4.3.3"
+    "tailwindcss": "^4.3.3",
+    "yet-another-react-lightbox": "^3.32.2"
   },
   "overrides": {
     "@firebase/firestore": {

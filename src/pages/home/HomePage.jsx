@@ -8,6 +8,11 @@ import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
 import TablerIcon from "../../components/TablerIcon.jsx";
 import NotificationBell from "../../components/NotificationBell.jsx";
 import { getLocale, useTranslation } from "../../i18n.js";
+import { formatMoney } from "../../services/finance/currency.js";
+import {
+  lastMonthKeys,
+  monthlyTotals,
+} from "../../services/finance/summary.js";
 
 // Small status icon (Done / Overdue / Taken / Pending) for the compact rows.
 function TaskStatusIcon({ task }) {
@@ -69,6 +74,28 @@ function HomePage() {
     [tasks],
   );
 
+  // The Finance card shows real spending: paid this month vs last month.
+  const expenses = useSelector((state) => state.expenses.items);
+  const cards = useMemo(() => {
+    const totals = monthlyTotals(expenses, "cash");
+    const [lastMonth, thisMonth] = lastMonthKeys(2);
+    const spent = totals[thisMonth] ?? 0;
+    const previous = totals[lastMonth] ?? 0;
+    const change = previous
+      ? Math.round(((spent - previous) / previous) * 100)
+      : null;
+    return overviewCards.map((card) =>
+      card.name === "Finance"
+        ? {
+            ...card,
+            value: formatMoney(spent, locale),
+            meta: "Paid this month",
+            delta: change == null ? "—" : `${change > 0 ? "+" : ""}${change}%`,
+          }
+        : card,
+    );
+  }, [expenses, locale]);
+
   useEffect(() => {
     const timer = window.setTimeout(() => setLoading(false), 500);
     return () => window.clearTimeout(timer);
@@ -120,7 +147,7 @@ function HomePage() {
           </section>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {overviewCards.map((card) => {
+            {cards.map((card) => {
               const cardContent = (
                 <div
                   key={card.name}

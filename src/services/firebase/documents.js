@@ -16,6 +16,7 @@ import {
 } from "firebase/storage";
 import { db, storage } from "./client";
 import { createImageObjectId, logError } from "./utils";
+import { HOUSEHOLD_CURRENCY } from "../finance/currency";
 
 /* ------------------------------ Documents ------------------------------ */
 
@@ -26,6 +27,7 @@ const mapDocument = (snapshot) => {
     ...data,
     createdAt: data.createdAt?.toDate?.().toISOString() ?? null,
     updatedAt: data.updatedAt?.toDate?.().toISOString() ?? null,
+    lastPaidAt: data.lastPaidAt?.toDate?.().toISOString() ?? null,
   };
 };
 
@@ -51,10 +53,11 @@ export async function createDocument({
   provider = "",
   referenceNumber = "",
   amount = null,
-  currency = "",
+  billingCycle = "one-time",
   billingPeriodStart = "",
   billingPeriodEnd = "",
   dueDate = "",
+  isPaid = false,
   renewalDate = "",
   description = "",
   responsibleMemberId = "",
@@ -95,10 +98,12 @@ export async function createDocument({
         provider: provider.trim(),
         referenceNumber: referenceNumber.trim(),
         amount: amount === "" || amount == null ? null : Number(amount),
-        currency: currency.trim(),
+        currency: HOUSEHOLD_CURRENCY,
+        billingCycle,
         billingPeriodStart: billingPeriodStart || null,
         billingPeriodEnd: billingPeriodEnd || null,
-        dueDate: dueDate || null,
+        dueDate: isPaid ? null : dueDate || null,
+        isPaid: Boolean(isPaid),
         renewalDate: renewalDate || null,
         description: description.trim(),
         responsibleMemberId: responsibleMemberId || null,
@@ -128,10 +133,12 @@ export async function createDocument({
       provider: provider.trim(),
       referenceNumber: referenceNumber.trim(),
       amount: amount === "" || amount == null ? null : Number(amount),
-      currency: currency.trim(),
+      currency: HOUSEHOLD_CURRENCY,
+        billingCycle,
       billingPeriodStart: billingPeriodStart || null,
       billingPeriodEnd: billingPeriodEnd || null,
-      dueDate: dueDate || null,
+      dueDate: isPaid ? null : dueDate || null,
+      isPaid: Boolean(isPaid),
       renewalDate: renewalDate || null,
       description: description.trim(),
       responsibleMemberId: responsibleMemberId || null,

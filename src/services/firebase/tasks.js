@@ -15,6 +15,7 @@ import { db } from "./client";
 import { AuCoHouseholdId } from "./constants";
 import { logError, toISO, toTimestamp } from "./utils";
 import { addTaskNotification } from "./notifications";
+import { addExpenseToBatch } from "./expenses";
 
 /* ------------------------------ Tasks ------------------------------ */
 
@@ -27,6 +28,7 @@ export async function createTask({
   assignedTo = null,
   createdBy,
   dueDate = null,
+  estimatedCost = null,
 }) {
   try {
     const taskRef = doc(collection(db, "tasks"));
@@ -41,6 +43,11 @@ export async function createTask({
       assignedTo,
       createdBy,
       dueDate: toTimestamp(dueDate),
+      estimatedCost:
+        estimatedCost === "" || estimatedCost == null
+          ? null
+          : Math.round(Number(estimatedCost)),
+      expenseId: null,
       createdAt: serverTimestamp(),
       assignedAt: assignedTo ? serverTimestamp() : null,
       completedAt: status === "completed" ? serverTimestamp() : null,
@@ -119,7 +126,32 @@ export async function updateTask(taskId, updates) {
   }
 }
 
-export async function deleteTask(taskId) {
+// Marks the task done and, when `expense` is given, records what was spent
+// in the same batch (linked both ways: expense.source and task.expenseId).
+export async function completeTask(task, expense = null, { createdBy } = {}) {
+  try {
+    const batch = writeBatch(db);
+    const updates = { status: "completed", completedAt: serverTimestamp() };
+
+    if (expense) {
+      updates.expenseId = addExpenseToBatch(batch, {
+        ...expense,
+        householdId: task.householdId,
+        createdBy,
+        paidBy: task.assignedTo ?? createdBy,
+        source: { type: "task", id: task.id },
+      });
+    }
+
+    batch.update(doc(db, "tasks", task.id), updates);
+    await batch.commit();
+  } catch (err) {
+    logError("completeTask", err);
+    throw err;
+  }
+}
+
+export async function deleteTask(taskId, { withExpense = false } = {}) {
   try {
     const taskRef = doc(db, "tasks", taskId);
     const snap = await getDoc(taskRef);
@@ -128,11 +160,14 @@ export async function deleteTask(taskId) {
     const batch = writeBatch(db);
     batch.delete(taskRef);
 
-    const { assignedTo } = snap.data();
+    const { assignedTo, expenseId } = snap.data();
     if (assignedTo) {
       batch.update(doc(db, "users", assignedTo), {
         myTasks: arrayRemove(taskId),
       });
+    }
+    if (withExpense && expenseId) {
+      batch.delete(doc(db, "expenses", expenseId));
     }
 
     await batch.commit();

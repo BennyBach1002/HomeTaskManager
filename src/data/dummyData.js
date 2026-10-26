@@ -31,8 +31,9 @@ export const familyMembers = [
 export const overviewCards = [
   {
     name: "Finance",
-    value: "$3,842",
-    meta: "Sample data",
+    // value, meta and delta are filled from real expenses on the Home page.
+    value: "",
+    meta: "Paid this month",
     tone: "accent",
     delta: "+6%",
     path: "/finance",
