@@ -9,6 +9,7 @@ import TablerIcon from "../../components/TablerIcon.jsx";
 import NotificationBell from "../../components/NotificationBell.jsx";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
+import { countDevicesOn } from "../../services/smarthome/devices.js";
 import {
   lastMonthKeys,
   monthlyTotals,
@@ -76,6 +77,7 @@ function HomePage() {
 
   // The Finance card shows real spending: paid this month vs last month.
   const expenses = useSelector((state) => state.expenses.items);
+  const smartDevices = useSelector((state) => state.smartHome.devices);
   const cards = useMemo(() => {
     const totals = monthlyTotals(expenses, "cash");
     const [lastMonth, thisMonth] = lastMonthKeys(2);
@@ -84,17 +86,24 @@ function HomePage() {
     const change = previous
       ? Math.round(((spent - previous) / previous) * 100)
       : null;
-    return overviewCards.map((card) =>
-      card.name === "Finance"
-        ? {
-            ...card,
-            value: formatMoney(spent, locale),
-            meta: "Paid this month",
-            delta: change == null ? "—" : `${change > 0 ? "+" : ""}${change}%`,
-          }
-        : card,
-    );
-  }, [expenses, locale]);
+    return overviewCards.map((card) => {
+      if (card.name === "Finance") {
+        return {
+          ...card,
+          value: formatMoney(spent, locale),
+          meta: "Paid this month",
+          delta: change == null ? "—" : `${change > 0 ? "+" : ""}${change}%`,
+        };
+      }
+      if (card.name === "Smart home") {
+        return {
+          ...card,
+          value: `${countDevicesOn(smartDevices).toLocaleString(locale)} / ${smartDevices.length.toLocaleString(locale)}`,
+        };
+      }
+      return card;
+    });
+  }, [expenses, smartDevices, locale]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLoading(false), 500);
@@ -146,7 +155,7 @@ function HomePage() {
             </p>
           </section>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {cards.map((card) => {
               const cardContent = (
                 <div
@@ -156,7 +165,7 @@ function HomePage() {
                   <div className="card-body gap-2 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="badge badge-soft badge-primary">
-                        {card.delta}
+                        {t(card.delta)}
                       </span>
                       <span className="text-xs text-base-content/60">
                         {t(card.name)}

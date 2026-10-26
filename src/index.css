@@ -2,7 +2,7 @@
 @plugin "flyonui" {
   include:
     alert, badge, button, card, checkbox, divider, input, link, progress,
-    select, skeleton, textarea;
+    range, select, skeleton, switches, textarea;
   themes:
     light --default,
     black,
