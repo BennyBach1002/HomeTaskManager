@@ -15,7 +15,8 @@ A mobile-first web app for running a shared household: assign tasks, store impor
 - **Notifications:** in-app notifications, including reminders for tasks that are due soon
 - **Languages:** English, Tiếng Việt and 简体中文
 - **Installable:** PWA manifest and icons for adding the app to a home screen
-- **In progress:** Electricity and Water pages (currently showing sample data)
+- **Electricity and Water:** usage from cloud IoT meter readings (monthly and daily views), also summarised on the Home dashboard
+- **AI chat:** a chat page with a stub assistant (the Claude API is not connected yet) and an AI activity section on Home
 
 ## Tech Stack
 
