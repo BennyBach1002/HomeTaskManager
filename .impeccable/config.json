@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "amaranth",
+        "createdAt": "2026-10-29T11:34:10.181Z",
+        "reason": "Pre-existing Ghibli theme font in index.css, documented in DESIGN.md typography prose; not changed by the polish pass (assistant triage, not user confirmed)"
+      }
+    ]
+  }
+}

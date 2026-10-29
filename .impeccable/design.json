@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-29T12:00:00.000Z",
+  "title": "Design System: Home Task Manager",
+  "extensions": {
+    "colorMeta": {
+      "base-100": { "role": "neutral", "displayName": "Base 100", "canonical": "oklch(23.2% 0.006 285.95)", "tonalRamp": ["#09090b", "#111113", "#1d1d20", "#2b2b2f", "#3d3d42", "#5a5a60", "#8a8a90", "#c4c4c8"] },
+      "base-content": { "role": "neutral", "displayName": "Base Content", "canonical": "oklch(96% 0.001 286.375)", "tonalRamp": ["#3d3d42", "#5a5a60", "#8a8a90", "#a8a8ad", "#c4c4c8", "#dcdcde", "#f2f2f2", "#fafafa"] },
+      "primary": { "role": "primary", "displayName": "Primary violet", "canonical": "oklch(58% 0.233 277.117)", "tonalRamp": ["#15144d", "#2523a6", "#3b39e0", "#605dff", "#8583ff", "#a9a7ff", "#cfceff", "#efeeff"] },
+      "secondary": { "role": "secondary", "displayName": "Secondary teal", "canonical": "oklch(60% 0.118 184.704)", "tonalRamp": ["#00201d", "#004d46", "#007369", "#009689", "#3fb5a9", "#7dd0c7", "#bce8e3", "#e6f7f5"] },
+      "error": { "role": "status", "displayName": "Error", "canonical": "oklch(63% 0.237 25.331)", "tonalRamp": ["#4a0709", "#7d0d14", "#b81722", "#f82834", "#fb5d63", "#fd9296", "#fec9cb", "#fef2f2"] },
+      "success": { "role": "status", "displayName": "Success", "canonical": "oklch(64% 0.2 131.684)", "tonalRamp": ["#152100", "#2e4700", "#487100", "#5ca300", "#82bf3a", "#aad773", "#d2eaae", "#eff8e3"] },
+      "info": { "role": "status", "displayName": "Info", "canonical": "oklch(58% 0.158 241.966)", "tonalRamp": ["#001d38", "#003a66", "#0060a3", "#0082ce", "#4ba3dd", "#88c1e9", "#c3dff4", "#e8f3fb"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The Home greeting only." },
+      "title": { "displayName": "Title", "purpose": "Card and section titles." },
+      "body": { "displayName": "Body", "purpose": "List content and descriptions." },
+      "label": { "displayName": "Label", "purpose": "Stat labels, meta lines and chips." }
+    },
+    "shadows": [
+      { "name": "card", "value": "shadow-sm (Tailwind) with a 1px hairline border at base-content 10%", "purpose": "Default quiet card lift." },
+      { "name": "card-hover", "value": "shadow-md with translateY(-2px)", "purpose": "Stat-card hover (no effect on touch)." }
+    ],
+    "motion": [
+      { "name": "hover-lift", "value": "transition: transform and box-shadow (Tailwind `transition`)", "purpose": "Stat card hover." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Standard Home card: base-100 surface, hairline border, small shadow.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">My tasks</div><div class=\"ds-card-sub\">1 of 1 complete</div></div>",
+      "css": ".ds-card { background: #1d1d20; color: #f2f2f2; border: 1px solid rgba(242,242,242,0.1); border-radius: 0.5rem; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.3); font-family: Inter, sans-serif; width: 240px; } .ds-card-title { font-size: 1rem; font-weight: 600; } .ds-card-sub { font-size: 0.875rem; color: rgba(242,242,242,0.6); }"
+    },
+    {
+      "name": "Stat Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Summary tile with a soft primary delta badge.",
+      "html": "<div class=\"ds-stat\"><div class=\"ds-stat-head\"><span class=\"ds-badge\">-8%</span><span class=\"ds-stat-label\">Electricity</span></div><div class=\"ds-stat-value\">18.4 kWh</div><div class=\"ds-stat-meta\">Today</div></div>",
+      "css": ".ds-stat { background: #1d1d20; border: 1px solid rgba(242,242,242,0.1); border-radius: 0.5rem; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.3); width: 180px; font-family: Inter, sans-serif; } .ds-stat:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.4); } .ds-stat-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; } .ds-badge { padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; background: rgba(96,93,255,0.15); color: #605dff; } .ds-stat-label { font-size: 0.75rem; color: rgba(242,242,242,0.6); } .ds-stat-value { font-size: 1.25rem; font-weight: 700; color: #f2f2f2; } .ds-stat-meta { font-size: 0.75rem; color: rgba(242,242,242,0.6); }"
+    },
+    {
+      "name": "Task Row",
+      "kind": "custom",
+      "refersTo": "task-row",
+      "description": "My-tasks row: status icon, title, chevron.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-status\">✓</span><span class=\"ds-row-title\">Water indoor plants</span><span class=\"ds-chev\">›</span></div>",
+      "css": ".ds-row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 0.75rem; background: rgba(9,9,11,0.6); font-family: Inter, sans-serif; width: 280px; } .ds-row:hover { background: #09090b; } .ds-status { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: rgba(92,163,0,0.18); color: #5ca300; font-size: 0.8rem; } .ds-row-title { flex: 1; font-weight: 500; color: #f2f2f2; } .ds-chev { color: rgba(242,242,242,0.5); }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "FlyonUI primary button (small size on Home).",
+      "html": "<button class=\"ds-btn\">Open AI chat</button>",
+      "css": ".ds-btn { height: 2rem; padding: 0 12px; border: 0; border-radius: 0.25rem; background: #605dff; color: #fdf9e8; font-size: 0.875rem; font-weight: 600; cursor: pointer; font-family: Inter, sans-serif; } .ds-btn:hover { filter: brightness(1.1); } .ds-btn:focus-visible { outline: 2px solid #605dff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Link",
+      "kind": "custom",
+      "refersTo": "nav-item-active",
+      "description": "Primary text link such as View all.",
+      "html": "<a class=\"ds-link\">View all</a>",
+      "css": ".ds-link { color: #605dff; font-weight: 600; font-family: Inter, sans-serif; text-decoration: none; cursor: pointer; } .ds-link:hover { text-decoration: underline; }"
+    },
+    {
+      "name": "Bottom Nav",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Five items, icon over a small label; active turns primary.",
+      "html": "<div class=\"ds-nav\"><a class=\"ds-nav-item ds-active\">Home</a><a class=\"ds-nav-item\">Tasks</a><a class=\"ds-nav-item\">Documents</a><a class=\"ds-nav-item\">Chat</a><a class=\"ds-nav-item\">Profile</a></div>",
+      "css": ".ds-nav { display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 12px; background: rgba(29,29,32,0.8); font-family: Inter, sans-serif; width: 340px; } .ds-nav-item { padding: 8px 4px; text-align: center; font-size: 0.75rem; font-weight: 500; color: rgba(242,242,242,0.6); border-radius: 0.75rem; } .ds-nav-item:hover { color: #f2f2f2; } .ds-nav-item.ds-active { color: #605dff; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calm Household",
+    "overview": "Home Task Manager looks like a clear, quiet room at night: near-neutral dark surfaces, calm cards with generous rounding, and one violet accent that marks what you can act on. The tone is reassuring, but the content stays clean and utilitarian: short labels, small restrained type, plain lists and cards. Nothing shouts.",
+    "keyCharacteristics": [
+      "Near-neutral dark surfaces in three depths, with soft off-white text.",
+      "One interactive accent: violet primary. Status colors appear only as status.",
+      "Soft, rounded shapes with hairline borders; shadows are small and quiet.",
+      "Small, muted type (mostly 0.75-0.875rem), with headings carrying the weight.",
+      "Phone-first single column; the bottom nav is the main way around."
+    ],
+    "rules": [
+      { "name": "The Semantic Token Rule", "body": "Style with theme tokens (bg-base-100, text-primary, border-base-content/10). Never hard-code a hex that a theme could change.", "section": "colors" },
+      { "name": "The One Accent Rule", "body": "Violet primary is the only interactive color. Status colors never decorate.", "section": "colors" },
+      { "name": "The Tint Not Fill Rule", "body": "Badges are soft tints (badge-soft), reserving a solid primary fill for the main button and active states.", "section": "colors" },
+      { "name": "The Quiet Type Rule", "body": "Secondary text is small and muted; only values and titles carry weight.", "section": "typography" },
+      { "name": "The Quiet Lift Rule", "body": "Shadows are small and ambient. They never replace the hairline border and never carry color.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use semantic tokens for every color and keep violet primary as the only interactive accent.",
+      "Do keep text on base-100 at 4.5:1 or better: use base-content or a lighter primary tint for small primary text.",
+      "Do give every data section loading, error and empty states, following the AI card.",
+      "Do keep touch targets at least 44px where possible and input text at 16px.",
+      "Do make every layout work equally in English, Vietnamese and Simplified Chinese."
+    ],
+    "donts": [
+      "Don't set small text-primary text directly on base-100; it measures 3.6:1 and fails.",
+      "Don't put primary-content text on a solid primary fill at small sizes; it measures 4.4:1.",
+      "Don't use red or blue outside task status.",
+      "Don't set UI text below 11px; the 9.28px nav labels are a known defect, not a pattern."
+    ]
+  }
+}
