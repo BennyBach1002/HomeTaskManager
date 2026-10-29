@@ -44,7 +44,7 @@ function RegisterPage() {
       description={t("Use your household account credentials")}
       footer={
         <Link
-          className="link link-primary font-semibold"
+          className="link link-primary font-semibold text-primary-readable!"
           to="/login"
           aria-disabled={busy}
           onClick={(event) => {
@@ -75,7 +75,7 @@ function RegisterPage() {
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           <span>{t("Email address")}</span>
           <span className="relative flex items-center">
-            <TablerIcon icon="mail" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
+            <TablerIcon icon="mail" className="pointer-events-none absolute left-3 z-10 size-5 text-base-content/45" />
             <input
               className="input input-bordered w-full pl-10"
               type="email"
@@ -93,7 +93,7 @@ function RegisterPage() {
         <div className="flex flex-col gap-1.5 text-sm font-medium">
           <label htmlFor="register-password">{t("Password")}</label>
           <span className="relative flex items-center">
-            <TablerIcon icon="lock" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
+            <TablerIcon icon="lock" className="pointer-events-none absolute left-3 z-10 size-5 text-base-content/45" />
             <input
               className="input input-bordered w-full py-2 pl-10 pr-12"
               id="register-password"

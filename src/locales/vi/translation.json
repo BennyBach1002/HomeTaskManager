@@ -278,6 +278,8 @@
   "Account created. Ask your household admin to add you to the household.": "Đã tạo tài khoản. Hãy nhờ quản trị viên gia đình thêm bạn vào hộ gia đình.",
   "Password reset instructions have been sent to your email.": "Hướng dẫn đặt lại mật khẩu đã được gửi đến email của bạn.",
   "Please wait…": "Vui lòng chờ…",
+  "Signing in…": "Đang đăng nhập…",
+  "Signing in is taking longer than usual. Please try again.": "Đăng nhập đang mất nhiều thời gian hơn bình thường. Vui lòng thử lại.",
   "Send reset link": "Gửi liên kết đặt lại",
   "Passkey sign-in is not configured yet. Use your email and password instead.": "Đăng nhập bằng khóa truy cập chưa được thiết lập. Vui lòng dùng email và mật khẩu.",
   "Email or password is incorrect.": "Email hoặc mật khẩu không chính xác.",

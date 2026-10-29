@@ -50,7 +50,7 @@ function ResetPasswordPage() {
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           <span>{t("Email address")}</span>
           <span className="relative flex items-center">
-            <TablerIcon icon="mail" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
+            <TablerIcon icon="mail" className="pointer-events-none absolute left-3 z-10 size-5 text-base-content/45" />
             <input
               className="input input-bordered w-full pl-10"
               type="email"

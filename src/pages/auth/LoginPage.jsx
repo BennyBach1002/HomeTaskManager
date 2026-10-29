@@ -1,20 +1,39 @@
 import { useTranslation } from "../../i18n.js";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import TablerIcon from "../../components/TablerIcon";
 import { loginWithEmail } from "../../services/firebase";
 import AuthPageLayout from "./AuthPageLayout";
 import { getAuthErrorMessage } from "./authErrorMessages";
 
+// How long to wait for the app to load the signed-in profile before giving
+// the form back to the user.
+const SIGN_IN_TIMEOUT_MS = 10000;
+
 function LoginPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [waitingForProfile, setWaitingForProfile] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Firebase accepted the password, but the app only counts you as signed in
+  // once your profile has loaded. RequireGuest then leaves this page. Until
+  // then the button stays pending; this gives the form back if it never does.
+  useEffect(() => {
+    if (!waitingForProfile) return undefined;
+    const timer = window.setTimeout(() => {
+      setWaitingForProfile(false);
+      setBusy(false);
+      setErrorMessage(
+        t("Signing in is taking longer than usual. Please try again."),
+      );
+    }, SIGN_IN_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [waitingForProfile, t]);
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -27,10 +46,9 @@ function LoginPage() {
         password,
         rememberMe,
       });
-      navigate("/", { replace: true });
+      setWaitingForProfile(true);
     } catch (error) {
       setErrorMessage(getAuthErrorMessage(error));
-    } finally {
       setBusy(false);
     }
   }
@@ -48,7 +66,7 @@ function LoginPage() {
       footer={
         <>{t("New to HomeFlow?")}{t(" ")}
           <Link
-            className="link link-primary font-semibold"
+            className="link link-primary font-semibold text-primary-readable!"
             to="/register"
             aria-disabled={busy}
             onClick={(event) => {
@@ -62,7 +80,7 @@ function LoginPage() {
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           <span>{t("Email address")}</span>
           <span className="relative flex items-center">
-            <TablerIcon icon="mail" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
+            <TablerIcon icon="mail" className="pointer-events-none absolute left-3 z-10 size-5 text-base-content/45" />
             <input
               className="input input-bordered w-full pl-10"
               type="email"
@@ -80,7 +98,7 @@ function LoginPage() {
         <div className="flex flex-col gap-1.5 text-sm font-medium">
           <label htmlFor="login-password">{t("Password")}</label>
           <span className="relative flex items-center">
-            <TablerIcon icon="lock" className="pointer-events-none absolute left-3 size-5 text-base-content/45" />
+            <TablerIcon icon="lock" className="pointer-events-none absolute left-3 z-10 size-5 text-base-content/45" />
             <input
               className="input input-bordered w-full py-2 pl-10 pr-12"
               id="login-password"
@@ -122,7 +140,7 @@ function LoginPage() {
             <span>{t("Remember me")}</span>
           </label>
           <Link
-            className="link link-primary text-sm"
+            className="link link-primary text-sm text-primary-readable!"
             to="/reset-password"
             aria-disabled={busy}
             onClick={(event) => {
@@ -148,7 +166,7 @@ function LoginPage() {
           ) : (
             <TablerIcon icon="login" />
           )}
-          {busy ? t("Please wait…") : t("Log in")}
+          {busy ? t("Signing in…") : t("Log in")}
         </button>
       </form>
 

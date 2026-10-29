@@ -267,6 +267,8 @@
   "Account created. Ask your household admin to add you to the household.": "账户已创建。请联系家庭管理员将您添加到家庭中。",
   "Password reset instructions have been sent to your email.": "密码重置说明已发送到您的邮箱。",
   "Please wait…": "请稍候…",
+  "Signing in…": "正在登录…",
+  "Signing in is taking longer than usual. Please try again.": "登录比平时花费更长时间，请重试。",
   "Send reset link": "发送重置链接",
   "Passkey sign-in is not configured yet. Use your email and password instead.": "尚未配置通行密钥登录。请改用邮箱和密码登录。",
   "Email or password is incorrect.": "邮箱或密码不正确。",
