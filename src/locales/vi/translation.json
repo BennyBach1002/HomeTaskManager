@@ -447,5 +447,8 @@
   "chat.placeholder": "Nhập tin nhắn",
   "chat.send": "Gửi tin nhắn",
   "chat.error": "Không nhận được phản hồi: {{error}}",
-  "chat.retry": "Thử lại"
+  "chat.retry": "Thử lại",
+  "chat": {
+    "nav": "Trò chuyện"
+  }
 }

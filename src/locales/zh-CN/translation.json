@@ -438,5 +438,8 @@
   "chat.placeholder": "输入消息",
   "chat.send": "发送消息",
   "chat.error": "无法获取回复：{{error}}",
-  "chat.retry": "重试"
+  "chat.retry": "重试",
+  "chat": {
+    "nav": "聊天"
+  }
 }

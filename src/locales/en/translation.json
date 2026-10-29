@@ -9,5 +9,8 @@
   "chat.placeholder": "Type a message",
   "chat.send": "Send message",
   "chat.error": "Could not get a reply: {{error}}",
-  "chat.retry": "Retry"
+  "chat.retry": "Retry",
+  "chat": {
+    "nav": "Chat"
+  }
 }
