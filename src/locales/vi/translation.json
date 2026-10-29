@@ -436,5 +436,8 @@
   "14 days": "14 ngày",
   "{{title}} usage chart": "Biểu đồ mức sử dụng {{title}}",
   "No reading": "Không có số đo",
-  "Measured in {{unit}}": "Đơn vị đo: {{unit}}"
+  "Measured in {{unit}}": "Đơn vị đo: {{unit}}",
+  "chat": {
+    "nav": "Trò chuyện"
+  }
 }

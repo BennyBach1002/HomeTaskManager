@@ -427,5 +427,8 @@
   "14 days": "14 天",
   "{{title}} usage chart": "{{title}}用量图表",
   "No reading": "无读数",
-  "Measured in {{unit}}": "计量单位：{{unit}}"
+  "Measured in {{unit}}": "计量单位：{{unit}}",
+  "chat": {
+    "nav": "聊天"
+  }
 }
