@@ -27,6 +27,7 @@ All four agents read this file first and follow it exactly. It is shared; do not
 ## Shared files (append only, keep edits minimal)
 
 - `src/locales/{en,vi,zh-CN}/translation.json` — add only keys under your own namespace, in all three locales.
+- `chat.nav` — the navbar agent adds this key (en, vi, zh-CN); the chat agent adds the other `chat.*` keys.
 - `src/store/store.js` — chat agent registers `chat`; home agent registers its own log slice if needed.
 - `src/App.jsx` — chat agent only.
 
