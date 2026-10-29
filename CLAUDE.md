@@ -21,5 +21,6 @@ React 19 + Vite household management app (tasks, documents, utilities, finances)
 @src/conventions/code-style.md
 @src/conventions/workflow.md
 @src/conventions/testing.md
+@src/conventions/PR-Template.md
 
-** IMPORTANT: never share or change .env variables / files if needed ask for confirmation first.
+\*\* IMPORTANT: never share or change .env variables / files if needed ask for confirmation first.
