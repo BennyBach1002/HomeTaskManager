@@ -427,5 +427,16 @@
   "14 days": "14 天",
   "{{title}} usage chart": "{{title}}用量图表",
   "No reading": "无读数",
-  "Measured in {{unit}}": "计量单位：{{unit}}"
+  "Measured in {{unit}}": "计量单位：{{unit}}",
+  "chat.back": "返回首页",
+  "chat.title": "AI 助手",
+  "chat.subtitle": "询问关于您家庭的问题",
+  "chat.clear": "清除对话",
+  "chat.emptyTitle": "还没有消息",
+  "chat.emptyDescription": "向助手提问有关您家庭的任何事，开始对话。",
+  "chat.emptyAction": "写消息",
+  "chat.placeholder": "输入消息",
+  "chat.send": "发送消息",
+  "chat.error": "无法获取回复：{{error}}",
+  "chat.retry": "重试"
 }

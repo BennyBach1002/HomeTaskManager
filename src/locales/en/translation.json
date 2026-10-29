@@ -1,1 +1,13 @@
-{}
+{
+  "chat.back": "Back to home",
+  "chat.title": "AI assistant",
+  "chat.subtitle": "Ask about your household",
+  "chat.clear": "Clear conversation",
+  "chat.emptyTitle": "No messages yet",
+  "chat.emptyDescription": "Start a conversation by asking something about your household.",
+  "chat.emptyAction": "Write a message",
+  "chat.placeholder": "Type a message",
+  "chat.send": "Send message",
+  "chat.error": "Could not get a reply: {{error}}",
+  "chat.retry": "Retry"
+}

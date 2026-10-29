@@ -436,5 +436,16 @@
   "14 days": "14 ngày",
   "{{title}} usage chart": "Biểu đồ mức sử dụng {{title}}",
   "No reading": "Không có số đo",
-  "Measured in {{unit}}": "Đơn vị đo: {{unit}}"
+  "Measured in {{unit}}": "Đơn vị đo: {{unit}}",
+  "chat.back": "Về trang chủ",
+  "chat.title": "Trợ lý AI",
+  "chat.subtitle": "Hỏi về gia đình của bạn",
+  "chat.clear": "Xóa cuộc trò chuyện",
+  "chat.emptyTitle": "Chưa có tin nhắn",
+  "chat.emptyDescription": "Bắt đầu trò chuyện bằng cách hỏi điều gì đó về gia đình của bạn.",
+  "chat.emptyAction": "Viết tin nhắn",
+  "chat.placeholder": "Nhập tin nhắn",
+  "chat.send": "Gửi tin nhắn",
+  "chat.error": "Không nhận được phản hồi: {{error}}",
+  "chat.retry": "Thử lại"
 }

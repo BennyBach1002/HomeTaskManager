@@ -8,6 +8,7 @@ import notificationsReducer from "./notificationsSlice";
 import { expensesReducer } from "./expensesSlice";
 import { smartHomeReducer } from "./smartHomeSlice";
 import { metersReducer } from "./metersSlice";
+import { chatReducer } from "./chatSlice";
 
 export const store = configureStore({
   reducer: {
@@ -20,5 +21,6 @@ export const store = configureStore({
     expenses: expensesReducer,
     smartHome: smartHomeReducer,
     meters: metersReducer,
+    chat: chatReducer,
   },
 });
