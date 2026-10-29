@@ -441,5 +441,19 @@
   "chat.retry": "重试",
   "chat": {
     "nav": "聊天"
+  },
+  "home": {
+    "aiLogs": {
+      "title": "AI 动态",
+      "subtitle": "最近的 AI 聊天消息和错误",
+      "typeChat": "聊天",
+      "typeError": "错误",
+      "errorTitle": "无法加载 AI 动态",
+      "retry": "重试",
+      "emptyTitle": "暂无 AI 动态",
+      "emptyBody": "开始与 AI 助手对话后，聊天消息和错误会显示在这里。",
+      "openChat": "打开 AI 聊天",
+      "openChatShort": "打开聊天"
+    }
   }
 }

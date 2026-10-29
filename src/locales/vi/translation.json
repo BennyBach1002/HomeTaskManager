@@ -450,5 +450,19 @@
   "chat.retry": "Thử lại",
   "chat": {
     "nav": "Trò chuyện"
+  },
+  "home": {
+    "aiLogs": {
+      "title": "Hoạt động AI",
+      "subtitle": "Tin nhắn và lỗi AI gần đây",
+      "typeChat": "Trò chuyện",
+      "typeError": "Lỗi",
+      "errorTitle": "Không thể tải hoạt động AI",
+      "retry": "Thử lại",
+      "emptyTitle": "Chưa có hoạt động AI",
+      "emptyBody": "Tin nhắn và lỗi của trợ lý AI sẽ hiển thị tại đây khi bạn bắt đầu trò chuyện.",
+      "openChat": "Mở trò chuyện AI",
+      "openChatShort": "Mở trò chuyện"
+    }
   }
 }
