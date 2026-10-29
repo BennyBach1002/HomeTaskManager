@@ -436,5 +436,19 @@
   "14 days": "14 ngày",
   "{{title}} usage chart": "Biểu đồ mức sử dụng {{title}}",
   "No reading": "Không có số đo",
-  "Measured in {{unit}}": "Đơn vị đo: {{unit}}"
+  "Measured in {{unit}}": "Đơn vị đo: {{unit}}",
+  "home": {
+    "aiLogs": {
+      "title": "Hoạt động AI",
+      "subtitle": "Tin nhắn và lỗi AI gần đây",
+      "typeChat": "Trò chuyện",
+      "typeError": "Lỗi",
+      "errorTitle": "Không thể tải hoạt động AI",
+      "retry": "Thử lại",
+      "emptyTitle": "Chưa có hoạt động AI",
+      "emptyBody": "Tin nhắn và lỗi của trợ lý AI sẽ hiển thị tại đây khi bạn bắt đầu trò chuyện.",
+      "openChat": "Mở trò chuyện AI",
+      "openChatShort": "Mở trò chuyện"
+    }
+  }
 }

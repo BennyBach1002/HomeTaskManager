@@ -3,6 +3,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // Allow full read, write, create, update, and delete access to everything
+    // AI activity logs shown on the Home page (users/{uid}/aiLogs)
+    match /users/{userId}/aiLogs/{logId} {
+      allow read, write: if true;
+    }
+
     match /{document=**} {
       allow read, write: if true;
     }

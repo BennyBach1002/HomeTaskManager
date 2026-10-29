@@ -24,6 +24,8 @@ export {
   observeHouseholdMembers,
 } from "./households";
 
+export { observeAiLogs } from "./aiLogs";
+
 export {
   createTask,
   updateTask,

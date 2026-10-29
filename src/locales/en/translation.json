@@ -1,1 +1,16 @@
-{}
+{
+  "home": {
+    "aiLogs": {
+      "title": "AI activity",
+      "subtitle": "Latest AI chat messages and errors",
+      "typeChat": "Chat",
+      "typeError": "Error",
+      "errorTitle": "Could not load AI activity",
+      "retry": "Try again",
+      "emptyTitle": "No AI activity yet",
+      "emptyBody": "Chat messages and errors from the AI assistant will appear here once you start a conversation.",
+      "openChat": "Open AI chat",
+      "openChatShort": "Open chat"
+    }
+  }
+}

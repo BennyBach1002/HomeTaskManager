@@ -7,6 +7,7 @@ import { overviewCards } from "../../data/dummyData.js";
 import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
 import TablerIcon from "../../components/TablerIcon.jsx";
 import NotificationBell from "../../components/NotificationBell.jsx";
+import { AiLogsSection } from "./AiLogsSection.jsx";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
 import { countDevicesOn } from "../../services/smarthome/devices.js";
@@ -277,6 +278,8 @@ function HomePage() {
               </div>
             </div>
           </section>
+
+          <AiLogsSection userId={uid} />
         </>
       )}
     </AppLayout>
