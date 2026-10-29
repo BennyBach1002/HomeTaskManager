@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import AppLayout from "../../components/AppLayout.jsx";
@@ -11,6 +11,8 @@ import { AiLogsSection } from "./AiLogsSection.jsx";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
 import { countDevicesOn } from "../../services/smarthome/devices.js";
+import { METER_TYPES } from "../../services/meters/meterTypes.js";
+import { summarize } from "../../services/meters/usage.js";
 import {
   lastMonthKeys,
   monthlyTotals,
@@ -41,14 +43,48 @@ function TaskStatusIcon({ task }) {
   );
 }
 
+const METER_BY_CARD = {
+  Electricity: METER_TYPES.electricity,
+  Water: METER_TYPES.water,
+};
+
+// "+6%" / "-8%", or null when there is no change to compare.
+const formatDelta = (percent) =>
+  percent == null ? null : `${percent > 0 ? "+" : ""}${percent}%`;
+
+// Inline error with a retry. The tasks and expenses listeners live in App, so
+// retrying reloads the page like ErrorScreen does.
+function SectionError({ title, message, onRetry }) {
+  const { t } = useTranslation();
+  return (
+    <div role="alert" className="alert alert-soft alert-error">
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{title}</p>
+        <p className="text-sm break-words">{message}</p>
+      </div>
+      <button type="button" className="btn btn-sm btn-error" onClick={onRetry}>
+        {t("Retry")}
+      </button>
+    </div>
+  );
+}
+
 function HomePage() {
   const { t } = useTranslation();
   const locale = getLocale();
-  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const tasks = useSelector((state) => state.tasks.items);
+  const tasksLoading = useSelector((state) => state.tasks.loading);
+  const tasksError = useSelector((state) => state.tasks.error);
+  const expensesLoading = useSelector((state) => state.expenses.loading);
+  const expensesError = useSelector((state) => state.expenses.error);
+  const meterReadings = useSelector((state) => state.meters.items);
+  const metersLoading = useSelector((state) => state.meters.loading);
+  const metersError = useSelector((state) => state.meters.error);
   const user = useSelector((state) => state.auth.user);
-  // console.log(user);
+  // Without a household nothing loads, so there is nothing to wait for.
+  const loading = Boolean(user?.householdId) && (tasksLoading || expensesLoading);
+  const retry = () => window.location.reload();
   const displayName =
     user?.displayName || user?.email?.split("@")[0] || t("Home member");
   const initials = displayName.charAt(0).toUpperCase();
@@ -88,12 +124,40 @@ function HomePage() {
       ? Math.round(((spent - previous) / previous) * 100)
       : null;
     return overviewCards.map((card) => {
+      if (card.name === "Finance" && expensesError) {
+        return { ...card, value: "—", meta: "Could not load", delta: null };
+      }
       if (card.name === "Finance") {
         return {
           ...card,
           value: formatMoney(spent, locale),
           meta: "Paid this month",
-          delta: change == null ? "—" : `${change > 0 ? "+" : ""}${change}%`,
+          delta: formatDelta(change),
+        };
+      }
+      const meter = METER_BY_CARD[card.name];
+      if (meter) {
+        if (metersError) {
+          return { ...card, value: "—", meta: "Could not load", delta: null };
+        }
+        if (metersLoading) {
+          return { ...card, value: "—", meta: "Loading", delta: null };
+        }
+        const summary = summarize(
+          meterReadings.filter((reading) => reading.meter === meter.id),
+          new Date(),
+        );
+        if (!summary.daysTracked) {
+          return { ...card, value: "—", meta: "No readings yet", delta: null };
+        }
+        const number = new Intl.NumberFormat(locale, {
+          maximumFractionDigits: meter.digits,
+        });
+        return {
+          ...card,
+          value: `${number.format(summary.dailyAvg)} ${meter.unit}`,
+          meta: "Daily average",
+          delta: formatDelta(summary.deltaPercent),
         };
       }
       if (card.name === "Smart home") {
@@ -104,19 +168,22 @@ function HomePage() {
       }
       return card;
     });
-  }, [expenses, smartDevices, locale]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setLoading(false), 500);
-    return () => window.clearTimeout(timer);
-  }, []);
+  }, [
+    expenses,
+    expensesError,
+    smartDevices,
+    meterReadings,
+    metersLoading,
+    metersError,
+    locale,
+  ]);
 
   const header = (
     <section className="card bg-base-100 shadow-sm">
       <div className="card-body flex-row items-center justify-between gap-3 p-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-lg font-semibold text-primary">
-            {user.profilePicture ? (
+          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-lg font-semibold text-primary-readable">
+            {user?.profilePicture ? (
               <img
                 className="size-full object-cover"
                 src={user.profilePicture}
@@ -141,14 +208,13 @@ function HomePage() {
   );
 
   return (
-    <AppLayout header={header} contentClassName="home-screen">
+    <AppLayout header={header}>
       {loading ? (
         <SkeletonScreen />
       ) : (
         <>
           <section className="space-y-1 py-5">
             <h1 className="text-3xl font-bold tracking-tight text-base-content">
-              {" "}
               {t("Hi, {{name}}", { name: displayName.split(/\s+/)[0] })}
             </h1>
             <p className="text-sm text-base-content/60">
@@ -156,128 +222,167 @@ function HomePage() {
             </p>
           </section>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {cards.map((card) => {
-              const cardContent = (
-                <div
-                  key={card.name}
-                  className="card border border-base-content/10 bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <div className="card-body gap-2 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="badge badge-soft badge-primary">
-                        {t(card.delta)}
-                      </span>
-                      <span className="text-xs text-base-content/60">
-                        {t(card.name)}
-                      </span>
-                    </div>
-                    <div className="text-xl font-bold text-base-content">
-                      {card.value}
-                    </div>
-                    <div className="text-xs text-base-content/60">
-                      {t(card.meta)}
-                    </div>
-                  </div>
-                </div>
-              );
-
-              if (!card.path) return cardContent;
-
-              return (
-                <Link key={card.name} to={card.path} className="block">
-                  {cardContent}
-                </Link>
-              );
-            })}
-          </div>
-
-          <section className="card mt-4 bg-base-100 shadow-sm">
+          <section className="card bg-base-100 shadow-sm">
             <div className="card-body gap-4 p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="card-title text-base">{t("My tasks")}</h2>
-                  <small className="text-sm text-base-content/60">
-                    {t("{{completed}} of {{total}} complete", {
-                      completed: myCompletedCount.toLocaleString(locale),
-                      total: myAssigned.length.toLocaleString(locale),
-                    })}
-                  </small>
+                  {!tasksError && (
+                    <small className="text-sm text-base-content/60">
+                      {t("{{completed}} of {{total}} complete", {
+                        completed: myCompletedCount.toLocaleString(locale),
+                        total: myAssigned.length.toLocaleString(locale),
+                      })}
+                    </small>
+                  )}
                 </div>
-                <Link to="/tasks" className="font-semibold text-primary">
+                <Link
+                  to="/tasks"
+                  className="inline-flex min-h-11 items-center font-semibold text-primary-readable"
+                >
                   {t("View all")}
                 </Link>
               </div>
 
-              <div className="flex flex-col gap-2">
-                {myTasks.length ? (
-                  myTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      className="flex cursor-pointer items-center gap-3 rounded-xl bg-base-200/60 p-3 transition hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
-                      onClick={() => navigate(`/tasks/${task.id}`)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          navigate(`/tasks/${task.id}`);
-                        }
-                      }}
-                    >
-                      <TaskStatusIcon task={task} />
-                      <div className="min-w-0 flex-1 truncate font-medium text-base-content">
-                        {task.title}
+              {tasksError ? (
+                <SectionError
+                  title={t("Could not load your tasks")}
+                  message={tasksError}
+                  onRetry={retry}
+                />
+              ) : (
+                <>
+                  <div className="flex flex-col gap-2">
+                    {myTasks.length ? (
+                      myTasks.map((task) => (
+                        <div
+                          key={task.id}
+                          className="flex cursor-pointer items-center gap-3 rounded-xl bg-base-200/60 p-3 transition hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
+                          onClick={() => navigate(`/tasks/${task.id}`)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              navigate(`/tasks/${task.id}`);
+                            }
+                          }}
+                        >
+                          <TaskStatusIcon task={task} />
+                          <div className="min-w-0 flex-1 truncate font-medium text-base-content">
+                            {task.title}
+                          </div>
+                          <span className="shrink-0 text-base-content/50">
+                            <TablerIcon icon="chevron-right" className="size-5" />
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="flex flex-col items-center gap-2 py-2 text-center">
+                        <p className="text-sm text-base-content/60">
+                          {myAssigned.length
+                            ? t("All your tasks are done")
+                            : t("No tasks assigned to you")}
+                        </p>
+                        {!myAssigned.length && (
+                          <Link
+                            to="/tasks"
+                            className="btn btn-sm btn-soft btn-primary"
+                          >
+                            {t("Go to tasks")}
+                          </Link>
+                        )}
                       </div>
-                      <span className="shrink-0 text-base-content/50">
-                        <TablerIcon icon="chevron-right" className="size-5" />
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="py-2 text-center text-sm text-base-content/60">
-                    {myAssigned.length
-                      ? t("All your tasks are done")
-                      : t("No tasks assigned to you")}
-                  </p>
-                )}
-              </div>
-
-              <div className="border-t border-base-content/10" />
-
-              <h3 className="font-semibold text-base-content">
-                {t("Available tasks")}
-              </h3>
-              <div className="flex flex-col gap-2">
-                {availableTasks.length ? (
-                  availableTasks.slice(0, 4).map((task) => (
-                    <div
-                      key={task.id}
-                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-base-content/10 p-3 transition hover:bg-base-200/60 focus-visible:outline-2 focus-visible:outline-primary"
-                      onClick={() => navigate(`/tasks/${task.id}`)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          navigate(`/tasks/${task.id}`);
-                        }
-                      }}
-                    >
-                      <TaskStatusIcon task={task} />
-                      <div className="min-w-0 flex-1 truncate font-medium text-base-content">
-                        {task.title}
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="py-2 text-center text-sm text-base-content/60">
-                    {t("Currently no tasks")}
-                  </p>
-                )}
-              </div>
+                    )}
+                  </div>
+    
+                  <div className="border-t border-base-content/10" />
+    
+                  <h3 className="font-semibold text-base-content">
+                    {t("Available tasks")}
+                  </h3>
+                  <div className="flex flex-col gap-2">
+                    {availableTasks.length ? (
+                      availableTasks.slice(0, 4).map((task) => (
+                        <div
+                          key={task.id}
+                          className="flex cursor-pointer items-center gap-3 rounded-xl border border-base-content/10 p-3 transition hover:bg-base-200/60 focus-visible:outline-2 focus-visible:outline-primary"
+                          onClick={() => navigate(`/tasks/${task.id}`)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              navigate(`/tasks/${task.id}`);
+                            }
+                          }}
+                        >
+                          <TaskStatusIcon task={task} />
+                          <div className="min-w-0 flex-1 truncate font-medium text-base-content">
+                            {task.title}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="py-2 text-center text-sm text-base-content/60">
+                        {t("Currently no tasks")}
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </section>
+
+          <div className="mt-4">
+            {expensesError && (
+              <div className="mb-3">
+                <SectionError
+                  title={t("Could not load your spending")}
+                  message={expensesError}
+                  onRetry={retry}
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {cards.map((card) => {
+                const cardContent = (
+                  <div
+                    key={card.name}
+                    className="card border border-base-content/10 bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                  >
+                    <div className="card-body gap-1.5 p-3 sm:gap-2 sm:p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        {card.delta && (
+                          <span className="badge badge-soft badge-primary [--badge-fg:var(--color-primary-readable)]!">
+                            {t(card.delta)}
+                          </span>
+                        )}
+                        <span className="ml-auto text-xs text-base-content/60">
+                          {t(card.name)}
+                        </span>
+                      </div>
+                      <div className="text-lg font-bold break-words text-base-content sm:text-xl">
+                        {card.value}
+                      </div>
+                      <div className="text-xs text-base-content/60">
+                        {t(card.meta)}
+                      </div>
+                    </div>
+                  </div>
+                );
+
+                if (!card.path) return cardContent;
+
+                return (
+                  <Link key={card.name} to={card.path} className="block">
+                    {cardContent}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
 
           <AiLogsSection userId={uid} />
         </>

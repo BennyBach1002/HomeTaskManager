@@ -40,18 +40,20 @@ export const overviewCards = [
   },
   {
     name: "Electricity",
-    value: "18.4 kWh",
-    meta: "Today",
+    // value, meta and delta are filled from the meter readings on the Home page.
+    value: "",
+    meta: "",
     tone: "electric",
-    delta: "-8%",
+    delta: null,
     path: "/electricity",
   },
   {
     name: "Water",
-    value: "126 L",
-    meta: "Indoor target",
+    // value, meta and delta are filled from the meter readings on the Home page.
+    value: "",
+    meta: "",
     tone: "water",
-    delta: "-3%",
+    delta: null,
     path: "/water",
   },
   {

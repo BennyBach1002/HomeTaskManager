@@ -44,7 +44,7 @@ function NotificationBell() {
   return (
     <div className="relative shrink-0" ref={rootRef}>
       <button
-        className="btn btn-circle btn-ghost btn-sm relative"
+        className="btn btn-circle btn-ghost relative size-11"
         type="button"
         aria-label={
           unreadCount
@@ -60,7 +60,7 @@ function NotificationBell() {
         <TablerIcon icon="bell" className="size-5" />
         {unreadCount > 0 && (
           <span
-            className="absolute right-1 top-1 size-2.5 rounded-full bg-error"
+            className="absolute right-2 top-2 size-2.5 rounded-full bg-error"
             aria-hidden="true"
           />
         )}

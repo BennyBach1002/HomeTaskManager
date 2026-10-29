@@ -21,6 +21,27 @@
   font-family: "Amaranth";
 }
 
+/* The built-in black theme puts cream text on its violet fill at 4.4:1.
+   White passes at 4.7:1. */
+body[data-theme="black"] {
+  --color-primary-content: oklch(100% 0 0);
+}
+
+/* Small primary-colored text on a base surface needs more contrast than the
+   raw primary gives in dark themes. Mixing in the theme's text color keeps the
+   hue and stays readable in every theme. */
+body {
+  --color-primary-readable: color-mix(
+    in oklab,
+    var(--color-primary) 70%,
+    var(--color-base-content)
+  );
+}
+
+@utility text-primary-readable {
+  color: var(--color-primary-readable);
+}
+
 /* Custom theme declarations for FlyonUI v4 / Tailwind v4 */
 @plugin "flyonui/theme" {
   name: spotify;

@@ -23,9 +23,9 @@ function BottomNav() {
             key={label}
             to={path}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-[3px] rounded-xl px-1 py-2 text-[0.58rem] font-medium no-underline transition-colors ${
+              `flex flex-col items-center justify-center gap-[3px] rounded-xl px-1 py-2 text-[0.6875rem] font-medium no-underline transition-colors ${
                 isActive
-                  ? "text-primary"
+                  ? "text-primary-readable"
                   : "text-base-content/60 hover:text-base-content"
               }`
             }

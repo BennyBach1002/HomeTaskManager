@@ -97,6 +97,8 @@ export function AiLogsSection({ userId }) {
             >
               <span
                 className={`badge badge-soft ${meta.badge} size-6 shrink-0 rounded-md p-0`}
+                role="img"
+                aria-label={t(meta.label)}
                 title={t(meta.label)}
               >
                 <TablerIcon icon={meta.icon} className="size-4" />
@@ -129,7 +131,10 @@ export function AiLogsSection({ userId }) {
               {t("home.aiLogs.subtitle")}
             </small>
           </div>
-          <Link to="/chat" className="font-semibold text-primary">
+          <Link
+            to="/chat"
+            className="inline-flex min-h-11 shrink-0 items-center font-semibold whitespace-nowrap text-primary-readable"
+          >
             {t("home.aiLogs.openChatShort")}
           </Link>
         </div>
