@@ -5,6 +5,7 @@ import { getLocale, useTranslation } from "../../i18n.js";
 import AppLayout from "../../components/AppLayout";
 import SkeletonScreen from "../../components/SkeletonScreen";
 import TablerIcon from "../../components/TablerIcon";
+import { AqaraSwitches } from "./AqaraSwitches.jsx";
 import {
   AC_TEMPERATURE,
   FAN_SPEEDS,
@@ -268,6 +269,8 @@ export function SmartHomePage() {
   return (
     <AppLayout header={header}>
       <div className="flex flex-col gap-4 pb-4">
+        <AqaraSwitches />
+
         <div className="alert alert-soft alert-info text-sm" role="status">
           <TablerIcon icon="alert-circle" className="size-5" />
           <span>

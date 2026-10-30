@@ -70,6 +70,8 @@ const iconClasses = {
   users: "icon-[tabler--users]",
   wallet: "icon-[tabler--wallet]",
   "wifi-off": "icon-[tabler--wifi-off]",
+  "toggle-left": "icon-[tabler--toggle-left]",
+  "toggle-right": "icon-[tabler--toggle-right]",
   temperature: "icon-[tabler--temperature]",
   x: "icon-[tabler--x]",
 };
