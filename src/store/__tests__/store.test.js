@@ -5,6 +5,7 @@ describe("root store", () => {
   it("registers every existing slice", () => {
     expect(Object.keys(store.getState()).sort()).toEqual([
       "aiLogs",
+      "aqara",
       "auth",
       "chat",
       "documents",
