@@ -25,7 +25,7 @@ export function createSwitchService(client) {
   // Runs fn(accessToken), refreshing the token first when it is about to expire or was rejected.
   async function withToken(fn) {
     let session = readSession();
-    if (!session?.accessToken) {
+    if (!session?.accessToken && !session?.refreshToken) {
       throw new AqaraServiceError('not-authorized', 'No Aqara session. Run IoT/aqara-setup.mjs.');
     }
     try {

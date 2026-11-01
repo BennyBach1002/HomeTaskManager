@@ -1,9 +1,19 @@
 // Client for the Aqara endpoints (/api/aqara/*). The server keeps the AppKey and tokens.
 
-async function request(path, options) {
+import { auth } from "../firebase/client";
+
+async function request(path, options = {}) {
   let response;
   try {
-    response = await fetch(`/api/aqara${path}`, options);
+    // The server only answers signed-in users.
+    const idToken = await auth.currentUser?.getIdToken();
+    response = await fetch(`/api/aqara${path}`, {
+      ...options,
+      headers: {
+        ...options.headers,
+        ...(idToken && { Authorization: `Bearer ${idToken}` }),
+      },
+    });
   } catch {
     throw Object.assign(new Error("Can't reach the Aqara service."), { code: "unreachable" });
   }
