@@ -14,7 +14,7 @@ Condensed: auth, device and resource APIs in full; the rest as intent lists. Che
 
 | Intent | Notes |
 | --- | --- |
-| `config.auth.getAuthCode` | `account`, `accountType` (0 Aqara account, 1 project auth, 2 virtual account), `accessTokenValidity` (default `7d`; 1–24h, 1–30d, 1–10y). Code valid 10 minutes. |
+| `config.auth.getAuthCode` | `account`, `accountType` (0 Aqara account, 1 project auth, 2 virtual account), `accessTokenValidity` (default `7d`; Aqara-account mode `accountType` 0: 1–24h or 1–30d only; 1–10y is for virtual accounts). Code valid 10 minutes. |
 | `config.auth.getToken` | `authCode`, `account`, `accountType` → `accessToken`, `refreshToken`, `openId`, `expiresIn`. |
 | `config.auth.refreshToken` | `refreshToken` → new tokens. **refreshToken validity = access token validity + 30 days**, so refresh before it lapses. |
 | `config.auth.createAccount` | Virtual account mode only. |

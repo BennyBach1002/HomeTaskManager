@@ -10,12 +10,13 @@ let memory = null;
 
 function fromEnv() {
   const { AQARA_OPEN_ID, openId, AQARA_ACCESS_TOKEN, AQARA_REFRESH_TOKEN, AQARA_TOKEN_EXPIRES_AT } = process.env;
-  if (!AQARA_REFRESH_TOKEN) return null;
+  if (!AQARA_ACCESS_TOKEN && !AQARA_REFRESH_TOKEN) return null;
   return {
     openId: AQARA_OPEN_ID || openId,
     accessToken: AQARA_ACCESS_TOKEN || '',
-    refreshToken: AQARA_REFRESH_TOKEN,
-    expiresAt: Number(AQARA_TOKEN_EXPIRES_AT) || 0, // 0 = refresh on first use
+    refreshToken: AQARA_REFRESH_TOKEN || '',
+    // Unknown expiry: refresh on first use if we can, otherwise trust the access token until Aqara rejects it.
+    expiresAt: Number(AQARA_TOKEN_EXPIRES_AT) || (AQARA_REFRESH_TOKEN ? 0 : Infinity),
   };
 }
 
