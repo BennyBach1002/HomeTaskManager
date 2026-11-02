@@ -467,6 +467,9 @@
   "chat.send": "Gửi tin nhắn",
   "chat.error": "Không nhận được phản hồi: {{error}}",
   "chat.retry": "Thử lại",
+  "chat.you": "Bạn",
+  "chat.assistant": "Trợ lý",
+  "chat.typing": "Trợ lý đang soạn tin",
   "chat": {
     "nav": "Trò chuyện"
   },

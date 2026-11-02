@@ -1,3 +1,4 @@
+import { Alert } from "../../components/Alert";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -162,10 +163,11 @@ function DeviceCard({ device, onToggle, onChange }) {
         </div>
 
         {device.offline ? (
-          <p className="flex items-center gap-2 text-sm text-warning">
-            <TablerIcon icon="wifi-off" className="size-4" />
-            {t("Can't reach this device. Check its Wi-Fi and power.")}
-          </p>
+          <Alert
+            type="warning"
+            showIcon
+            message={t("Can't reach this device. Check its Wi-Fi and power.")}
+          />
         ) : (
           device.on && (
             <DeviceControls
@@ -271,14 +273,13 @@ export function SmartHomePage() {
       <div className="flex flex-col gap-4 pb-4">
         <AqaraSwitches />
 
-        <div className="alert alert-soft alert-info text-sm" role="status">
-          <TablerIcon icon="alert-circle" className="size-5" />
-          <span>
-            {t(
-              "This is a preview with sample devices. Changes are not sent to real devices yet.",
-            )}
-          </span>
-        </div>
+        <Alert
+          type="info"
+          showIcon
+          message={t(
+            "This is a preview with sample devices. Changes are not sent to real devices yet.",
+          )}
+        />
 
         <section className="card bg-base-100 shadow-sm">
           <div className="card-body gap-3 p-4">

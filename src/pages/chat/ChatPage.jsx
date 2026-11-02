@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import { useTranslation } from "../../i18n.js";
+import { getLocale, useTranslation } from "../../i18n.js";
+import { Alert } from "../../components/Alert";
 import AppLayout from "../../components/AppLayout";
-import SkeletonScreen from "../../components/SkeletonScreen";
 import TablerIcon from "../../components/TablerIcon";
 import {
   addUserMessage,
@@ -11,16 +11,64 @@ import {
   requestChatReply,
 } from "../../store/chatSlice";
 
-function MessageBubble({ message }) {
-  const isUser = message.role === "user";
+function ChatAvatar({ isUser }) {
   return (
-    <div className={`chat ${isUser ? "chat-end" : "chat-start"}`}>
+    <div className="chat-avatar avatar avatar-placeholder">
+      <div
+        className={`size-9 rounded-full ${
+          isUser
+            ? "bg-primary text-primary-content"
+            : "bg-primary/10 text-primary"
+        }`}
+      >
+        <TablerIcon
+          icon={isUser ? "user-circle" : "sparkles"}
+          className="size-5"
+        />
+      </div>
+    </div>
+  );
+}
+
+function MessageBubble({ message }) {
+  const { t } = useTranslation();
+  const isUser = message.role === "user";
+  const time = message.createdAt
+    ? new Date(message.createdAt).toLocaleTimeString(getLocale(), {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
+  return (
+    <div className={`chat ${isUser ? "chat-sender" : "chat-receiver"}`}>
+      <ChatAvatar isUser={isUser} />
+      <div className="chat-header text-xs text-base-content/60">
+        {isUser ? t("chat.you") : t("chat.assistant")}
+        {time && <time className="ml-2 opacity-70">{time}</time>}
+      </div>
       <div
         className={`chat-bubble whitespace-pre-wrap break-words ${
-          isUser ? "chat-bubble-primary" : ""
+          isUser ? "" : "border border-base-content/10 shadow-sm"
         }`}
       >
         {message.content}
+      </div>
+    </div>
+  );
+}
+
+// Assistant bubble shown while a reply is on its way.
+function TypingBubble() {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="chat chat-receiver"
+      role="status"
+      aria-label={t("chat.typing")}
+    >
+      <ChatAvatar isUser={false} />
+      <div className="chat-bubble border border-base-content/10 shadow-sm">
+        <span className="loading loading-dots loading-sm" />
       </div>
     </div>
   );
@@ -108,22 +156,23 @@ export function ChatPage() {
           <MessageBubble key={message.id} message={message} />
         ))}
 
-        {sending && <SkeletonScreen />}
+        {sending && <TypingBubble />}
 
         {status === "error" && (
-          <div className="alert alert-soft alert-error text-sm" role="alert">
-            <TablerIcon icon="alert-circle" className="size-5" />
-            <span className="flex-1">
-              {t("chat.error", { error })}
-            </span>
-            <button
-              type="button"
-              className="btn btn-sm btn-error"
-              onClick={() => dispatch(requestChatReply())}
-            >
-              {t("chat.retry")}
-            </button>
-          </div>
+          <Alert
+            type="error"
+            showIcon
+            message={t("chat.error", { error })}
+            action={
+              <button
+                type="button"
+                className="btn btn-sm btn-error"
+                onClick={() => dispatch(requestChatReply())}
+              >
+                {t("chat.retry")}
+              </button>
+            }
+          />
         )}
         <div ref={endRef} />
       </div>

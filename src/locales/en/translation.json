@@ -10,6 +10,9 @@
   "chat.send": "Send message",
   "chat.error": "Could not get a reply: {{error}}",
   "chat.retry": "Retry",
+  "chat.you": "You",
+  "chat.assistant": "Assistant",
+  "chat.typing": "Assistant is typing",
   "chat": {
     "nav": "Chat"
   },

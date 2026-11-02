@@ -1,5 +1,7 @@
 const iconClasses = {
   "alert-circle": "icon-[tabler--alert-circle]",
+  "alert-triangle": "icon-[tabler--alert-triangle]",
+  "info-circle": "icon-[tabler--info-circle]",
   "arrow-back-up": "icon-[tabler--arrow-back-up]",
   "arrow-left": "icon-[tabler--arrow-left]",
   "air-conditioning": "icon-[tabler--air-conditioning]",

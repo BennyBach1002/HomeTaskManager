@@ -1,3 +1,4 @@
+import { ErrorCard } from "../../components/ErrorCard";
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -143,22 +144,11 @@ export function MeterPage({ meter }) {
     body = <SkeletonScreen />;
   } else if (error) {
     body = (
-      <section className="card mt-3 border border-error/20 bg-base-100 shadow-sm">
-        <div className="card-body items-center gap-3 p-6 text-center">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-error/10 text-error">
-            <TablerIcon icon="alert-circle" className="size-7" />
-          </span>
-          <h2 className="text-base font-semibold text-base-content">
-            {t("Could not load meter data")}
-          </h2>
-          <p className="max-w-sm break-words text-sm text-base-content/70 [overflow-wrap:anywhere]" role="alert">
-            {error}
-          </p>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => window.location.reload()}>
-            {t("Refresh")}
-          </button>
-        </div>
-      </section>
+      <ErrorCard
+        className="mt-3"
+        title={t("Could not load meter data")}
+        message={error}
+      />
     );
   } else if (!readings.length) {
     body = (
