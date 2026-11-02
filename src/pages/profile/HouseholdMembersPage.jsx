@@ -1,3 +1,4 @@
+import { Alert } from "../../components/Alert.jsx";
 import { useTranslation } from "../../i18n.js";
 import { useState } from "react";
 import { useSelector } from "react-redux";
@@ -80,9 +81,7 @@ function HouseholdMembersPage() {
             <h2 className="font-semibold">{t("Members")}</h2>
           </div>
           {actionError && (
-            <p className="alert alert-soft alert-error m-4 mb-0" role="alert">
-              {actionError}
-            </p>
+            <Alert type="error" message={actionError} className="m-4 mb-0" />
           )}
           {membersState.loading ? (
             <p

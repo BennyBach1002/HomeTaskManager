@@ -1,3 +1,4 @@
+import { Alert } from "../../components/Alert.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -56,19 +57,21 @@ export function AiLogsSection({ userId }) {
     );
   } else if (error) {
     body = (
-      <div role="alert" className="alert alert-soft alert-error">
-        <div className="flex-1">
-          <p className="font-semibold">{t("home.aiLogs.errorTitle")}</p>
-          <p className="text-sm break-words">{error}</p>
-        </div>
-        <button
-          type="button"
-          className="btn btn-sm btn-error"
-          onClick={() => setAttempt((count) => count + 1)}
-        >
-          {t("home.aiLogs.retry")}
-        </button>
-      </div>
+      <Alert
+        type="error"
+        action={
+          <button
+            type="button"
+            className="btn btn-sm btn-error"
+            onClick={() => setAttempt((count) => count + 1)}
+          >
+            {t("home.aiLogs.retry")}
+          </button>
+        }
+      >
+        <p className="font-semibold">{t("home.aiLogs.errorTitle")}</p>
+        <p className="text-sm">{error}</p>
+      </Alert>
     );
   } else if (!items.length) {
     body = (

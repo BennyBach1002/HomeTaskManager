@@ -1,3 +1,4 @@
+import { Alert } from "../../components/Alert.jsx";
 import { useTranslation } from "../../i18n.js";
 import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -508,12 +509,7 @@ function MyTasksPage() {
   return (
     <AppLayout header={header} contentClassName="tasks-screen">
       {taskActionError && (
-        <p
-          className="alert alert-soft alert-error mt-3 break-words"
-          role="alert"
-        >
-          {taskActionError}
-        </p>
+        <Alert type="error" message={taskActionError} className="mt-3" />
       )}
       {loading ? (
         <SkeletonScreen />

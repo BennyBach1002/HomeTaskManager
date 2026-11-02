@@ -1,3 +1,4 @@
+import { Alert } from "../Alert";
 import { useState } from "react";
 import { useTranslation } from "../../i18n.js";
 import { FINANCE_CATEGORIES } from "../../services/finance/categories.js";
@@ -172,9 +173,7 @@ export function ExpenseForm({
       </label>
 
       {submitError && (
-        <p className="alert alert-soft alert-error text-sm" role="alert">
-          {submitError}
-        </p>
+        <Alert type="error" message={submitError} />
       )}
 
       <div className="flex flex-wrap justify-end gap-2 pt-1">

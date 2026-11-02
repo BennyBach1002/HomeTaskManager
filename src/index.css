@@ -1,8 +1,8 @@
 @import "tailwindcss";
 @plugin "flyonui" {
   include:
-    alert, badge, button, card, checkbox, divider, input, link, progress,
-    range, select, skeleton, switches, textarea;
+    alert, avatar, badge, button, card, chat, checkbox, divider, input, link,
+    loading, progress, range, select, skeleton, switches, textarea;
   themes:
     light --default,
     black,

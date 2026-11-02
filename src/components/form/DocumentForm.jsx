@@ -1,3 +1,4 @@
+import { Alert } from "../Alert";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { useEffect, useRef, useState } from "react";
 // --- HEIC CONVERSION IMPORT ---
@@ -460,9 +461,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
       </div>
 
       {submitError && (
-        <p className="alert alert-soft alert-error text-sm" role="alert">
-          {submitError}
-        </p>
+        <Alert type="error" message={submitError} />
       )}
 
       <div className="flex items-center justify-between gap-2">

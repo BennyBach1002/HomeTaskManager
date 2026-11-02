@@ -1,3 +1,4 @@
+import { Alert } from "../../components/Alert.jsx";
 import { useTranslation } from "../../i18n.js";
 import { useDispatch, useSelector } from "react-redux";
 import { useState } from "react";
@@ -317,12 +318,7 @@ function TaskDetailPage() {
   return (
     <AppLayout header={header} contentClassName="task-detail-shell">
       {actionError && (
-        <p
-          className="alert alert-soft alert-error mt-3 break-words"
-          role="alert"
-        >
-          {actionError}
-        </p>
+        <Alert type="error" message={actionError} className="mt-3" />
       )}
       {loading ? (
         <SkeletonScreen />

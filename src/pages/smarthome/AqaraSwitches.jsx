@@ -1,3 +1,4 @@
+import { Alert } from "../../components/Alert";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "../../i18n.js";
@@ -83,16 +84,18 @@ function SwitchCard({ item, pending, error, onToggle }) {
           )}
         </div>
         {!item.online && (
-          <p className="flex items-center gap-2 text-sm text-warning">
-            <TablerIcon icon="wifi-off" className="size-4" />
-            {t("Can't reach this device. Check its Wi-Fi and power.")}
-          </p>
+          <Alert
+            type="warning"
+            showIcon
+            message={t("Can't reach this device. Check its Wi-Fi and power.")}
+          />
         )}
         {error && (
-          <p className="flex items-center gap-2 text-sm text-error" role="alert">
-            <TablerIcon icon="alert-circle" className="size-4 shrink-0" />
-            {t("Couldn't switch it. Try again.")}
-          </p>
+          <Alert
+            type="error"
+            showIcon
+            message={t("Couldn't switch it. Try again.")}
+          />
         )}
         {error?.message && (
           <p className="break-words text-xs text-base-content/60">

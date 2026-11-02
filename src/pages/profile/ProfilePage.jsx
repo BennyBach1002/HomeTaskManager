@@ -1,3 +1,4 @@
+import { Alert } from "../../components/Alert.jsx";
 import { useTranslation } from "../../i18n.js";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -343,12 +344,7 @@ function ProfilePage() {
           <section className="card bg-base-100 shadow-sm">
             <div className="card-body gap-0 p-2">
               {signOutError && (
-                <p
-                  className="alert alert-soft alert-error mb-2 text-sm"
-                  role="alert"
-                >
-                  {signOutError}
-                </p>
+                <Alert type="error" message={signOutError} className="mb-2" />
               )}
               {profileSettings.map((item) => (
                 <Link

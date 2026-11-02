@@ -1,3 +1,4 @@
+import { Alert } from "../../components/Alert.jsx";
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -57,15 +58,17 @@ const formatDelta = (percent) =>
 function SectionError({ title, message, onRetry }) {
   const { t } = useTranslation();
   return (
-    <div role="alert" className="alert alert-soft alert-error">
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold">{title}</p>
-        <p className="text-sm break-words">{message}</p>
-      </div>
-      <button type="button" className="btn btn-sm btn-error" onClick={onRetry}>
-        {t("Retry")}
-      </button>
-    </div>
+    <Alert
+      type="error"
+      action={
+        <button type="button" className="btn btn-sm btn-error" onClick={onRetry}>
+          {t("Retry")}
+        </button>
+      }
+    >
+      <p className="font-semibold">{title}</p>
+      <p className="text-sm">{message}</p>
+    </Alert>
   );
 }
 

@@ -1,3 +1,4 @@
+import { Alert } from "../../components/Alert";
 import { useTranslation } from "../../i18n.js";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -150,9 +151,7 @@ function LoginPage() {
         </div>
 
         {errorMessage && (
-          <p className="alert alert-soft alert-error py-2 text-sm" role="alert">
-            {errorMessage}
-          </p>
+          <Alert type="error" message={errorMessage} className="py-2" />
         )}
 
         <button

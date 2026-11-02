@@ -1,3 +1,5 @@
+import { Alert } from "../../components/Alert";
+import { ErrorCard } from "../../components/ErrorCard";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -179,12 +181,12 @@ function FinancePage() {
           </span>
         </div>
         {documentsError ? (
-          <p
-            className="alert alert-soft alert-error break-words text-sm"
-            role="alert"
-          >
-            {t("Could not load bills: {{error}}", { error: documentsError })}
-          </p>
+          <Alert
+            type="error"
+            message={t("Could not load bills: {{error}}", {
+              error: documentsError,
+            })}
+          />
         ) : upcomingBills.length ? (
           <div className="flex flex-col gap-2">
             {upcomingBills.map(({ document, daysLeft }) => (
@@ -259,39 +261,16 @@ function FinancePage() {
   return (
     <AppLayout header={header} contentClassName="finance-screen">
       {actionError && (
-        <p
-          className="alert alert-soft alert-error mt-3 break-words"
-          role="alert"
-        >
-          {actionError}
-        </p>
+        <Alert type="error" message={actionError} className="mt-3" />
       )}
       {loading ? (
         <SkeletonScreen />
       ) : expensesError ? (
-        <section className="card mt-3 border border-error/20 bg-base-100 shadow-sm">
-          <div className="card-body items-center gap-3 p-6 text-center">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-error/10 text-error">
-              <TablerIcon icon="alert-circle" className="size-7" />
-            </span>
-            <h2 className="text-base font-semibold text-base-content">
-              {t("Could not load your spending")}
-            </h2>
-            <p
-              className="max-w-sm break-words text-sm text-base-content/70 [overflow-wrap:anywhere]"
-              role="alert"
-            >
-              {expensesError}
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => window.location.reload()}
-            >
-              {t("Refresh")}
-            </button>
-          </div>
-        </section>
+        <ErrorCard
+          className="mt-3"
+          title={t("Could not load your spending")}
+          message={expensesError}
+        />
       ) : !expenses.length ? (
         <div className="flex flex-col gap-4 py-3">
           <section className="card bg-base-100 shadow-sm">

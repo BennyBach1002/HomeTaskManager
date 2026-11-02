@@ -458,6 +458,9 @@
   "chat.send": "发送消息",
   "chat.error": "无法获取回复：{{error}}",
   "chat.retry": "重试",
+  "chat.you": "您",
+  "chat.assistant": "助手",
+  "chat.typing": "助手正在输入",
   "chat": {
     "nav": "聊天"
   },
