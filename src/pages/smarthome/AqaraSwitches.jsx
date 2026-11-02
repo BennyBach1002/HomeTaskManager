@@ -11,8 +11,14 @@ function errorMessage(t, error) {
   if (error?.code === "not-authorized") {
     return t("Aqara isn't linked yet. Run IoT/aqara-setup.mjs, then reload.");
   }
-  if (error?.code === "unreachable" || error?.code === "not-configured") {
+  if (error?.code === "unreachable") {
     return t("Can't reach the Aqara service.");
+  }
+  if (["not-configured", "no-household", "firestore-error"].includes(error?.code)) {
+    return t("The Smart home server isn't set up correctly.");
+  }
+  if (error?.code === "unauthenticated") {
+    return t("Sign in again to use the switches.");
   }
   return t("Aqara returned an error. Try again.");
 }
@@ -84,8 +90,13 @@ function SwitchCard({ item, pending, error, onToggle }) {
         )}
         {error && (
           <p className="flex items-center gap-2 text-sm text-error" role="alert">
-            <TablerIcon icon="alert-circle" className="size-4" />
+            <TablerIcon icon="alert-circle" className="size-4 shrink-0" />
             {t("Couldn't switch it. Try again.")}
+          </p>
+        )}
+        {error?.message && (
+          <p className="break-words text-xs text-base-content/60">
+            {t("Details: {{message}}", { message: error.message })}
           </p>
         )}
       </div>
@@ -134,6 +145,11 @@ export function AqaraSwitches() {
           <p className="text-sm text-error" role="alert">
             {errorMessage(t, error)}
           </p>
+          {error?.message && (
+            <p className="break-words text-xs text-base-content/60">
+              {t("Details: {{message}}", { message: error.message })}
+            </p>
+          )}
           <button type="button" className="btn btn-soft btn-sm" onClick={reload}>
             {t("Retry")}
           </button>

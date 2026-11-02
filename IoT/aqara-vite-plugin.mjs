@@ -25,7 +25,7 @@ export function aqaraDevPlugin() {
   return {
     name: 'aqara-dev-api',
     configureServer(server) {
-      const env = loadEnv(server.config.mode, server.config.root, ['AQARA_', 'VITE_FIREBASE_API_KEY']);
+      const env = loadEnv(server.config.mode, server.config.root, ['AQARA_', 'VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_PROJECT_ID']);
       const handle = createAqaraApi(env, (message) => server.config.logger.error(message));
 
       server.middlewares.use('/api/aqara', async (req, res) => {

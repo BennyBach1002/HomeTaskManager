@@ -4,7 +4,7 @@ import { readSession, saveSession } from './aqara-session.mjs';
 
 const FUNCTION_CODE = 'Output';
 const TRAIT_CODE = 'OnOff';
-const REFRESH_MARGIN_MS = 24 * 60 * 60 * 1000;
+const REFRESH_MARGIN_MS = 7 * 24 * 60 * 60 * 1000; // tokens last 30 days at most, so refresh in the last week
 const TOKEN_ERRORS = new Set([108, 109]);
 
 export class AqaraServiceError extends Error {
@@ -14,29 +14,49 @@ export class AqaraServiceError extends Error {
   }
 }
 
+// Default session store: the local file / env vars (see aqara-session.mjs).
+const localStore = {
+  read: async () => readSession(),
+  save: async (result, previous) => saveSession(result, previous),
+  missing: () =>
+    'No Aqara session. Run IoT/aqara-setup.mjs, or set AQARA_ACCESS_TOKEN / AQARA_REFRESH_TOKEN in the environment.',
+};
+
 export function createSwitchService(client) {
   const layoutCache = new Map(); // model -> [endpointId]
 
-  async function refresh(session) {
+  async function refresh(store, session) {
     const result = await client.call('config.auth.refreshToken', { refreshToken: session.refreshToken });
-    return saveSession(result, session);
+    return store.save(result, session);
   }
 
   // Runs fn(accessToken), refreshing the token first when it is about to expire or was rejected.
-  async function withToken(fn) {
-    let session = readSession();
+  async function withToken(store, fn) {
+    let session = await store.read();
     if (!session?.accessToken && !session?.refreshToken) {
-      throw new AqaraServiceError('not-authorized', 'No Aqara session. Run IoT/aqara-setup.mjs.');
+      throw new AqaraServiceError('not-authorized', store.missing());
     }
     try {
-      if (session.expiresAt - Date.now() < REFRESH_MARGIN_MS) session = await refresh(session);
+      if (session.refreshToken && session.expiresAt - Date.now() < REFRESH_MARGIN_MS) {
+        session = await refresh(store, session);
+      }
       return await fn(session.accessToken);
     } catch (err) {
       if (!TOKEN_ERRORS.has(err.code)) throw err;
+      if (!session.refreshToken) {
+        throw new AqaraServiceError(
+          'not-authorized',
+          `Aqara rejected the access token (code ${err.code}) and there is no refresh token. Run IoT/aqara-setup.mjs again.`,
+        );
+      }
       try {
-        session = await refresh(session);
-      } catch {
-        throw new AqaraServiceError('not-authorized', 'Aqara session expired. Run IoT/aqara-setup.mjs again.');
+        session = await refresh(store, session);
+      } catch (refreshErr) {
+        if (refreshErr instanceof AqaraServiceError) throw refreshErr;
+        throw new AqaraServiceError(
+          'not-authorized',
+          `Aqara rejected the access token and refreshing it failed (${refreshErr.message}). Run IoT/aqara-setup.mjs again.`,
+        );
       }
       return fn(session.accessToken);
     }
@@ -57,8 +77,8 @@ export function createSwitchService(client) {
     return layoutCache.get(model);
   }
 
-  async function listSwitches() {
-    return withToken(async (accessToken) => {
+  async function listSwitches(store = localStore) {
+    return withToken(store, async (accessToken) => {
       const devices = (await client.call('query.device.info', { pageNum: 1, pageSize: 50 }, accessToken)).data || [];
       const switches = [];
       for (const device of devices) {
@@ -94,11 +114,11 @@ export function createSwitchService(client) {
     });
   }
 
-  async function setSwitch({ did, endpointId, on }) {
+  async function setSwitch({ did, endpointId, on }, store = localStore) {
     if (typeof did !== 'string' || !Number.isInteger(endpointId) || typeof on !== 'boolean') {
       throw new AqaraServiceError('bad-request', 'did, endpointId and on are required.');
     }
-    return withToken(async (accessToken) => {
+    return withToken(store, async (accessToken) => {
       // Only act on endpoints we know are on/off switches.
       const devices = (await client.call('query.device.info', { dids: [did], pageNum: 1, pageSize: 1 }, accessToken)).data || [];
       const device = devices.find((d) => d.did === did);

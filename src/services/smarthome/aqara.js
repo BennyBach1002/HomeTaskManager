@@ -14,8 +14,10 @@ async function request(path, options = {}) {
         ...(idToken && { Authorization: `Bearer ${idToken}` }),
       },
     });
-  } catch {
-    throw Object.assign(new Error("Can't reach the Aqara service."), { code: "unreachable" });
+  } catch (err) {
+    throw Object.assign(new Error(`Can't reach /api/aqara${path} (${err.message}).`), {
+      code: "unreachable",
+    });
   }
   let body = null;
   try {
@@ -23,10 +25,19 @@ async function request(path, options = {}) {
   } catch {
     // Not JSON: the route does not exist (for example in a production build).
   }
-  if (!response.ok || !body) {
-    throw Object.assign(new Error(body?.error ?? "Aqara request failed."), {
-      code: body?.code ?? "unreachable",
-    });
+  if (!body) {
+    throw Object.assign(
+      new Error(
+        `/api/aqara${path} answered HTTP ${response.status} without JSON. The endpoint is probably not deployed here.`,
+      ),
+      { code: "unreachable" },
+    );
+  }
+  if (!response.ok) {
+    throw Object.assign(
+      new Error(body.error ?? `/api/aqara${path} answered HTTP ${response.status}.`),
+      { code: body.code ?? "unknown" },
+    );
   }
   return body;
 }
