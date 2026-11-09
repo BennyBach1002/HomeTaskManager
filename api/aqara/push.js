@@ -26,5 +26,5 @@ export default function handler(req, res) {
   } catch (err) {
     console.log(`[aqara-push] could not read body: ${err.message}`);
   }
-  res.status(200).json({ code: 0 });
+  res.status(200).json({ 'code': 0 });
 }
