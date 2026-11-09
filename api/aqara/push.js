@@ -3,8 +3,10 @@
 // suspend pushing. The `token` header is a live access token, so it is never logged.
 export default function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  // Aqara's address check may use GET or HEAD, so anything but a message answers {"code":0} too.
   if (req.method !== 'POST') {
-    res.status(405).json({ code: 405 });
+    console.log(`[aqara-push] ${req.method} check`);
+    res.status(200).json({ code: 0 });
     return;
   }
   try {
