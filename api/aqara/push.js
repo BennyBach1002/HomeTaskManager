@@ -5,7 +5,17 @@ export default function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   // Aqara's address check may use GET or HEAD, so anything but a message answers {"code":0} too.
   if (req.method !== 'POST') {
-    console.log(`[aqara-push] ${req.method} check`);
+    // Log who is asking (query string, user-agent, header names) so Aqara's check can be matched. The token is never logged.
+    const url = new URL(req.url, 'http://localhost');
+    url.searchParams.delete('token');
+    console.log(
+      `[aqara-push] ${req.method} check`,
+      JSON.stringify({
+        search: url.search,
+        userAgent: req.headers['user-agent'],
+        headerNames: Object.keys(req.headers).filter((name) => !name.startsWith('x-vercel') && !name.startsWith('x-forwarded')),
+      }),
+    );
     res.status(200).json({ code: 0 });
     return;
   }
