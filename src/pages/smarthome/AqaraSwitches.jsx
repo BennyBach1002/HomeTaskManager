@@ -24,7 +24,7 @@ function errorMessage(t, error) {
   return t("Aqara returned an error. Try again.");
 }
 
-function SwitchCard({ item, pending, error, onToggle }) {
+export function SwitchCard({ item, pending, error, onToggle }) {
   const { t } = useTranslation();
   const label =
     item.channels > 1
@@ -196,7 +196,30 @@ export function AqaraSwitches() {
         <h2 className="text-base font-semibold text-base-content">
           {t("Aqara switches")}
         </h2>
-        <span className="badge badge-soft badge-success">{t("Live")}</span>
+        <div className="flex items-center gap-2">
+          {switches.length > 0 && (
+            <span className="text-sm text-base-content/60">
+              {t("{{on}} of {{total}} on", {
+                on: switches.filter((item) => item.on === true && item.online)
+                  .length,
+                total: switches.length,
+              })}
+            </span>
+          )}
+          <span className="badge badge-soft badge-success">{t("Live")}</span>
+          <button
+            type="button"
+            className="btn btn-circle btn-ghost btn-sm"
+            aria-label={t("Refresh")}
+            disabled={status === "loading"}
+            onClick={reload}
+          >
+            <TablerIcon
+              icon="refresh"
+              className={`size-4 ${status === "loading" ? "animate-spin" : ""}`}
+            />
+          </button>
+        </div>
       </div>
       {body}
     </section>

@@ -13,6 +13,14 @@
   "chat.you": "You",
   "chat.assistant": "Assistant",
   "chat.typing": "Assistant is typing",
+  "chat.action.title": "Confirm these actions",
+  "chat.action.confirm": "Confirm",
+  "chat.action.decline": "Decline",
+  "chat.action.switchOn": "Turn on {{name}}",
+  "chat.action.switchOff": "Turn off {{name}}",
+  "chat.action.createTask": "Create task \"{{title}}\"",
+  "chat.action.due": "due {{date}}",
+  "chat.action.assignee": "assigned to {{name}}",
   "chat": {
     "nav": "Chat"
   },

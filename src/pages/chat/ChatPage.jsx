@@ -9,6 +9,7 @@ import {
   addUserMessage,
   clearChat,
   requestChatReply,
+  resolveChatActions,
 } from "../../store/chatSlice";
 
 function ChatAvatar({ isUser }) {
@@ -74,22 +75,89 @@ function TypingBubble() {
   );
 }
 
+function describeAction(toolUse, { switches, members, t }) {
+  const input = toolUse.input ?? {};
+  if (toolUse.name === "set_switches") {
+    return (input.changes ?? []).map(({ id, on }) => {
+      const name = switches.find((item) => item.id === id)?.name ?? id;
+      return t(on ? "chat.action.switchOn" : "chat.action.switchOff", { name });
+    });
+  }
+  if (toolUse.name === "create_task") {
+    const parts = [t("chat.action.createTask", { title: input.title })];
+    if (input.dueDate) {
+      parts.push(t("chat.action.due", { date: input.dueDate }));
+    }
+    const assignee = members[input.assigneeId]?.displayName;
+    if (assignee) parts.push(t("chat.action.assignee", { name: assignee }));
+    return [parts.join(" · ")];
+  }
+  return [toolUse.name];
+}
+
+// Lists what the assistant wants to change and waits for the user's yes or no.
+function ActionCard({ actions, busy, onResolve }) {
+  const { t } = useTranslation();
+  const switches = useSelector((state) => state.aqara.switches);
+  const members = useSelector((state) => state.members.byId);
+  const lines = actions.flatMap((toolUse) =>
+    describeAction(toolUse, { switches, members, t }),
+  );
+  return (
+    <section className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-3 p-4">
+        <h2 className="card-title text-base">{t("chat.action.title")}</h2>
+        <ul className="list-inside list-disc text-sm">
+          {lines.map((line, index) => (
+            <li key={`${index}-${line}`}>{line}</li>
+          ))}
+        </ul>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            disabled={busy}
+            onClick={() => onResolve(false)}
+          >
+            {t("chat.action.decline")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={busy}
+            onClick={() => onResolve(true)}
+          >
+            {busy && <span className="loading loading-spinner loading-xs" />}
+            {t("chat.action.confirm")}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function ChatPage() {
   const { t } = useTranslation();
   const dispatch = useDispatch();
-  const { messages, status, error } = useSelector((state) => state.chat);
+  const { messages, pendingActions, resolving, status, error } = useSelector(
+    (state) => state.chat,
+  );
   const [draft, setDraft] = useState("");
   const endRef = useRef(null);
   const sending = status === "sending";
+  const awaitingConfirmation = pendingActions.length > 0;
+  const visibleMessages = messages.filter(
+    (message) => !message.hidden && message.content,
+  );
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, status]);
+  }, [messages.length, status, awaitingConfirmation]);
 
   function handleSubmit(event) {
     event.preventDefault();
     const content = draft.trim();
-    if (!content || sending) return;
+    if (!content || sending || awaitingConfirmation) return;
     dispatch(addUserMessage(content));
     dispatch(requestChatReply());
     setDraft("");
@@ -131,7 +199,7 @@ export function ChatPage() {
   return (
     <AppLayout header={header} contentClassName="flex flex-col">
       <div className="flex flex-1 flex-col gap-2 pb-2">
-        {messages.length === 0 && !sending && !error && (
+        {visibleMessages.length === 0 && !sending && !error && (
           <section className="card bg-base-100 shadow-sm">
             <div className="card-body items-center gap-3 p-6 text-center">
               <span className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -152,9 +220,17 @@ export function ChatPage() {
           </section>
         )}
 
-        {messages.map((message) => (
+        {visibleMessages.map((message) => (
           <MessageBubble key={message.id} message={message} />
         ))}
+
+        {awaitingConfirmation && !sending && (
+          <ActionCard
+            actions={pendingActions}
+            busy={resolving}
+            onResolve={(approved) => dispatch(resolveChatActions(approved))}
+          />
+        )}
 
         {sending && <TypingBubble />}
 
@@ -188,14 +264,14 @@ export function ChatPage() {
           value={draft}
           placeholder={t("chat.placeholder")}
           aria-label={t("chat.placeholder")}
-          disabled={sending}
+          disabled={sending || awaitingConfirmation}
           onChange={(event) => setDraft(event.target.value)}
         />
         <button
           type="submit"
           className="btn btn-primary btn-circle"
           aria-label={t("chat.send")}
-          disabled={sending || !draft.trim()}
+          disabled={sending || awaitingConfirmation || !draft.trim()}
         >
           <TablerIcon icon="send" className="size-5" />
         </button>

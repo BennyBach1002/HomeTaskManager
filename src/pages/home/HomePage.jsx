@@ -61,7 +61,11 @@ function SectionError({ title, message, onRetry }) {
     <Alert
       type="error"
       action={
-        <button type="button" className="btn btn-sm btn-error" onClick={onRetry}>
+        <button
+          type="button"
+          className="btn btn-sm btn-error"
+          onClick={onRetry}
+        >
           {t("Retry")}
         </button>
       }
@@ -86,7 +90,8 @@ function HomePage() {
   const metersError = useSelector((state) => state.meters.error);
   const user = useSelector((state) => state.auth.user);
   // Without a household nothing loads, so there is nothing to wait for.
-  const loading = Boolean(user?.householdId) && (tasksLoading || expensesLoading);
+  const loading =
+    Boolean(user?.householdId) && (tasksLoading || expensesLoading);
   const retry = () => window.location.reload();
   const displayName =
     user?.displayName || user?.email?.split("@")[0] || t("Home member");
@@ -276,7 +281,10 @@ function HomePage() {
                             {task.title}
                           </div>
                           <span className="shrink-0 text-base-content/50">
-                            <TablerIcon icon="chevron-right" className="size-5" />
+                            <TablerIcon
+                              icon="chevron-right"
+                              className="size-5"
+                            />
                           </span>
                         </div>
                       ))
@@ -298,9 +306,9 @@ function HomePage() {
                       </div>
                     )}
                   </div>
-    
+
                   <div className="border-t border-base-content/10" />
-    
+
                   <h3 className="font-semibold text-base-content">
                     {t("Available tasks")}
                   </h3>
