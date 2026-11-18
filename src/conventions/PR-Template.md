@@ -27,3 +27,10 @@ AI-assisted editing (e.g. asking an agent to clean up/refactor draft code or doc
 Heavily AI-generated (e.g. large sections of code, documentation, or design produced by an AI tool)
 
 Other (please describe): **********\_\_**********
+
+
+## Human Review
+
+Please confirm that you have personally reviewed this Pull Request before requesting review from others.
+
+- [ ] Reviewed carefully: I have read every changed line, understand what it does and why, and have tested the change locally. I take responsibility for this code regardless of how it was produced.
