@@ -1,0 +1,144 @@
+{
+  "device": {
+    "parentDid": "lumi1.54ef4424ba8a",
+    "positionId": "real2.1567977606285819904",
+    "createTime": 1793876516860,
+    "timeZone": "GMT+07:00",
+    "model": "lumi.switch.b2naus01",
+    "updateTime": 1794897377015,
+    "modelType": 3,
+    "state": 1,
+    "firmwareVersion": "0.0.0_0031",
+    "deviceName": "Nhóm đèn Bang",
+    "did": "lumi.54ef441000c1eb87"
+  },
+  "traits": {
+    "endpoint_0 / BasicInformation": {
+      "FirmwareRevisionString": "0.0.0_0031",
+      "ZigbeeChipType": "1",
+      "ChipTemperature": {
+        "value": 35,
+        "time": "2026-11-17T06:18:43.755Z"
+      },
+      "Reachable": {
+        "value": true,
+        "time": "2026-11-17T03:56:05.861Z"
+      },
+      "ProductName": "智能墙壁开关（零火线双键版）"
+    },
+    "endpoint_3 / EndpointLabel": {
+      "EndpointRoom": "real2.1567977606285819904",
+      "EndpointName": "Lower Button",
+      "EndpointApplianceType": "Switch",
+      "EndpointIcon": "light_bulb",
+      "EndpointStatistics": true,
+      "EndpointRoomName": "Bang"
+    },
+    "endpoint_1 / ZigbeeNetworkDiagnostics": {
+      "ZigbeeGeneralDiagnostics": {
+        "value": "{\"22\":0,\"23\":0,\"12\":0,\"24\":7974,\"30\":12,\"31\":23,\"32\":104,\"34\":33246,\"35\":0,\"36\":0,\"37\":629937617,\"254\":1}",
+        "time": "2026-11-17T06:21:23.034Z"
+      },
+      "ZigbeeNeighborTableInfo": {
+        "value": "010554ef441000c1eb87000054ef4410000e294e018504f4a254ef441000d63a1901852525a154ef44100163272f017225cd0b54ef441000659d09016c2557f854ef441000d63ac60168252887401a",
+        "time": "2026-11-17T06:11:27.595Z"
+      },
+      "LQI": {
+        "value": 135,
+        "time": "2026-11-17T05:04:54.861Z"
+      },
+      "ZigbeeNextHopMac": {
+        "value": "lumi1.54ef4424ba8a",
+        "time": "2026-11-17T04:01:04.311Z"
+      }
+    },
+    "endpoint_2 / Button": {
+      "ButtonEvent": {
+        "value": "0",
+        "time": "2026-11-17T05:01:14.585Z"
+      },
+      "LocalControlDisabled": {
+        "value": false,
+        "time": "2026-11-05T11:01:56.831Z"
+      }
+    },
+    "endpoint_0 / EndpointLabel": {
+      "EndpointRoomName": "Bang",
+      "EndpointVisibility": false,
+      "EndpointRoom": "real2.1567977606285819904",
+      "EndpointName": "Nhóm đèn Bang"
+    },
+    "endpoint_0 / Descriptor": {
+      "SupportedEndpointDynamic": false,
+      "EndpointDynamicCount": 1,
+      "EndpointCount": 4,
+      "EndpointArray": "[0,1,2,3,4]",
+      "EndpointDeviceTypes": "[\"Root\",\"Public\",\"Switch\",\"Button\"]"
+    },
+    "endpoint_1 / EnergyManagement": {
+      "CumulativeEnergyConsumption": {
+        "value": 6454.76709,
+        "time": "2026-11-17T06:39:20.995Z"
+      },
+      "CurrentPower": {
+        "value": 66.688004,
+        "time": "2026-11-17T06:39:20.995Z"
+      },
+      "CurrentVoltage": {
+        "value": 228,
+        "time": "2026-11-17T04:37:34.347Z"
+      }
+    },
+    "endpoint_2 / Output": {
+      "OnOff": {
+        "value": true,
+        "time": "2026-11-17T05:01:14.178Z"
+      }
+    },
+    "endpoint_1 / GeneralDiagnostics": {
+      "RebootCount": {
+        "value": 692,
+        "time": "2026-11-11T14:01:11.903Z"
+      }
+    },
+    "endpoint_1 / EndpointLabel": {
+      "EndpointVisibility": false
+    },
+    "endpoint_2 / EndpointLabel": {
+      "EndpointApplianceType": "Switch",
+      "EndpointName": "Đèn phòng",
+      "EndpointRoom": "real2.1567977606285819904",
+      "EndpointIcon": "ceiling_light",
+      "EndpointStatistics": true,
+      "EndpointRoomName": "Bang"
+    },
+    "endpoint_3 / Button": {
+      "LocalControlDisabled": {
+        "value": false,
+        "time": "2026-11-05T11:01:56.831Z"
+      },
+      "ButtonEvent": {
+        "value": "0",
+        "time": "2026-11-15T16:14:37.445Z"
+      }
+    },
+    "endpoint_3 / Output": {
+      "OnOff": {
+        "value": false,
+        "time": "2026-11-16T09:35:40.871Z"
+      }
+    }
+  },
+  "resource_names": [
+    {
+      "resourceId": "4.1.85",
+      "name": "Đèn phòng",
+      "subjectId": "lumi.54ef441000c1eb87"
+    },
+    {
+      "resourceId": "4.2.85",
+      "name": "Lower Button",
+      "subjectId": "lumi.54ef441000c1eb87"
+    }
+  ]
+}

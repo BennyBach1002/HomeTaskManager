@@ -1,221 +1,46 @@
-import { Alert } from "../../components/Alert";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { getLocale, useTranslation } from "../../i18n.js";
 import AppLayout from "../../components/AppLayout";
-import SkeletonScreen from "../../components/SkeletonScreen";
 import TablerIcon from "../../components/TablerIcon";
-import { AqaraSwitches } from "./AqaraSwitches.jsx";
-import {
-  AC_TEMPERATURE,
-  FAN_SPEEDS,
-  SMART_ROOMS,
-  SMART_SCENES,
-  countDevicesOn,
-  getDeviceType,
-  getRoom,
-} from "../../services/smarthome/devices";
-import {
-  runScene,
-  toggleDevice,
-  updateDevice,
-} from "../../store/smartHomeSlice";
+import { familyMembers } from "../../data/dummyData.js";
+import { AqaraSwitches, SwitchCard } from "./AqaraSwitches.jsx";
+import { SMART_ROOMS, SMART_SCENES } from "../../services/smarthome/devices";
+import { toggleAqaraSwitch } from "../../store/aqaraSlice";
+import { runScene } from "../../store/smartHomeSlice";
 
-function DeviceControls({ device, onChange }) {
-  const { t } = useTranslation();
-  const locale = getLocale();
-
-  if (device.type === "light") {
-    return (
-      <label className="flex flex-col gap-1 text-sm text-base-content/70">
-        <span className="flex justify-between">
-          <span>{t("Brightness")}</span>
-          <span>{device.brightness.toLocaleString(locale)}%</span>
-        </span>
-        <input
-          type="range"
-          className="range range-primary range-sm"
-          min="1"
-          max="100"
-          value={device.brightness}
-          aria-label={t("{{name}} brightness", { name: t(device.name) })}
-          onChange={(event) =>
-            onChange({ brightness: Number(event.target.value) })
-          }
-        />
-      </label>
-    );
-  }
-
-  if (device.type === "ac") {
-    return (
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-base-content/70">
-          {t("Temperature")}
-        </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="btn btn-circle btn-soft btn-sm"
-            aria-label={t("Lower temperature")}
-            disabled={device.temperature <= AC_TEMPERATURE.min}
-            onClick={() => onChange({ temperature: device.temperature - 1 })}
-          >
-            <TablerIcon icon="minus" className="size-4" />
-          </button>
-          <span className="w-14 text-center text-lg font-semibold text-base-content">
-            {device.temperature.toLocaleString(locale)}°C
-          </span>
-          <button
-            type="button"
-            className="btn btn-circle btn-soft btn-sm"
-            aria-label={t("Raise temperature")}
-            disabled={device.temperature >= AC_TEMPERATURE.max}
-            onClick={() => onChange({ temperature: device.temperature + 1 })}
-          >
-            <TablerIcon icon="plus" className="size-4" />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (device.type === "fan") {
-    return (
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-base-content/70">{t("Speed")}</span>
-        <div className="join" role="group" aria-label={t("Fan speed")}>
-          {FAN_SPEEDS.map((speed) => (
-            <button
-              key={speed}
-              type="button"
-              className={`btn join-item btn-sm ${
-                device.speed === speed ? "btn-primary" : "btn-soft"
-              }`}
-              aria-pressed={device.speed === speed}
-              onClick={() => onChange({ speed })}
-            >
-              {speed.toLocaleString(locale)}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (device.watts) {
-    return (
-      <p className="text-sm text-base-content/70">
-        {t("Using about {{watts}} W", {
-          watts: device.watts.toLocaleString(locale),
-        })}
-      </p>
-    );
-  }
-
-  return null;
-}
-
-function DeviceCard({ device, onToggle, onChange }) {
-  const { t } = useTranslation();
-  const type = getDeviceType(device.type);
-  const room = getRoom(device.room);
-  const icon = !device.on && type.offIcon ? type.offIcon : type.icon;
-  const isActive = device.on && !device.offline;
-
-  return (
-    <article
-      className={`card border bg-base-100 shadow-sm ${
-        isActive ? "border-primary/30" : "border-base-content/10"
-      }`}
-    >
-      <div className="card-body gap-3 p-4">
-        <div className="flex items-center gap-3">
-          <span
-            className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
-              isActive
-                ? "bg-primary/15 text-primary"
-                : "bg-base-200 text-base-content/50"
-            }`}
-          >
-            <TablerIcon icon={icon} className="size-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate font-semibold text-base-content">
-              {t(device.name)}
-            </h3>
-            <p className="truncate text-sm text-base-content/60">
-              {t(room.label)} ·{" "}
-              {device.offline
-                ? t("Offline")
-                : t(device.on ? type.onLabel : type.offLabel)}
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            className="switch switch-primary"
-            checked={device.on}
-            disabled={device.offline}
-            aria-label={t("Turn {{name}} on or off", { name: t(device.name) })}
-            onChange={() => onToggle(device.id)}
-          />
-        </div>
-
-        {device.offline ? (
-          <Alert
-            type="warning"
-            showIcon
-            message={t("Can't reach this device. Check its Wi-Fi and power.")}
-          />
-        ) : (
-          device.on && (
-            <DeviceControls
-              device={device}
-              onChange={(changes) => onChange(device.id, changes)}
-            />
-          )
-        )}
-      </div>
-    </article>
-  );
-}
+const normalize = (text) =>
+  text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
 
 export function SmartHomePage() {
   const { t } = useTranslation();
   const locale = getLocale();
   const dispatch = useDispatch();
-  const devices = useSelector((state) => state.smartHome.devices);
+  const aqara = useSelector((state) => state.aqara);
   const activeScene = useSelector((state) => state.smartHome.activeScene);
-  const [loading, setLoading] = useState(true);
-  const [roomFilter, setRoomFilter] = useState("all");
+  const [openRooms, setOpenRooms] = useState(["living"]);
+  const loading =
+    aqara.status === "idle" ||
+    (aqara.status === "loading" && aqara.switches.length === 0);
 
-  // Mock data loads instantly; the short delay matches the other demo pages.
-  useEffect(() => {
-    const timer = window.setTimeout(() => setLoading(false), 450);
-    return () => window.clearTimeout(timer);
-  }, []);
+  const toggleRoom = (id) =>
+    setOpenRooms((open) =>
+      open.includes(id) ? open.filter((item) => item !== id) : [...open, id],
+    );
 
-  const rooms = SMART_ROOMS.filter((room) =>
-    devices.some((device) => device.room === room.id),
-  );
-  const visibleDevices =
-    roomFilter === "all"
-      ? devices
-      : devices.filter((device) => device.room === roomFilter);
-  const onCount = countDevicesOn(devices);
-  const lightsOn = devices.filter(
-    (device) => device.type === "light" && device.on && !device.offline,
-  ).length;
-  const climateOn = devices.filter(
-    (device) => device.type === "ac" && device.on && !device.offline,
-  ).length;
-  const doorsUnlocked = devices.filter(
-    (device) => device.type === "lock" && !device.on,
-  ).length;
-
-  const handleToggle = (id) => dispatch(toggleDevice(id));
-  const handleChange = (id, changes) => dispatch(updateDevice({ id, changes }));
+  const handleAqaraToggle = (item) =>
+    dispatch(
+      toggleAqaraSwitch({
+        id: item.id,
+        did: item.did,
+        endpointId: item.endpointId,
+        on: !item.on,
+      }),
+    );
 
   const header = (
     <div className="flex items-center justify-between gap-3 py-2">
@@ -236,102 +61,13 @@ export function SmartHomePage() {
           </p>
         </div>
       </div>
-      <span className="badge badge-soft badge-warning">{t("Demo")}</span>
     </div>
   );
-
-  if (loading) {
-    return (
-      <AppLayout header={header}>
-        <SkeletonScreen />
-      </AppLayout>
-    );
-  }
-
-  if (devices.length === 0) {
-    return (
-      <AppLayout header={header}>
-        <section className="card bg-base-100 shadow-sm">
-          <div className="card-body items-center gap-3 p-6 text-center">
-            <span className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <TablerIcon icon="plug" className="size-6" />
-            </span>
-            <h2 className="card-title text-base">{t("No devices yet")}</h2>
-            <p className="text-sm text-base-content/60">
-              {t(
-                "Smart lights, air conditioners, locks and cameras will show up here once they are connected.",
-              )}
-            </p>
-          </div>
-        </section>
-      </AppLayout>
-    );
-  }
 
   return (
     <AppLayout header={header}>
       <div className="flex flex-col gap-4 pb-4">
         <AqaraSwitches />
-
-        <Alert
-          type="info"
-          showIcon
-          message={t(
-            "This is a preview with sample devices. Changes are not sent to real devices yet.",
-          )}
-        />
-
-        <section className="card bg-base-100 shadow-sm">
-          <div className="card-body gap-3 p-4">
-            <div className="flex items-center gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <TablerIcon icon="smart-home" className="size-6" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-3xl font-bold text-base-content">
-                  {onCount.toLocaleString(locale)}
-                  <span className="text-base font-medium text-base-content/60">
-                    {" "}
-                    / {devices.length.toLocaleString(locale)}
-                  </span>
-                </div>
-                <p className="text-sm text-base-content/60">
-                  {t("Devices on")}
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-base-200/60 p-2">
-                <div className="font-semibold text-base-content">
-                  {lightsOn.toLocaleString(locale)}
-                </div>
-                <div className="text-xs text-base-content/60">
-                  {t("Lights on")}
-                </div>
-              </div>
-              <div className="rounded-xl bg-base-200/60 p-2">
-                <div className="font-semibold text-base-content">
-                  {climateOn.toLocaleString(locale)}
-                </div>
-                <div className="text-xs text-base-content/60">
-                  {t("AC running")}
-                </div>
-              </div>
-              <div className="rounded-xl bg-base-200/60 p-2">
-                <div
-                  className={`font-semibold ${
-                    doorsUnlocked ? "text-warning" : "text-success"
-                  }`}
-                >
-                  {doorsUnlocked ? t("Unlocked") : t("Locked")}
-                </div>
-                <div className="text-xs text-base-content/60">
-                  {t("Front door")}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <section className="flex flex-col gap-2">
           <h2 className="text-base font-semibold text-base-content">
@@ -356,76 +92,105 @@ export function SmartHomePage() {
         </section>
 
         <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-base-content">
-              {t("Devices")}
-            </h2>
-            <span className="text-sm text-base-content/60">
-              {visibleDevices.length === 1
-                ? t("1 device")
-                : t("{{count}} devices", {
-                    count: visibleDevices.length.toLocaleString(locale),
-                  })}
-            </span>
-          </div>
-          <div
-            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
-            role="group"
-            aria-label={t("Filter by room")}
-          >
-            <button
-              type="button"
-              className={`btn btn-sm shrink-0 ${
-                roomFilter === "all" ? "btn-primary" : "btn-soft"
-              }`}
-              aria-pressed={roomFilter === "all"}
-              onClick={() => setRoomFilter("all")}
-            >
-              {t("All rooms")}
-            </button>
-            {rooms.map((room) => (
-              <button
+          <h2 className="text-base font-semibold text-base-content">
+            {t("Rooms")}
+          </h2>
+          {SMART_ROOMS.map((room) => {
+            const member = familyMembers.find((m) => m.id === room.memberId);
+            // Aqara switches belong to the member whose name is in the switch name.
+            const roomSwitches = aqara.switches.filter((item) =>
+              normalize(item.name).includes(normalize(member.name)),
+            );
+            const total = roomSwitches.length;
+            const roomOn = roomSwitches.filter(
+              (item) => item.on === true && item.online,
+            ).length;
+            const isOpen = openRooms.includes(room.id);
+            const panelId = `room-panel-${room.id}`;
+            return (
+              <div
                 key={room.id}
-                type="button"
-                className={`btn btn-sm shrink-0 ${
-                  roomFilter === room.id ? "btn-primary" : "btn-soft"
-                }`}
-                aria-pressed={roomFilter === room.id}
-                onClick={() => setRoomFilter(room.id)}
+                className="card border border-base-content/10 bg-base-100 shadow-sm"
               >
-                <TablerIcon icon={room.icon} className="size-4" />
-                {t(room.label)}
-              </button>
-            ))}
-          </div>
-
-          {visibleDevices.length === 0 ? (
-            <div className="card bg-base-100 shadow-sm">
-              <div className="card-body items-center gap-3 p-6 text-center">
-                <p className="text-sm text-base-content/60">
-                  {t("There are no devices in this room yet.")}
-                </p>
                 <button
                   type="button"
-                  className="btn btn-soft btn-sm"
-                  onClick={() => setRoomFilter("all")}
+                  className="flex w-full items-center gap-3 p-4 text-left"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  onClick={() => toggleRoom(room.id)}
                 >
-                  {t("Show all rooms")}
+                  <span
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full font-semibold text-base-content"
+                    style={{ background: member?.gradient }}
+                    aria-hidden="true"
+                  >
+                    {member?.name.charAt(0)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 font-semibold text-base-content">
+                      <TablerIcon icon={room.icon} className="size-4" />
+                      <span className="truncate">{t(room.label)}</span>
+                    </span>
+                    <span className="block truncate text-sm text-base-content/60">
+                      {loading
+                        ? t("Loading")
+                        : total === 0
+                        ? t("No devices")
+                        : t("{{on}} of {{total}} on", {
+                            on: roomOn.toLocaleString(locale),
+                            total: total.toLocaleString(locale),
+                          })}
+                    </span>
+                  </span>
+                  <TablerIcon
+                    icon="chevron-down"
+                    className={`size-5 shrink-0 text-base-content/60 transition-transform ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
+                  />
                 </button>
+                {isOpen && (
+                  <div id={panelId} className="px-4 pb-4">
+                    <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-base-200/60 px-3 py-2">
+                      <span className="flex items-center gap-2 text-sm text-base-content/70">
+                        <TablerIcon icon="bolt" className="size-4" />
+                        {t("Power usage")}
+                        <span className="badge badge-soft badge-warning badge-sm">
+                          {t("Demo")}
+                        </span>
+                      </span>
+                      <span className="font-semibold text-base-content">
+                        {room.powerWatts.toLocaleString(locale)} W
+                      </span>
+                    </div>
+                    {loading ? (
+                      <div
+                        className="skeleton skeleton-animated h-16 w-full rounded-xl"
+                        role="status"
+                        aria-label={t("Loading")}
+                      />
+                    ) : total === 0 ? (
+                      <p className="rounded-xl bg-base-200/60 p-4 text-center text-sm text-base-content/60">
+                        {t("There are no devices in this room yet.")}
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {roomSwitches.map((item) => (
+                          <SwitchCard
+                            key={item.id}
+                            item={item}
+                            pending={Boolean(aqara.pending[item.id])}
+                            error={aqara.toggleErrors[item.id]}
+                            onToggle={handleAqaraToggle}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleDevices.map((device) => (
-                <DeviceCard
-                  key={device.id}
-                  device={device}
-                  onToggle={handleToggle}
-                  onChange={handleChange}
-                />
-              ))}
-            </div>
-          )}
+            );
+          })}
         </section>
       </div>
     </AppLayout>

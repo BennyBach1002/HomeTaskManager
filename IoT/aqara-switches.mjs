@@ -4,6 +4,8 @@ import { readSession, saveSession } from './aqara-session.mjs';
 
 const FUNCTION_CODE = 'Output';
 const TRAIT_CODE = 'OnOff';
+const ENERGY_FUNCTION = 'EnergyManagement';
+const ENERGY_TRAITS = { CurrentPower: 'currentPower', CumulativeEnergyConsumption: 'cumulativeEnergy' };
 const REFRESH_MARGIN_MS = 7 * 24 * 60 * 60 * 1000; // tokens last 30 days at most, so refresh in the last week
 const TOKEN_ERRORS = new Set([108, 109]);
 
@@ -62,27 +64,34 @@ export function createSwitchService(client) {
     }
   }
 
-  async function switchEndpoints(model, accessToken) {
+  async function modelLayout(model, accessToken) {
     if (!layoutCache.has(model)) {
       const result = await client.call('spec.query.qlinkmodel.config', { models: [model] }, accessToken);
-      const endpoints = (result.data?.[model]?.endpoints || [])
-        .filter((ep) =>
-          ep.functions?.some(
-            (fn) => fn.functionCode === FUNCTION_CODE && fn.traits?.some((tr) => tr.traitCode === TRAIT_CODE),
-          ),
-        )
-        .map((ep) => ep.endpointId);
-      layoutCache.set(model, endpoints);
+      const all = result.data?.[model]?.endpoints || [];
+      const hasTrait = (ep, functionCode, traitCode) =>
+        ep.functions?.some((fn) => fn.functionCode === functionCode && fn.traits?.some((tr) => tr.traitCode === traitCode));
+      layoutCache.set(model, {
+        switches: all.filter((ep) => hasTrait(ep, FUNCTION_CODE, TRAIT_CODE)).map((ep) => ep.endpointId),
+        // Power is reported once per device (not per button), on the endpoint with EnergyManagement.
+        energy: all.find((ep) => hasTrait(ep, ENERGY_FUNCTION, 'CurrentPower'))?.endpointId ?? null,
+      });
     }
     return layoutCache.get(model);
   }
+
+  const switchEndpoints = async (model, accessToken) => (await modelLayout(model, accessToken)).switches;
 
   async function listSwitches(store = localStore) {
     return withToken(store, async (accessToken) => {
       const devices = (await client.call('query.device.info', { pageNum: 1, pageSize: 50 }, accessToken)).data || [];
       const switches = [];
+      const energyReads = []; // one per device that reports power
       for (const device of devices) {
-        const endpoints = await switchEndpoints(device.model, accessToken);
+        const layout = await modelLayout(device.model, accessToken);
+        const endpoints = layout.switches;
+        if (endpoints.length && layout.energy !== null) {
+          energyReads.push({ did: device.did, endpointId: layout.energy });
+        }
         endpoints.forEach((endpointId, index) => {
           switches.push({
             id: `${device.did}:${endpointId}`,
@@ -94,6 +103,8 @@ export function createSwitchService(client) {
             channels: endpoints.length,
             online: device.state === 1,
             on: null,
+            currentPower: null, // watts, for the whole device (same on every channel)
+            cumulativeEnergy: null, // Wh counter, for the whole device
           });
         });
       }
@@ -108,6 +119,27 @@ export function createSwitchService(client) {
         for (const row of result.data || result || []) {
           const match = switches.find((s) => s.did === row.deviceId && s.endpointId === row.endpointId);
           if (match && typeof row.value === 'boolean') match.on = row.value;
+        }
+      }
+      if (energyReads.length) {
+        const traits = energyReads.flatMap(({ did, endpointId }) =>
+          Object.keys(ENERGY_TRAITS).map((traitCode) => ({
+            deviceId: did,
+            endpointId,
+            functionCode: ENERGY_FUNCTION,
+            traitCode,
+          })),
+        );
+        try {
+          const result = await client.call('spec.query.trait', { traits }, accessToken);
+          for (const row of result.data || result || []) {
+            const field = ENERGY_TRAITS[row.traitCode];
+            if (!field || typeof row.value !== 'number') continue;
+            for (const s of switches) if (s.did === row.deviceId) s[field] = row.value;
+          }
+        } catch (err) {
+          // Power is optional: a failed read must not hide the switches.
+          if (TOKEN_ERRORS.has(err.code)) throw err;
         }
       }
       return switches;

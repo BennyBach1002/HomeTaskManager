@@ -3,6 +3,7 @@ import babel from "@rolldown/plugin-babel";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { aqaraDevPlugin } from "./IoT/aqara-vite-plugin.mjs";
+import { chatDevPlugin } from "./api/ChatBot/_vite-plugin.mjs";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -11,6 +12,7 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
     aqaraDevPlugin(),
+    chatDevPlugin(),
   ],
   test: {
     environment: "jsdom",
