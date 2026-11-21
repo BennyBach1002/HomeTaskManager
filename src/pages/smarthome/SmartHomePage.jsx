@@ -6,9 +6,8 @@ import AppLayout from "../../components/AppLayout";
 import TablerIcon from "../../components/TablerIcon";
 import { familyMembers } from "../../data/dummyData.js";
 import { AqaraSwitches, SwitchCard } from "./AqaraSwitches.jsx";
-import { SMART_ROOMS, SMART_SCENES } from "../../services/smarthome/devices";
+import { SMART_ROOMS } from "../../services/smarthome/devices";
 import { toggleAqaraSwitch } from "../../store/aqaraSlice";
-import { runScene } from "../../store/smartHomeSlice";
 
 const normalize = (text) =>
   text
@@ -21,7 +20,6 @@ export function SmartHomePage() {
   const locale = getLocale();
   const dispatch = useDispatch();
   const aqara = useSelector((state) => state.aqara);
-  const activeScene = useSelector((state) => state.smartHome.activeScene);
   const [openRooms, setOpenRooms] = useState(["living"]);
   const loading =
     aqara.status === "idle" ||
@@ -68,28 +66,6 @@ export function SmartHomePage() {
     <AppLayout header={header}>
       <div className="flex flex-col gap-4 pb-4">
         <AqaraSwitches />
-
-        <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold text-base-content">
-            {t("Scenes")}
-          </h2>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {SMART_SCENES.map((scene) => (
-              <button
-                key={scene.id}
-                type="button"
-                className={`btn h-auto flex-col gap-1 py-3 ${
-                  activeScene === scene.id ? "btn-primary" : "btn-soft"
-                }`}
-                aria-pressed={activeScene === scene.id}
-                onClick={() => dispatch(runScene(scene.id))}
-              >
-                <TablerIcon icon={scene.icon} className="size-5" />
-                <span className="text-sm">{t(scene.label)}</span>
-              </button>
-            ))}
-          </div>
-        </section>
 
         <section className="flex flex-col gap-3">
           <h2 className="text-base font-semibold text-base-content">

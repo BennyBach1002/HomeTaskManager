@@ -11,8 +11,7 @@ import {
 import HomePage from "./pages/home/HomePage";
 import MyTasksPage from "./pages/task/MyTasksPage.jsx";
 import TaskDetailPage from "./pages/task/TaskDetailPage.jsx";
-import { ElectricityHome } from "./pages/electricity/ElectricityHome.jsx";
-import { WaterHome } from "./pages/water/WaterHome.jsx";
+import { MeterPage } from "./pages/utility/MeterPage.jsx";
 import DocumentsPage from "./pages/document/DocumentsPage.jsx";
 import DocumentDetailPage from "./pages/document/DocumentDetailPage.jsx";
 import ProfilePage from "./pages/profile/ProfilePage.jsx";
@@ -89,7 +88,8 @@ function AuthLoading() {
   );
 }
 
-function RequireAuth() {
+// Gate for route groups. Signed-in users get the app, guests get the auth pages.
+function AuthGate({ guest = false }) {
   const { t } = useTranslation();
   const authState = useSelector((state) => state.auth);
 
@@ -104,31 +104,20 @@ function RequireAuth() {
           error: authState.error,
         })}
       />
+    );
+  }
+
+  if (guest) {
+    return authState.user ? (
+      <Navigate to="/" replace />
+    ) : (
+      <Suspense fallback={<AuthLoading />}>
+        <Outlet />
+      </Suspense>
     );
   }
 
   return authState.user ? <Outlet /> : <Navigate to="/login" replace />;
-}
-
-function RequireGuest() {
-  const { t } = useTranslation();
-  const authState = useSelector((state) => state.auth);
-
-  if (authState.status === "loading") {
-    return <AuthLoading />;
-  }
-
-  if (authState.status === "error") {
-    return (
-      <ErrorScreen
-        message={t("Could not verify your sign-in status: {{error}}", {
-          error: authState.error,
-        })}
-      />
-    );
-  }
-
-  return authState.user ? <Navigate to="/" replace /> : <Outlet />;
 }
 
 function AppContent() {
@@ -335,12 +324,12 @@ function AppContent() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<RequireAuth />}>
+        <Route element={<AuthGate />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/tasks" element={<MyTasksPage />} />
           <Route path="/tasks/:taskId" element={<TaskDetailPage />} />
-          <Route path="/electricity" element={<ElectricityHome />} />
-          <Route path="/water" element={<WaterHome />} />
+          <Route path="/electricity" element={<MeterPage meter="electricity" />} />
+          <Route path="/water" element={<MeterPage meter="water" />} />
           <Route path="/finance" element={<FinancePage />} />
           <Route path="/smart-home" element={<SmartHomePage />} />
           <Route path="/chat" element={<ChatPage />} />
@@ -350,31 +339,10 @@ function AppContent() {
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/household-members" element={<HouseholdMembersPage />} />
         </Route>
-        <Route element={<RequireGuest />}>
-          <Route
-            path="/login"
-            element={
-              <Suspense fallback={<AuthLoading />}>
-                <LoginPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <Suspense fallback={<AuthLoading />}>
-                <RegisterPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/reset-password"
-            element={
-              <Suspense fallback={<AuthLoading />}>
-                <ResetPasswordPage />
-              </Suspense>
-            }
-          />
+        <Route element={<AuthGate guest />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

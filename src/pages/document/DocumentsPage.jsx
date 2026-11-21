@@ -1,6 +1,7 @@
 import { useTranslation } from "../../i18n.js";
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { selectIsAdmin } from "../../store/authSlice.js";
 import { createSelector } from "@reduxjs/toolkit";
 import { Link } from "react-router-dom";
 import AppLayout from "../../components/AppLayout.jsx";
@@ -13,29 +14,10 @@ import TablerIcon from "../../components/TablerIcon.jsx";
 import ErrorScreen from "../../components/ErrorScreen.jsx";
 import { getLocale } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
+import { formatDate } from "../../services/finance/dates.js";
+import { DOCUMENT_CATEGORY_LABELS } from "../../services/documents/categories.js";
 
 const SEARCH_DEBOUNCE_MS = 300;
-
-const categoryLabels = {
-  utility: "Utility / bill",
-  insurance: "Insurance",
-  property: "Property",
-  warranty: "Warranty",
-  other: "Other",
-};
-
-const formatDate = (value, locale) => {
-  if (!value) return "";
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString(locale, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-};
-
 
 const categoryBadgeTone = {
   utility: "badge-warning",
@@ -92,7 +74,7 @@ function DocumentsPage() {
   const documentsError = useSelector((state) => state.documents.error);
   const members = useSelector(selectHouseholdMembers);
   const user = useSelector((state) => state.auth.user);
-  const canAddDocuments = user?.role === "admin";
+  const canAddDocuments = useSelector(selectIsAdmin);
 
   const sortedDocuments = useMemo(
     () =>
@@ -215,14 +197,14 @@ function DocumentsPage() {
                 <DocumentThumbnail
                   key={item.images?.[0]?.downloadUrl}
                   src={item.images?.[0]?.downloadUrl}
-                  label={t(categoryLabels[item.category] || "Document")}
+                  label={t(DOCUMENT_CATEGORY_LABELS[item.category] || "Document")}
                   tone={tone}
                 />
                 <div className="card-body gap-3 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <span className={`badge badge-soft badge-sm ${tone}`}>
-                        {t(categoryLabels[item.category] || "Document")}
+                        {t(DOCUMENT_CATEGORY_LABELS[item.category] || "Document")}
                       </span>
                       <h2 className="mt-2 break-words text-base font-semibold text-base-content">
                         {item.title}

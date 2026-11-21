@@ -1,18 +1,9 @@
 import { Alert } from "../Alert";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { useEffect, useRef, useState } from "react";
-// --- HEIC CONVERSION IMPORT ---
-import heic2any from "heic2any";
-// ------------------------------
+import { convertHeicToJpeg, isHeicFile } from "../../services/images/heic.js";
 import { BILLING_CYCLES } from "../../services/finance/bills.js";
-
-const categories = [
-  ["utility", "Utility / bill"],
-  ["insurance", "Insurance"],
-  ["property", "Property"],
-  ["warranty", "Warranty"],
-  ["other", "Other"],
-];
+import { DOCUMENT_CATEGORIES } from "../../services/documents/categories.js";
 
 const TOTAL_STEPS = 4;
 const stepIndexes = Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1);
@@ -131,16 +122,9 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
       const processedFiles = [];
 
       for (const file of rawFiles) {
-        // Basic type/extension check for images (including HEIC/HEIF)
-        const isHeic =
-          file.type === "image/heic" ||
-          file.type === "image/heif" ||
-          file.name.toLowerCase().endsWith(".heic") ||
-          file.name.toLowerCase().endsWith(".heif");
+        const isHeic = isHeicFile(file);
 
-        const isStandardImage = file.type.startsWith("image/");
-
-        if (!isStandardImage && !isHeic) {
+        if (!file.type.startsWith("image/") && !isHeic) {
           setSubmitError(t("Only image attachments are supported."));
           setSubmitting(false);
           return;
@@ -148,22 +132,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
 
         if (isHeic) {
           try {
-            const convertedBlob = await heic2any({
-              blob: file,
-              toType: "image/jpeg",
-              quality: 0.8,
-            });
-
-            const singleBlob = Array.isArray(convertedBlob)
-              ? convertedBlob[0]
-              : convertedBlob;
-
-            const convertedFile = new File(
-              [singleBlob],
-              file.name.replace(/\.(heic|heif)$/i, ".jpg"),
-              { type: "image/jpeg" },
-            );
-            processedFiles.push(convertedFile);
+            processedFiles.push(await convertHeicToJpeg(file));
           } catch (heicErr) {
             console.error("HEIC conversion failed:", heicErr);
             // Fallback to original file if conversion fails
@@ -270,7 +239,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
                 value={form.category}
                 onChange={updateField}
               >
-                {categories.map(([value, label]) => (
+                {DOCUMENT_CATEGORIES.map(([value, label]) => (
                   <option key={value} value={value}>
                     {t(label)}
                   </option>

@@ -10,6 +10,7 @@ import {
   deleteTask,
   updateTask,
 } from "../../services/firebase/index.js";
+import { ConfirmDialog } from "../../components/ConfirmDialog.jsx";
 import FormDialog from "../../components/form/FormDialog.jsx";
 import { ExpenseForm } from "../../components/form/ExpenseForm.jsx";
 import {
@@ -21,18 +22,11 @@ import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
 import TablerIcon from "../../components/TablerIcon.jsx";
 import ErrorScreen from "../../components/ErrorScreen.jsx";
 import { getLocale } from "../../i18n.js";
+import { formatDate, formatRelativeDays } from "../../services/finance/dates.js";
 import { removeTask } from "../../store/tasksSlice.js";
+import { selectIsAdmin } from "../../store/authSlice.js";
+import { useMemberLookup } from "../../hooks/useMemberLookup.js";
 
-const NO_MEMBERS = {};
-
-const formatDate = (value, locale, fallback = "Not set") =>
-  value
-    ? new Date(value).toLocaleDateString(locale, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
-    : fallback;
 
 // Whole days from today to the due date (negative = in the past).
 const dayDiff = (value) => {
@@ -46,9 +40,7 @@ const dayDiff = (value) => {
 const getDueNote = (task, status, locale, t) => {
   if (!task.dueDate || status === "done") return null;
   const days = dayDiff(task.dueDate);
-  const relativeDate = new Intl.RelativeTimeFormat(locale, {
-    numeric: "auto",
-  }).format(days, "day");
+  const relativeDate = formatRelativeDays(days, locale);
   return status === "overdue"
     ? t("Overdue, {{date}}", { date: relativeDate })
     : t("Due {{date}}", { date: relativeDate });
@@ -103,14 +95,11 @@ function TaskDetailPage() {
   const loading = useSelector((state) => state.tasks.loading);
   const tasksError = useSelector((state) => state.tasks.error);
   const user = useSelector((state) => state.auth.user);
-  const userIsAdmin = user?.role === "admin";
-  // Household members by uid, filled by a listener in App.
-  const membersById = useSelector((state) => state.members?.byId ?? NO_MEMBERS);
+  const userIsAdmin = useSelector(selectIsAdmin);
   const uid = user?.uid;
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const getPerson = (id) =>
-    id ? (membersById[id] ?? (id === uid ? user : null)) : null;
+  const getPerson = useMemberLookup();
 
   const personName = (id, fallback) => {
     if (!id) return fallback;
@@ -122,12 +111,7 @@ function TaskDetailPage() {
   const status = task ? getTaskStatus(task) : "pending";
   const { Icon } = STATUS_META[status];
   const label = t(STATUS_META[status].label);
-  const statusBadge = {
-    done: "badge-success",
-    overdue: "badge-error",
-    taken: "badge-info",
-    pending: "badge-neutral",
-  }[status];
+  const statusBadge = STATUS_META[status].badge;
   const isDone = task?.status === "completed";
   const isMine = Boolean(uid) && task?.assignedTo === uid;
   const assigneeName = personName(task?.assignedTo, t("Unassigned"));
@@ -368,7 +352,7 @@ function TaskDetailPage() {
                     {t("Due date")}
                   </span>
                   <strong className="mt-1 block text-sm text-base-content">
-                    {formatDate(task.dueDate, locale, t("Not set"))}
+                    {formatDate(task.dueDate, locale, { fallback: t("Not set") })}
                   </strong>
                   {dueNote && (
                     <small className="mt-1 block text-warning">{dueNote}</small>
@@ -379,7 +363,7 @@ function TaskDetailPage() {
                     {t("Issue date")}
                   </span>
                   <strong className="mt-1 block text-sm text-base-content">
-                    {formatDate(task.createdAt, locale, t("No date"))}
+                    {formatDate(task.createdAt, locale, { fallback: t("No date") })}
                   </strong>
                 </div>
                 <div className="rounded-xl bg-base-200/50 p-3">
@@ -470,57 +454,29 @@ function TaskDetailPage() {
             </div>
           </section>
 
-          {/* FlyonUI Confirmation Modal */}
           {isDeleteModalOpen && (
-            <div className="overlay modal modal-open fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-              <div className="modal-dialog max-w-md w-full p-4">
-                <div className="modal-content bg-base-100 rounded-xl shadow-lg p-6 space-y-4">
-                  <div className="flex items-center gap-3 text-error">
-                    <span className="icon-[tabler--alert-triangle] size-7"></span>
-                    <h3 className="text-lg font-bold text-base-content">
-                      {t("Delete Task")}
-                    </h3>
-                  </div>
-
-                  <p className="text-sm text-base-content/70">
-                    {t(
-                      "Are you sure you want to delete this task? This action cannot be undone.",
-                    )}
-                  </p>
-
-                  {task.expenseId && (
-                    <label className="flex cursor-pointer items-center gap-3 text-sm">
-                      <input
-                        className="checkbox checkbox-error checkbox-sm"
-                        type="checkbox"
-                        checked={deleteExpenseToo}
-                        onChange={(event) =>
-                          setDeleteExpenseToo(event.target.checked)
-                        }
-                      />
-                      <span>{t("Also delete the money spent on this task")}</span>
-                    </label>
-                  )}
-
-                  <div className="flex justify-end gap-3 pt-2">
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => setIsDeleteModalOpen(false)}
-                    >
-                      {t("Cancel")}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-error"
-                      onClick={handleDelete}
-                    >
-                      {t("Delete")}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <ConfirmDialog
+              title={t("Delete Task")}
+              message={t(
+                "Are you sure you want to delete this task? This action cannot be undone.",
+              )}
+              onConfirm={handleDelete}
+              onCancel={() => setIsDeleteModalOpen(false)}
+            >
+              {task.expenseId && (
+                <label className="flex cursor-pointer items-center gap-3 text-sm">
+                  <input
+                    className="checkbox checkbox-error checkbox-sm"
+                    type="checkbox"
+                    checked={deleteExpenseToo}
+                    onChange={(event) =>
+                      setDeleteExpenseToo(event.target.checked)
+                    }
+                  />
+                  <span>{t("Also delete the money spent on this task")}</span>
+                </label>
+              )}
+            </ConfirmDialog>
           )}
 
           {isSpendOpen && (

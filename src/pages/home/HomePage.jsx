@@ -1,48 +1,27 @@
 import { Alert } from "../../components/Alert.jsx";
 import { useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
+import {
+  selectAvailableTasks,
+  selectMyAssignedTasks,
+  selectMyCompletedTasks,
+  selectMyOpenTasks,
+} from "../../store/tasksSlice.js";
 import AppLayout from "../../components/AppLayout.jsx";
 import SkeletonScreen from "../../components/SkeletonScreen.jsx";
 import { overviewCards } from "../../data/dummyData.js";
-import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
-import TablerIcon from "../../components/TablerIcon.jsx";
+import { CompactTaskRow } from "../../components/CompactTaskRow.jsx";
 import NotificationBell from "../../components/NotificationBell.jsx";
 import { AiLogsSection } from "./AiLogsSection.jsx";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
-import { countDevicesOn } from "../../services/smarthome/devices.js";
 import { METER_TYPES } from "../../services/meters/meterTypes.js";
 import { summarize } from "../../services/meters/usage.js";
 import {
   lastMonthKeys,
   monthlyTotals,
 } from "../../services/finance/summary.js";
-
-// Small status icon (Done / Overdue / Taken / Pending) for the compact rows.
-function TaskStatusIcon({ task }) {
-  const { t } = useTranslation();
-  const status = getTaskStatus(task);
-  const { Icon } = STATUS_META[status];
-  const label = t(STATUS_META[status].label);
-  const statusBadge = {
-    done: "badge-success",
-    overdue: "badge-error",
-    taken: "badge-info",
-    pending: "badge-neutral",
-  }[status];
-
-  return (
-    <span
-      className={`badge badge-soft ${statusBadge} size-6 shrink-0 rounded-md p-0`}
-      role="img"
-      aria-label={label}
-      title={label}
-    >
-      <Icon className="size-4" />
-    </span>
-  );
-}
 
 const METER_BY_CARD = {
   Electricity: METER_TYPES.electricity,
@@ -79,8 +58,6 @@ function SectionError({ title, message, onRetry }) {
 function HomePage() {
   const { t } = useTranslation();
   const locale = getLocale();
-  const navigate = useNavigate();
-  const tasks = useSelector((state) => state.tasks.items);
   const tasksLoading = useSelector((state) => state.tasks.loading);
   const tasksError = useSelector((state) => state.tasks.error);
   const expensesLoading = useSelector((state) => state.expenses.loading);
@@ -98,31 +75,16 @@ function HomePage() {
   const initials = displayName.charAt(0).toUpperCase();
   const uid = user?.uid;
 
-  // Every task assigned to me, any status (used for the progress text).
-  const myAssigned = useMemo(
-    () => (uid ? tasks.filter((task) => task.assignedTo === uid) : []),
-    [tasks, uid],
-  );
-
-  const myCompletedCount = myAssigned.filter(
-    (task) => task.status === "completed",
-  ).length;
-
-  // Open tasks assigned to me. Same rule as "My tasks" on the tasks page.
-  const myTasks = useMemo(
-    () => myAssigned.filter((task) => task.status !== "completed").slice(0, 3),
-    [myAssigned],
-  );
-
-  // Pending tasks nobody has taken. Same rule as "Available tasks" on the tasks page.
-  const availableTasks = useMemo(
-    () => tasks.filter((task) => task.status === "pending" && !task.assignedTo),
-    [tasks],
-  );
+  // Task rules live in tasksSlice so Home and the tasks page always agree.
+  const myAssigned = useSelector(selectMyAssignedTasks);
+  const myCompletedCount = useSelector(selectMyCompletedTasks).length;
+  const myTasks = useSelector(selectMyOpenTasks).slice(0, 3);
+  const availableTasks = useSelector(selectAvailableTasks);
 
   // The Finance card shows real spending: paid this month vs last month.
   const expenses = useSelector((state) => state.expenses.items);
-  const smartDevices = useSelector((state) => state.smartHome.devices);
+  // Aqara switches are loaded by the Smart home page (or the chat), never from Home.
+  const aqara = useSelector((state) => state.aqara);
   const cards = useMemo(() => {
     const totals = monthlyTotals(expenses, "cash");
     const [lastMonth, thisMonth] = lastMonthKeys(2);
@@ -169,17 +131,30 @@ function HomePage() {
         };
       }
       if (card.name === "Smart home") {
-        return {
-          ...card,
-          value: `${countDevicesOn(smartDevices).toLocaleString(locale)} / ${smartDevices.length.toLocaleString(locale)}`,
-        };
+        const { switches, status } = aqara;
+        if (switches.length) {
+          const on = switches.filter((item) => item.on === true && item.online);
+          return {
+            ...card,
+            value: `${on.length.toLocaleString(locale)} / ${switches.length.toLocaleString(locale)}`,
+          };
+        }
+        const meta =
+          status === "loading"
+            ? "Loading"
+            : status === "failed"
+              ? "Could not load"
+              : status === "succeeded"
+                ? "No devices"
+                : "Open Smart home";
+        return { ...card, value: "—", meta };
       }
       return card;
     });
   }, [
     expenses,
     expensesError,
-    smartDevices,
+    aqara,
     meterReadings,
     metersLoading,
     metersError,
@@ -263,30 +238,7 @@ function HomePage() {
                   <div className="flex flex-col gap-2">
                     {myTasks.length ? (
                       myTasks.map((task) => (
-                        <div
-                          key={task.id}
-                          className="flex cursor-pointer items-center gap-3 rounded-xl bg-base-200/60 p-3 transition hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
-                          onClick={() => navigate(`/tasks/${task.id}`)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              navigate(`/tasks/${task.id}`);
-                            }
-                          }}
-                        >
-                          <TaskStatusIcon task={task} />
-                          <div className="min-w-0 flex-1 truncate font-medium text-base-content">
-                            {task.title}
-                          </div>
-                          <span className="shrink-0 text-base-content/50">
-                            <TablerIcon
-                              icon="chevron-right"
-                              className="size-5"
-                            />
-                          </span>
-                        </div>
+                        <CompactTaskRow key={task.id} task={task} />
                       ))
                     ) : (
                       <div className="flex flex-col items-center gap-2 py-2 text-center">
@@ -315,24 +267,12 @@ function HomePage() {
                   <div className="flex flex-col gap-2">
                     {availableTasks.length ? (
                       availableTasks.slice(0, 4).map((task) => (
-                        <div
+                        <CompactTaskRow
                           key={task.id}
-                          className="flex cursor-pointer items-center gap-3 rounded-xl border border-base-content/10 p-3 transition hover:bg-base-200/60 focus-visible:outline-2 focus-visible:outline-primary"
-                          onClick={() => navigate(`/tasks/${task.id}`)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              navigate(`/tasks/${task.id}`);
-                            }
-                          }}
-                        >
-                          <TaskStatusIcon task={task} />
-                          <div className="min-w-0 flex-1 truncate font-medium text-base-content">
-                            {task.title}
-                          </div>
-                        </div>
+                          task={task}
+                          variant="outlined"
+                          chevron={false}
+                        />
                       ))
                     ) : (
                       <p className="py-2 text-center text-sm text-base-content/60">

@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSelector, createSlice } from "@reduxjs/toolkit";
 
 const tasksSlice = createSlice({
   name: "tasks",
@@ -51,5 +51,31 @@ export const {
   setTasksError,
   clearTasks,
 } = tasksSlice.actions;
+
+const selectTasks = (state) => state.tasks.items;
+const selectUid = (state) => state.auth.user?.uid;
+
+// Every task assigned to the signed-in user, any status.
+export const selectMyAssignedTasks = createSelector(
+  [selectTasks, selectUid],
+  (tasks, uid) => (uid ? tasks.filter((task) => task.assignedTo === uid) : []),
+);
+
+// Assigned to me and not completed.
+export const selectMyOpenTasks = createSelector(
+  [selectMyAssignedTasks],
+  (mine) => mine.filter((task) => task.status !== "completed"),
+);
+
+// Assigned to me and completed.
+export const selectMyCompletedTasks = createSelector(
+  [selectMyAssignedTasks],
+  (mine) => mine.filter((task) => task.status === "completed"),
+);
+
+// Pending tasks nobody has taken.
+export const selectAvailableTasks = createSelector([selectTasks], (tasks) =>
+  tasks.filter((task) => task.status === "pending" && !task.assignedTo),
+);
 
 export default tasksSlice.reducer;
