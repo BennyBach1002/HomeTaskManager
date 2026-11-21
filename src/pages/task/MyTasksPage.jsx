@@ -1,26 +1,26 @@
 import { Alert } from "../../components/Alert.jsx";
 import { useTranslation } from "../../i18n.js";
 import { useCallback, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { useMemberLookup } from "../../hooks/useMemberLookup.js";
+import { selectIsAdmin } from "../../store/authSlice.js";
+import {
+  selectAvailableTasks,
+  selectMyAssignedTasks,
+  selectMyCompletedTasks,
+  selectMyOpenTasks,
+} from "../../store/tasksSlice.js";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import AppLayout from "../../components/AppLayout.jsx";
-import FormDialog from "../../components/form/FormDialog.jsx";
 import SkeletonScreen from "../../components/SkeletonScreen.jsx";
 import ErrorScreen from "../../components/ErrorScreen.jsx";
 import TablerIcon from "../../components/TablerIcon.jsx";
-import { createTask, updateTask } from "../../services/firebase/index.js";
-import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
-import { getLocale } from "../../i18n.js";
-
-const formatDate = (value, locale, fallback) =>
-  value
-    ? new Date(value).toLocaleDateString(locale, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
-    : fallback;
+import { updateTask } from "../../services/firebase/index.js";
+import { AddTaskDialog } from "./AddTaskDialog.jsx";
+import { TaskRow } from "./TaskRow.jsx";
+import { CompactTaskRow } from "../../components/CompactTaskRow.jsx";
+import { getTaskStatus } from "../../components/Taskstatus.jsx";
 
 // ---- Sorting ----------------------------------------------------------
 const STATUS_ORDER = { overdue: 0, pending: 1, taken: 2, done: 3 };
@@ -104,38 +104,16 @@ function SortBar({ value, onChange, options }) {
   );
 }
 
-// Stable references so selectors and the animation hook do not re-run.
-const NO_MEMBERS = {};
+// Stable reference so the animation hook does not re-run.
 const LIST_ANIMATION = { duration: 300, easing: "ease-in-out" };
 
 function MyTasksPage() {
   const { t } = useTranslation();
-  const locale = getLocale();
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("");
-  const [dueDate, setDueDate] = useState("");
-  const [estimatedCost, setEstimatedCost] = useState("");
   const [mySort, setMySort] = useState("urgency");
   const [availableSort, setAvailableSort] = useState("urgency");
   const [allSort, setAllSort] = useState("urgency");
   const [taskActionError, setTaskActionError] = useState("");
-  const navigate = useNavigate();
-  const TASK_CATEGORIES = [
-    "Cleaning",
-    "Kitchen",
-    "Laundry",
-    "Groceries",
-    "Trash & Recycling",
-    "Maintenance & Repairs",
-    "Garden & Outdoor",
-    "Pets",
-    "Bills & Admin",
-    "Kids & Family",
-    "Errands",
-    "Organizing",
-  ];
 
   // Animates rows entering, leaving and moving inside each list.
   const [myListRef] = useAutoAnimate(LIST_ANIMATION);
@@ -148,49 +126,20 @@ function MyTasksPage() {
   const tasks = useSelector((state) => state.tasks.items);
   const loading = useSelector((state) => state.tasks.loading);
   const tasksError = useSelector((state) => state.tasks.error);
-  const user = useSelector((state) => state.auth.user);
-  const canAddTasks = user?.role === "admin";
-  // Household members by uid, filled by a listener in App.
-  const membersById = useSelector((state) => state.members?.byId ?? NO_MEMBERS);
-  const uid = user?.uid;
-
+  const canAddTasks = useSelector(selectIsAdmin);
+  const uid = useSelector((state) => state.auth.user?.uid);
+  const getMember = useMemberLookup();
   const getAssignee = useCallback(
-    (task) => {
-      if (!task.assignedTo) return null;
-      return (
-        membersById[task.assignedTo] ?? (task.assignedTo === uid ? user : null)
-      );
-    },
-    [membersById, uid, user],
+    (task) => getMember(task.assignedTo),
+    [getMember],
   );
 
-  // Every task assigned to the signed-in user, any status (used for progress).
-  const myAssigned = useMemo(
-    () => (uid ? tasks.filter((task) => task.assignedTo === uid) : []),
-    [tasks, uid],
-  );
-
-  const myCompletedCount = myAssigned.filter(
-    (task) => task.status === "completed",
-  ).length;
-
-  // Shown in "My tasks": assigned to me and not completed.
-  const myTaskList = useMemo(
-    () => myAssigned.filter((task) => task.status !== "completed"),
-    [myAssigned],
-  );
-
-  // Completed tasks assigned to me, shown in their own block under the progress bar.
-  const completedTaskList = useMemo(
-    () => myAssigned.filter((task) => task.status === "completed"),
-    [myAssigned],
-  );
-
-  // Pending tasks nobody has taken.
-  const availableTaskList = useMemo(
-    () => tasks.filter((task) => task.status === "pending" && !task.assignedTo),
-    [tasks],
-  );
+  // Task rules live in tasksSlice so this page and Home always agree.
+  const myAssigned = useSelector(selectMyAssignedTasks);
+  const myTaskList = useSelector(selectMyOpenTasks);
+  const completedTaskList = useSelector(selectMyCompletedTasks);
+  const availableTaskList = useSelector(selectAvailableTasks);
+  const myCompletedCount = completedTaskList.length;
 
   // Sorted views, one per card.
   const sortedMyTasks = useMemo(
@@ -239,240 +188,6 @@ function MyTasksPage() {
       setTaskActionError(t("Could not update this task. Please try again."));
     }
   }
-
-  async function handleAddTask(event) {
-    event.preventDefault();
-    const taskTitle = title.trim();
-    const taskDescription = description.trim();
-    const taskCategory = category.trim();
-    // Local midnight, so the saved date does not shift across timezones.
-    const taskDueDate = dueDate ? new Date(`${dueDate}T00:00`) : null;
-
-    try {
-      await createTask({
-        title: taskTitle,
-        description: taskDescription,
-        category: taskCategory,
-        status: "pending",
-        createdBy: uid,
-        dueDate: taskDueDate,
-        estimatedCost,
-      });
-    } catch {
-      return; // Already logged in the service. Keep the form open.
-    }
-
-    setTitle("");
-    setDescription("");
-    setCategory("");
-    setDueDate("");
-    setEstimatedCost("");
-    setIsFormOpen(false);
-  }
-
-  const renderTaskRow = (
-    task,
-    { available = false, showSummary = true } = {},
-  ) => {
-    const isMine = Boolean(uid) && task.assignedTo === uid;
-    const takenByOther = Boolean(task.assignedTo) && task.assignedTo !== uid;
-    const isDone = task.status === "completed";
-    const status = getTaskStatus(task);
-    const { Icon } = STATUS_META[status];
-    const label = t(STATUS_META[status].label);
-
-    const assignee = getAssignee(task);
-    const photo = assignee?.profilePicture || null;
-    const assigneeName = assignee?.displayName || t("Assigned member");
-    const statusTitle =
-      status === "taken" && assignee?.displayName
-        ? t("Taken by {{name}}", { name: assignee.displayName })
-        : label;
-
-    // Taken: the assignee photo replaces the status icon (icon is the fallback).
-    const photoReplacesIcon = status === "taken" && Boolean(photo);
-    // Done or Overdue with an assignee: photo (or user icon) sits below the status icon.
-    const showAssigneeBelow =
-      Boolean(task.assignedTo) && (status === "done" || status === "overdue");
-
-    // When the tickbox cannot be used, show a lock with the reason instead.
-    const lockReason = isDone
-      ? "done"
-      : takenByOther
-        ? "taken"
-        : !uid
-          ? "signed-out"
-          : null;
-    const lockLabel = isDone
-      ? t("Completed, can't be changed")
-      : takenByOther
-        ? t("Taken by {{name}}", { name: assigneeName })
-        : t("Sign in to take tasks");
-    const statusBadge = {
-      done: "badge-success",
-      overdue: "badge-error",
-      taken: "badge-info",
-      pending: "badge-neutral",
-    }[status];
-
-    return (
-      <div
-        key={task.id}
-        className={`flex items-start gap-3 rounded-2xl border p-3 transition-colors ${available ? "border-base-content/10 bg-base-100" : "border-transparent bg-base-200/60"} ${isDone ? "opacity-60" : ""}`}
-      >
-        <div className="flex shrink-0 flex-col items-center gap-2">
-          <span
-            className={`badge badge-soft ${statusBadge} size-8 overflow-hidden rounded-xl p-0`}
-            role="img"
-            aria-label={statusTitle}
-            title={statusTitle}
-          >
-            {photoReplacesIcon ? (
-              <img className="size-full object-cover" src={photo} alt="" />
-            ) : (
-              <Icon className="size-5" />
-            )}
-          </span>
-
-          {showAssigneeBelow && (
-            <span
-              className="flex size-6 items-center justify-center overflow-hidden rounded-full text-base-content/50"
-              title={assigneeName}
-            >
-              {photo ? (
-                <img
-                  className="size-full object-cover"
-                  src={photo}
-                  alt={assigneeName}
-                />
-              ) : (
-                <TablerIcon
-                  icon="user-circle"
-                  className="size-full"
-                  role="img"
-                  aria-label={assigneeName}
-                />
-              )}
-            </span>
-          )}
-        </div>
-
-        <div
-          className="min-w-0 flex-1 cursor-pointer space-y-2"
-          onClick={() => navigate(`/tasks/${task.id}`)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              navigate(`/tasks/${task.id}`);
-            }
-          }}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="break-words font-semibold text-base-content">
-              {task.title}
-            </div>
-            <span className="badge badge-soft badge-primary shrink-0">
-              {formatDate(task.dueDate, locale, t("No date"))}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-base-content/60">
-            <span>
-              {t("Due:")} {formatDate(task.dueDate, locale, t("No date"))}
-            </span>
-            <span>
-              {t("Issued:")} {formatDate(task.createdAt, locale, t("No date"))}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {task.category && (
-              <span className="badge badge-outline badge-sm">
-                {task.category}
-              </span>
-            )}
-          </div>
-          {showSummary && (
-            <div className="line-clamp-3 text-sm text-base-content/70">
-              {task.description}
-            </div>
-          )}
-        </div>
-
-        <div className="flex shrink-0 flex-col items-center gap-3 pt-1">
-          <span className="text-base-content/40">
-            <TablerIcon icon="chevron-right" className="size-5" />
-          </span>
-          {lockReason ? (
-            <span
-              className="text-base-content/40"
-              role="img"
-              aria-label={lockLabel}
-              title={lockLabel}
-            >
-              <TablerIcon icon="lock" className="size-4" />
-            </span>
-          ) : (
-            <input
-              type="checkbox"
-              className="checkbox checkbox-primary checkbox-sm"
-              checked={isMine}
-              onChange={() => handleAssignToggle(task)}
-              aria-label={
-                isMine
-                  ? t("Unassign {{task}} from me", { task: task.title })
-                  : t("Assign {{task}} to me", { task: task.title })
-              }
-            />
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  // One-line row for the Completed block. Same markup and classes as the
-  // "My tasks" rows on the Home page, so it picks up the same styling.
-  const renderCompactRow = (task) => {
-    const { Icon } = STATUS_META[getTaskStatus(task)];
-    const label = t(STATUS_META[getTaskStatus(task)].label);
-    const compactBadge = {
-      done: "badge-success",
-      overdue: "badge-error",
-      taken: "badge-info",
-      pending: "badge-neutral",
-    }[getTaskStatus(task)];
-
-    return (
-      <div
-        key={task.id}
-        className="flex cursor-pointer items-center gap-3 rounded-xl bg-base-200/60 p-3 opacity-70 transition hover:bg-base-200"
-        role="button"
-        tabIndex={0}
-        onClick={() => navigate(`/tasks/${task.id}`)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            navigate(`/tasks/${task.id}`);
-          }
-        }}
-      >
-        <span
-          className={`badge badge-soft ${compactBadge} size-6 shrink-0 rounded-md p-0`}
-          role="img"
-          aria-label={label}
-          title={label}
-        >
-          <Icon className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1 truncate font-medium text-base-content">
-          {task.title}
-        </div>
-        <span className="shrink-0 text-base-content/50">
-          <TablerIcon icon="chevron-right" className="size-5" />
-        </span>
-      </div>
-    );
-  };
 
   const header = (
     <div className="flex items-center justify-between gap-3 py-2">
@@ -554,14 +269,23 @@ function MyTasksPage() {
                     </span>
                   </div>
                   <div className="flex flex-col gap-2" ref={completedListRef}>
-                    {sortedCompleted.map((task) => renderCompactRow(task))}
+                    {sortedCompleted.map((task) => (
+                      <CompactTaskRow key={task.id} task={task} dimmed />
+                    ))}
                   </div>
                 </div>
               )}
 
               <div className="flex flex-col gap-2" ref={myListRef}>
                 {myTaskList.length ? (
-                  sortedMyTasks.map((task) => renderTaskRow(task))
+                  sortedMyTasks.map((task) => (
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      assignee={getAssignee(task)}
+                      onToggleAssign={handleAssignToggle}
+                    />
+                  ))
                 ) : (
                   <p className="py-3 text-center text-sm text-base-content/60">
                     {myAssigned.length
@@ -589,12 +313,16 @@ function MyTasksPage() {
               />
               <div className="flex flex-col gap-2" ref={availableListRef}>
                 {availableTaskList.length ? (
-                  sortedAvailable.map((task) =>
-                    renderTaskRow(task, {
-                      available: true,
-                      showSummary: false,
-                    }),
-                  )
+                  sortedAvailable.map((task) => (
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      assignee={getAssignee(task)}
+                      available
+                      showSummary={false}
+                      onToggleAssign={handleAssignToggle}
+                    />
+                  ))
                 ) : (
                   <p className="py-3 text-center text-sm text-base-content/60">
                     {t("Currently no tasks")}
@@ -604,7 +332,7 @@ function MyTasksPage() {
             </div>
           </section>
 
-          {user?.role === "admin" && (
+          {canAddTasks && (
             <section className="card mt-4 bg-base-100 shadow-sm">
               <div className="card-body gap-2 p-4">
                 <div className="flex items-center justify-between">
@@ -620,7 +348,14 @@ function MyTasksPage() {
                 />
                 <div className="flex flex-col gap-2" ref={allListRef}>
                   {tasks.length ? (
-                    sortedAll.map((task) => renderTaskRow(task))
+                    sortedAll.map((task) => (
+                      <TaskRow
+                        key={task.id}
+                        task={task}
+                        assignee={getAssignee(task)}
+                        onToggleAssign={handleAssignToggle}
+                      />
+                    ))
                   ) : (
                     <p className="py-3 text-center text-sm text-base-content/60">
                       {t("Currently no tasks")}
@@ -655,86 +390,7 @@ function MyTasksPage() {
         </>
       )}
 
-      {isFormOpen && (
-        <FormDialog title={t("Add task")} onClose={() => setIsFormOpen(false)}>
-          <form className="flex flex-col gap-4" onSubmit={handleAddTask}>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
-              <span>{t("Title")}</span>
-              <input
-                className="input input-bordered w-full"
-                type="text"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                maxLength={120}
-                required
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
-              <span>{t("Description")}</span>
-              <textarea
-                className="textarea textarea-bordered w-full"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                rows={4}
-                maxLength={1000}
-                required
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
-              <span>{t("Category")}</span>
-              <select
-                className="select select-bordered w-full"
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-                required
-              >
-                <option value="" disabled>
-                  {t("Select a category")}
-                </option>
-                {TASK_CATEGORIES.map((item) => (
-                  <option key={item} value={item}>
-                    {t(item)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
-              <span>{t("Due date")}</span>
-              <input
-                className="input input-bordered w-full"
-                type="date"
-                class="input"
-                value={dueDate}
-                onChange={(event) => setDueDate(event.target.value)}
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
-              <span>{t("Estimated cost (VND, optional)")}</span>
-              <input
-                className="input input-bordered w-full"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={estimatedCost}
-                onChange={(event) => setEstimatedCost(event.target.value)}
-              />
-            </label>
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                className="btn btn-outline"
-                type="button"
-                onClick={() => setIsFormOpen(false)}
-              >
-                {t("Cancel")}
-              </button>
-              <button className="btn btn-primary" type="submit">
-                {t("Add task")}
-              </button>
-            </div>
-          </form>
-        </FormDialog>
-      )}
+      {isFormOpen && <AddTaskDialog onClose={() => setIsFormOpen(false)} />}
     </AppLayout>
   );
 }

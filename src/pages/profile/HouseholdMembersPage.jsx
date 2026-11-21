@@ -2,6 +2,7 @@ import { Alert } from "../../components/Alert.jsx";
 import { useTranslation } from "../../i18n.js";
 import { useState } from "react";
 import { useSelector } from "react-redux";
+import { selectIsAdmin } from "../../store/authSlice.js";
 import { Link } from "react-router-dom";
 import AppLayout from "../../components/AppLayout.jsx";
 import TablerIcon from "../../components/TablerIcon.jsx";
@@ -17,7 +18,7 @@ function HouseholdMembersPage() {
   const members = Object.values(membersState.byId).sort((a, b) =>
     (a.displayName || a.email).localeCompare(b.displayName || b.email),
   );
-  const canManageRoles = user?.role === "admin";
+  const canManageRoles = useSelector(selectIsAdmin);
 
   if (!membersState.loading && membersState.error) {
     return (

@@ -4,7 +4,6 @@ import { store } from "../store";
 describe("root store", () => {
   it("registers every existing slice", () => {
     expect(Object.keys(store.getState()).sort()).toEqual([
-      "aiLogs",
       "aqara",
       "auth",
       "chat",
@@ -13,7 +12,6 @@ describe("root store", () => {
       "members",
       "meters",
       "notifications",
-      "smartHome",
       "tasks",
       "theme",
     ]);

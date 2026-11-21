@@ -2,11 +2,13 @@ import { Alert } from "../../components/Alert";
 import { ErrorCard } from "../../components/ErrorCard";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { selectIsAdmin } from "../../store/authSlice.js";
 import { Link } from "react-router-dom";
 import { getLocale, useTranslation } from "../../i18n";
 import AppLayout from "../../components/AppLayout";
 import SkeletonScreen from "../../components/SkeletonScreen";
 import TablerIcon from "../../components/TablerIcon";
+import { ConfirmDialog } from "../../components/ConfirmDialog.jsx";
 import FormDialog from "../../components/form/FormDialog";
 import { ExpenseForm } from "../../components/form/ExpenseForm";
 import {
@@ -18,7 +20,11 @@ import {
 import { patchDocument } from "../../store/documentsSlice";
 import { formatMoney } from "../../services/finance/currency";
 import { getFinanceCategory } from "../../services/finance/categories";
-import { parseDateOnly, toDateOnly } from "../../services/finance/dates";
+import {
+  formatRelativeDays,
+  parseDateOnly,
+  toDateOnly,
+} from "../../services/finance/dates";
 import {
   getPaymentDefaults,
   getUpcomingBills,
@@ -30,7 +36,6 @@ import {
   monthlyTotals,
 } from "../../services/finance/summary";
 
-const NO_MEMBERS = {};
 const RECENT_LIMIT = 10;
 
 const monthLabel = (key, locale, options) => {
@@ -70,9 +75,9 @@ function FinancePage() {
   const documents = useSelector((state) => state.documents.items);
   const documentsError = useSelector((state) => state.documents.error);
   const tasks = useSelector((state) => state.tasks.items);
-  const membersById = useSelector((state) => state.members?.byId ?? NO_MEMBERS);
+  const membersById = useSelector((state) => state.members.byId);
   const user = useSelector((state) => state.auth.user);
-  const isAdmin = user?.role === "admin";
+  const isAdmin = useSelector(selectIsAdmin);
 
   const months = useMemo(() => lastMonthKeys(12), []);
   const thisMonth = months[months.length - 1];
@@ -162,9 +167,7 @@ function FinancePage() {
   }
 
   const dueText = (daysLeft) => {
-    const relative = new Intl.RelativeTimeFormat(locale, {
-      numeric: "auto",
-    }).format(daysLeft, "day");
+    const relative = formatRelativeDays(daysLeft, locale);
     return daysLeft < 0
       ? t("Overdue, {{date}}", { date: relative })
       : t("Due {{date}}", { date: relative });
@@ -599,32 +602,16 @@ function FinancePage() {
       )}
 
       {dialog?.type === "delete" && (
-        <FormDialog title={t("Delete payment")} onClose={closeDialog}>
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-base-content/70">
-              {t(
-                "Delete this payment of {{amount}}? It will no longer count in Finance.",
-                { amount: formatMoney(dialog.expense.amount, locale) },
-              )}
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={closeDialog}
-              >
-                {t("Cancel")}
-              </button>
-              <button
-                type="button"
-                className="btn btn-error"
-                onClick={() => handleDelete(dialog.expense)}
-              >
-                {t("Delete")}
-              </button>
-            </div>
-          </div>
-        </FormDialog>
+        <ConfirmDialog
+          title={t("Delete payment")}
+          message={t(
+            "Delete this payment of {{amount}}? It will no longer count in Finance.",
+            { amount: formatMoney(dialog.expense.amount, locale) },
+          )}
+          onConfirm={() => handleDelete(dialog.expense)}
+          onCancel={closeDialog}
+          className="max-w-lg"
+        />
       )}
     </AppLayout>
   );

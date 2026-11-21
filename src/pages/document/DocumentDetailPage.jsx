@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "../../i18n.js";
 import { useDispatch, useSelector } from "react-redux";
+import { selectIsAdmin } from "../../store/authSlice.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import AppLayout from "../../components/AppLayout.jsx";
 import SkeletonScreen from "../../components/SkeletonScreen.jsx";
@@ -12,9 +13,12 @@ import {
   markDocumentPaid,
 } from "../../services/firebase/index.js";
 import { patchDocument, removeDocument } from "../../store/documentsSlice.js";
+import { ConfirmDialog } from "../../components/ConfirmDialog.jsx";
 import FormDialog from "../../components/form/FormDialog.jsx";
 import { ExpenseForm } from "../../components/form/ExpenseForm.jsx";
 import { formatMoney } from "../../services/finance/currency.js";
+import { formatDate } from "../../services/finance/dates.js";
+import { DOCUMENT_CATEGORY_LABELS } from "../../services/documents/categories.js";
 import {
   getBillingCycle,
   getPaymentDefaults,
@@ -24,29 +28,6 @@ import {
 import Lightbox from "yet-another-react-lightbox";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
-
-const categoryLabels = {
-  utility: "Utility / bill",
-  insurance: "Insurance",
-  property: "Property",
-  warranty: "Warranty",
-  other: "Other",
-};
-
-const formatDate = (value, locale) => {
-  if (!value) return "";
-  const date = new Date(
-    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value,
-  );
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString(locale, {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
-};
-
 
 // Lazy-loaded image. Shows the placeholder text ("Image 1", ...) until the
 // image has loaded, and keeps showing it if the image fails to load.
@@ -92,7 +73,7 @@ function DocumentDetailPage() {
   const error = useSelector((state) => state.documents.error);
   const members = useSelector((state) => state.members.byId);
   const user = useSelector((state) => state.auth.user);
-  const userIsAdmin = user?.role === "admin";
+  const userIsAdmin = useSelector(selectIsAdmin);
   const document = useSelector((state) =>
     state.documents.items.find((item) => item.id === id),
   );
@@ -166,7 +147,7 @@ function DocumentDetailPage() {
         </div>
         <div className="text-sm text-base-content/60">
           {documentCategory
-            ? t(categoryLabels[documentCategory] || "Other")
+            ? t(DOCUMENT_CATEGORY_LABELS[documentCategory] || "Other")
             : null}
         </div>
       </div>
@@ -270,7 +251,7 @@ function DocumentDetailPage() {
                   </span>
                   <strong className="text-right text-sm font-medium text-success">
                     {document.lastPaidAt
-                      ? formatDate(document.lastPaidAt, locale)
+                      ? formatDate(document.lastPaidAt, locale, { month: "long" })
                       : t("Paid")}
                   </strong>
                 </div>
@@ -281,8 +262,8 @@ function DocumentDetailPage() {
                     {t("Billing period")}
                   </span>
                   <strong className="text-right text-sm font-medium text-base-content">
-                    {formatDate(document.billingPeriodStart, locale) || "—"} –{" "}
-                    {formatDate(document.billingPeriodEnd, locale) || "—"}
+                    {formatDate(document.billingPeriodStart, locale, { month: "long" }) || "—"} –{" "}
+                    {formatDate(document.billingPeriodEnd, locale, { month: "long" }) || "—"}
                   </strong>
                 </div>
               )}
@@ -292,7 +273,7 @@ function DocumentDetailPage() {
                     {t("Payment due")}
                   </span>
                   <strong className="text-right text-sm font-medium text-base-content">
-                    {formatDate(document.dueDate, locale)}
+                    {formatDate(document.dueDate, locale, { month: "long" })}
                   </strong>
                 </div>
               )}
@@ -302,7 +283,7 @@ function DocumentDetailPage() {
                     {t("Renewal date")}
                   </span>
                   <strong className="text-right text-sm font-medium text-base-content">
-                    {formatDate(document.renewalDate, locale)}
+                    {formatDate(document.renewalDate, locale, { month: "long" })}
                   </strong>
                 </div>
               )}
@@ -355,43 +336,15 @@ function DocumentDetailPage() {
             )}
           </section>
 
-          {/* FlyonUI Confirmation Modal */}
           {isDeleteModalOpen && (
-            <div className="overlay modal modal-open fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-              <div className="modal-dialog max-w-md w-full p-4">
-                <div className="modal-content bg-base-100 rounded-xl shadow-lg p-6 space-y-4">
-                  <div className="flex items-center gap-3 text-error">
-                    <span className="icon-[tabler--alert-triangle] size-7"></span>
-                    <h3 className="text-lg font-bold text-base-content">
-                      {t("Delete Document")}
-                    </h3>
-                  </div>
-
-                  <p className="text-sm text-base-content/70">
-                    {t(
-                      "Are you sure you want to delete this document? This action cannot be undone.",
-                    )}
-                  </p>
-
-                  <div className="flex justify-end gap-3 pt-2">
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => setIsDeleteModalOpen(false)}
-                    >
-                      {t("Cancel")}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-error"
-                      onClick={() => handleDelete(document)}
-                    >
-                      {t("Delete")}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <ConfirmDialog
+              title={t("Delete Document")}
+              message={t(
+                "Are you sure you want to delete this document? This action cannot be undone.",
+              )}
+              onConfirm={() => handleDelete(document)}
+              onCancel={() => setIsDeleteModalOpen(false)}
+            />
           )}
 
           {isPayOpen && (

@@ -54,4 +54,6 @@ export const {
   clearAuthError,
 } = authSlice.actions;
 
+export const selectIsAdmin = (state) => state.auth.user?.role === "admin";
+
 export default authSlice.reducer;

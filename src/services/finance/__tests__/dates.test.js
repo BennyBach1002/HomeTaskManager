@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   addMonths,
+  formatDate,
+  formatRelativeDays,
   monthKey,
   parseDateOnly,
   toDateOnly,
@@ -47,5 +49,39 @@ describe("finance dates", () => {
 
   it("monthKey formats YYYY-MM", () => {
     expect(monthKey(new Date(2026, 4, 20))).toBe("2026-05");
+  });
+});
+
+describe("formatDate", () => {
+  it("formats a date-only string in local time with a short month by default", () => {
+    expect(formatDate("2026-03-05", "en-US")).toBe("Mar 5, 2026");
+  });
+
+  it("takes a month style", () => {
+    expect(formatDate("2026-03-05", "en-US", { month: "long" })).toBe(
+      "March 5, 2026",
+    );
+  });
+
+  it("uses the fallback for an empty value", () => {
+    expect(formatDate("", "en-US")).toBe("");
+    expect(formatDate(null, "en-US", { fallback: "Not set" })).toBe("Not set");
+  });
+
+  it("returns a value that is not a date unchanged", () => {
+    expect(formatDate("soon", "en-US")).toBe("soon");
+  });
+});
+
+describe("formatRelativeDays", () => {
+  it("words nearby days", () => {
+    expect(formatRelativeDays(0, "en-US")).toBe("today");
+    expect(formatRelativeDays(1, "en-US")).toBe("tomorrow");
+    expect(formatRelativeDays(-1, "en-US")).toBe("yesterday");
+  });
+
+  it("counts days further out", () => {
+    expect(formatRelativeDays(3, "en-US")).toBe("in 3 days");
+    expect(formatRelativeDays(-3, "en-US")).toBe("3 days ago");
   });
 });

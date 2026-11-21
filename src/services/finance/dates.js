@@ -34,3 +34,21 @@ export const addDays = (date, days) =>
 
 export const monthKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+
+// Formats a date-only or ISO value for display. An empty value gives `fallback`
+// and a value that is not a date comes back unchanged.
+export const formatDate = (
+  value,
+  locale,
+  { month = "short", fallback = "" } = {},
+) => {
+  if (!value) return fallback;
+  const date = parseDateOnly(value);
+  return date
+    ? date.toLocaleDateString(locale, { day: "numeric", month, year: "numeric" })
+    : value;
+};
+
+// "in 3 days", "tomorrow", "yesterday" in the given locale.
+export const formatRelativeDays = (days, locale) =>
+  new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");

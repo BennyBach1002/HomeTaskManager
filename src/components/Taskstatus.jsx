@@ -6,10 +6,26 @@ const statusIcon = (icon) => (props) => (
 
 // Display status only. Priority: Done > Overdue > Taken > Pending.
 export const STATUS_META = {
-  done: { label: "Done", Icon: statusIcon("circle-check") },
-  overdue: { label: "Overdue", Icon: statusIcon("alert-circle") },
-  taken: { label: "Taken", Icon: statusIcon("user-circle") },
-  pending: { label: "Pending", Icon: statusIcon("clock") },
+  done: {
+    label: "Done",
+    badge: "badge-success",
+    Icon: statusIcon("circle-check"),
+  },
+  overdue: {
+    label: "Overdue",
+    badge: "badge-error",
+    Icon: statusIcon("alert-circle"),
+  },
+  taken: {
+    label: "Taken",
+    badge: "badge-info",
+    Icon: statusIcon("user-circle"),
+  },
+  pending: {
+    label: "Pending",
+    badge: "badge-neutral",
+    Icon: statusIcon("clock"),
+  },
 };
 
 export const getTaskStatus = (task) => {

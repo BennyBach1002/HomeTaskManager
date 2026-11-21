@@ -1,15 +1,9 @@
 import { Alert } from "../../components/Alert.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
 import TablerIcon from "../../components/TablerIcon.jsx";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { observeAiLogs } from "../../services/firebase/aiLogs.js";
-import {
-  setAiLogs,
-  setAiLogsError,
-  setAiLogsLoading,
-} from "../../store/aiLogsSlice.js";
 
 const LOG_META = {
   chat: { icon: "sparkles", badge: "badge-info", label: "home.aiLogs.typeChat" },
@@ -23,24 +17,37 @@ const LOG_META = {
 export function AiLogsSection({ userId }) {
   const { t } = useTranslation();
   const locale = getLocale();
-  const dispatch = useDispatch();
-  const { items, loading, error } = useSelector((state) => state.aiLogs);
+  const [{ items, loading, error }, setLogs] = useState({
+    items: [],
+    loading: true,
+    error: null,
+  });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!userId) return undefined;
-    dispatch(setAiLogsLoading());
+    const fail = (err) =>
+      setLogs((current) => ({
+        ...current,
+        loading: false,
+        error: err?.message || String(err),
+      }));
     try {
       return observeAiLogs(
         userId,
-        (logs) => dispatch(setAiLogs(logs)),
-        (err) => dispatch(setAiLogsError(err?.message || String(err))),
+        (logs) => setLogs({ items: logs, loading: false, error: null }),
+        fail,
       );
     } catch (err) {
-      dispatch(setAiLogsError(err?.message || String(err)));
+      fail(err);
       return undefined;
     }
-  }, [userId, attempt, dispatch]);
+  }, [userId, attempt]);
+
+  const retry = () => {
+    setLogs((current) => ({ ...current, loading: true, error: null }));
+    setAttempt((count) => count + 1);
+  };
 
   let body;
   if (loading) {
@@ -63,7 +70,7 @@ export function AiLogsSection({ userId }) {
           <button
             type="button"
             className="btn btn-sm btn-error"
-            onClick={() => setAttempt((count) => count + 1)}
+            onClick={retry}
           >
             {t("home.aiLogs.retry")}
           </button>

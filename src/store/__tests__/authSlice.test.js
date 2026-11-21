@@ -4,6 +4,7 @@ import reducer, {
   clearAuthUser,
   setAuthError,
   setAuthLoading,
+  selectIsAdmin,
   setAuthUser,
 } from "../authSlice";
 
@@ -74,5 +75,18 @@ describe("auth slice", () => {
   it("setAuthLoading resets the error", () => {
     const state = reducer(reducer(initial, setAuthError("bad")), setAuthLoading());
     expect(state).toMatchObject({ status: "loading", error: null });
+  });
+});
+
+describe("selectIsAdmin", () => {
+  const stateFor = (user) => ({ auth: { user } });
+
+  it("is true only for an admin user", () => {
+    expect(selectIsAdmin(stateFor({ uid: "u1", role: "admin" }))).toBe(true);
+    expect(selectIsAdmin(stateFor({ uid: "u1", role: "member" }))).toBe(false);
+  });
+
+  it("is false when nobody is signed in", () => {
+    expect(selectIsAdmin(stateFor(null))).toBe(false);
   });
 });
