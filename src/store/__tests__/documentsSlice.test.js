@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import reducer, {
-  addDocument,
-  clearDocuments,
-  patchDocument,
-  removeDocument,
-  setDocuments,
-  setDocumentsError,
-} from "../documentsSlice";
+import { documentsReducer as reducer, addDocument, patchDocument, removeDocument, setDocuments, setDocumentsError } from "../documentsSlice";
 
 const loaded = reducer(
   undefined,
@@ -53,9 +46,5 @@ describe("documents slice", () => {
 
   it("setDocumentsError stores the error and stops loading", () => {
     expect(reducer(undefined, setDocumentsError("nope"))).toMatchObject({ error: "nope", loading: false });
-  });
-
-  it("clearDocuments resets to loading", () => {
-    expect(reducer(loaded, clearDocuments())).toEqual({ items: [], loading: true, error: null });
   });
 });

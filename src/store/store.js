@@ -1,10 +1,10 @@
 import { configureStore } from "@reduxjs/toolkit";
-import themeReducer from "./themeSlice";
-import tasksReducer from "./tasksSlice";
-import authReducer from "./authSlice";
-import documentsReducer from "./documentsSlice";
-import membersReducer from "./membersSlice";
-import notificationsReducer from "./notificationsSlice";
+import { themeReducer } from "./themeSlice";
+import { tasksReducer } from "./tasksSlice";
+import { authReducer } from "./authSlice";
+import { documentsReducer } from "./documentsSlice";
+import { membersReducer } from "./membersSlice";
+import { notificationsReducer } from "./notificationsSlice";
 import { expensesReducer } from "./expensesSlice";
 import { aqaraReducer } from "./aqaraSlice";
 import { metersReducer } from "./metersSlice";

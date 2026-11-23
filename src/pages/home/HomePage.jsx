@@ -8,11 +8,11 @@ import {
   selectMyCompletedTasks,
   selectMyOpenTasks,
 } from "../../store/tasksSlice.js";
-import AppLayout from "../../components/AppLayout.jsx";
-import SkeletonScreen from "../../components/SkeletonScreen.jsx";
+import { AppLayout } from "../../components/AppLayout.jsx";
+import { SkeletonScreen } from "../../components/SkeletonScreen.jsx";
 import { overviewCards } from "../../data/dummyData.js";
 import { CompactTaskRow } from "../../components/CompactTaskRow.jsx";
-import NotificationBell from "../../components/NotificationBell.jsx";
+import { NotificationBell } from "../../components/NotificationBell.jsx";
 import { AiLogsSection } from "./AiLogsSection.jsx";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
@@ -342,4 +342,4 @@ function HomePage() {
   );
 }
 
-export default HomePage;
+export { HomePage };

@@ -62,4 +62,4 @@ export const getLocale = () => {
 };
 
 export { useTranslation } from "react-i18next";
-export default i18n;
+export { i18n };

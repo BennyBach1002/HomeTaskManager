@@ -1,4 +1,4 @@
-import TablerIcon from "./TablerIcon";
+import { TablerIcon } from "./TablerIcon";
 
 const statusIcon = (icon) => (props) => (
   <TablerIcon icon={icon} {...props} />

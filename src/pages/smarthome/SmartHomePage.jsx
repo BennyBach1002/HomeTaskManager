@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { getLocale, useTranslation } from "../../i18n.js";
-import AppLayout from "../../components/AppLayout";
-import TablerIcon from "../../components/TablerIcon";
+import { AppLayout } from "../../components/AppLayout";
+import { TablerIcon } from "../../components/TablerIcon";
 import { AqaraSwitches, SwitchCard } from "./AqaraSwitches.jsx";
 import {
   ROOM_GRADIENTS,

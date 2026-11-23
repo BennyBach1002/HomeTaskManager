@@ -3,8 +3,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { Alert } from "../../components/Alert";
-import AppLayout from "../../components/AppLayout";
-import TablerIcon from "../../components/TablerIcon";
+import { AppLayout } from "../../components/AppLayout";
+import { TablerIcon } from "../../components/TablerIcon";
 import {
   addUserMessage,
   clearChat,

@@ -152,11 +152,9 @@
   "Your name": "Tên của bạn",
   "Your theme choice is saved on this browser.": "Giao diện bạn chọn đã được lưu trên trình duyệt này.",
   "You’re all caught up.": "Bạn đã xem hết thông báo.",
-  "complete": "đã hoàn thành",
   "e.g. Electricity bill": "Ví dụ: Hóa đơn tiền điện",
   "e.g. USD": "Ví dụ: USD",
   "name@example.com": "name@example.com",
-  "of": "trên tổng số",
   "or continue with": "hoặc tiếp tục bằng",
   "unread": "chưa đọc",
   "–": "–",
@@ -479,5 +477,15 @@
       "openChat": "Mở trò chuyện AI",
       "openChatShort": "Mở trò chuyện"
     }
-  }
+  },
+  "Could not process selected images. Please try again.": "Không thể xử lý các ảnh đã chọn. Vui lòng thử lại.",
+  "Open image preview": "Mở xem trước ảnh",
+  "Search by name": "Tìm theo tên",
+  "No documents match your search": "Không có tài liệu nào khớp với tìm kiếm",
+  "Household spending": "Chi tiêu gia đình",
+  "Monthly spending": "Chi tiêu hằng tháng",
+  "Roles and access": "Vai trò và quyền truy cập",
+  "Task, bill, and home alerts": "Thông báo về công việc, hóa đơn và nhà",
+  "Failed to delete task. Please try again.": "Không thể xóa công việc. Vui lòng thử lại.",
+  "{{done}} of {{total}} complete": "{{done}} / {{total}} đã hoàn thành"
 }

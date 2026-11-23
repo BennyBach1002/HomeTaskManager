@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n.js";
-import TablerIcon from "../../components/TablerIcon";
+import { TablerIcon } from "../../components/TablerIcon";
 
 function AuthPageLayout({ title, description, children, footer }) {
   const { t } = useTranslation();
@@ -53,4 +53,4 @@ function AuthPageLayout({ title, description, children, footer }) {
   );
 }
 
-export default AuthPageLayout;
+export { AuthPageLayout };

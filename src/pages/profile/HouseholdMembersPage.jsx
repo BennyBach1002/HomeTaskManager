@@ -4,9 +4,9 @@ import { useState } from "react";
 import { useSelector } from "react-redux";
 import { selectIsAdmin } from "../../store/authSlice.js";
 import { Link } from "react-router-dom";
-import AppLayout from "../../components/AppLayout.jsx";
-import TablerIcon from "../../components/TablerIcon.jsx";
-import ErrorScreen from "../../components/ErrorScreen.jsx";
+import { AppLayout } from "../../components/AppLayout.jsx";
+import { TablerIcon } from "../../components/TablerIcon.jsx";
+import { ErrorScreen } from "../../components/ErrorScreen.jsx";
 import { updateHouseholdMemberRole } from "../../services/firebase/index.js";
 
 function HouseholdMembersPage() {
@@ -167,4 +167,4 @@ function HouseholdMembersPage() {
   );
 }
 
-export default HouseholdMembersPage;
+export { HouseholdMembersPage };

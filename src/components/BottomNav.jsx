@@ -1,6 +1,6 @@
 import { useTranslation } from "../i18n.js";
 import { NavLink } from "react-router-dom";
-import TablerIcon from "./TablerIcon";
+import { TablerIcon } from "./TablerIcon";
 
 const navItems = [
   { label: "Home", path: "/", outlineIcon: "home", filledIcon: "home-2" },
@@ -48,4 +48,4 @@ function BottomNav() {
   );
 }
 
-export default BottomNav;
+export { BottomNav };

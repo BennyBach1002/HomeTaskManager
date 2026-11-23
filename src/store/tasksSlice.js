@@ -8,15 +8,6 @@ const tasksSlice = createSlice({
     error: null,
   },
   reducers: {
-    toggleTaskStatus: (state, action) => {
-      const task = state.items.find((item) => item.id === action.payload);
-      if (!task) return;
-      task.status = task.status === "completed" ? "pending" : "completed";
-      task.checked = task.status === "completed";
-    },
-    addTask: (state, action) => {
-      state.items.unshift(action.payload);
-    },
     removeTask: (state, action) => {
       // Expects action.payload to be the task ID string
       state.items = state.items.filter((item) => item.id !== action.payload);
@@ -43,8 +34,6 @@ const tasksSlice = createSlice({
 });
 
 export const {
-  toggleTaskStatus,
-  addTask,
   removeTask,
   setTasks,
   setTasksLoading,
@@ -78,4 +67,4 @@ export const selectAvailableTasks = createSelector([selectTasks], (tasks) =>
   tasks.filter((task) => task.status === "pending" && !task.assignedTo),
 );
 
-export default tasksSlice.reducer;
+export const tasksReducer = tasksSlice.reducer;

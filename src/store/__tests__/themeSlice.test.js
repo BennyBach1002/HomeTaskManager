@@ -11,19 +11,19 @@ describe("theme slice", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("defaults to the black theme", async () => {
-    const { default: reducer } = await loadSlice();
+    const { themeReducer: reducer } = await loadSlice();
     expect(reducer(undefined, { type: "@@init" }).mode).toBe("black");
   });
 
   it("restores a saved, valid theme", async () => {
     window.localStorage.setItem("app-theme", "ghibli");
-    const { default: reducer } = await loadSlice();
+    const { themeReducer: reducer } = await loadSlice();
     expect(reducer(undefined, { type: "@@init" }).mode).toBe("ghibli");
   });
 
   it("ignores an unknown saved theme", async () => {
     window.localStorage.setItem("app-theme", "neon");
-    const { default: reducer } = await loadSlice();
+    const { themeReducer: reducer } = await loadSlice();
     expect(reducer(undefined, { type: "@@init" }).mode).toBe("black");
   });
 
@@ -32,18 +32,18 @@ describe("theme slice", () => {
       throw new Error("blocked");
     });
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { default: reducer } = await loadSlice();
+    const { themeReducer: reducer } = await loadSlice();
     expect(reducer(undefined, { type: "@@init" }).mode).toBe("black");
     expect(errorSpy).toHaveBeenCalled();
   });
 
   it("setTheme replaces the mode", async () => {
-    const { default: reducer, setTheme } = await loadSlice();
+    const { themeReducer: reducer, setTheme } = await loadSlice();
     expect(reducer({ mode: "black" }, setTheme("spotify")).mode).toBe("spotify");
   });
 
   it("toggleTheme flips light and dark, and sends any non-light theme to light", async () => {
-    const { default: reducer, toggleTheme } = await loadSlice();
+    const { themeReducer: reducer, toggleTheme } = await loadSlice();
     expect(reducer({ mode: "light" }, toggleTheme()).mode).toBe("dark");
     expect(reducer({ mode: "dark" }, toggleTheme()).mode).toBe("light");
     expect(reducer({ mode: "ghibli" }, toggleTheme()).mode).toBe("light");

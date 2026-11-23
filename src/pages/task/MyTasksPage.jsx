@@ -12,10 +12,10 @@ import {
   selectMyOpenTasks,
 } from "../../store/tasksSlice.js";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import AppLayout from "../../components/AppLayout.jsx";
-import SkeletonScreen from "../../components/SkeletonScreen.jsx";
-import ErrorScreen from "../../components/ErrorScreen.jsx";
-import TablerIcon from "../../components/TablerIcon.jsx";
+import { AppLayout } from "../../components/AppLayout.jsx";
+import { SkeletonScreen } from "../../components/SkeletonScreen.jsx";
+import { ErrorScreen } from "../../components/ErrorScreen.jsx";
+import { TablerIcon } from "../../components/TablerIcon.jsx";
 import { updateTask } from "../../services/firebase/index.js";
 import { AddTaskDialog } from "./AddTaskDialog.jsx";
 import { TaskRow } from "./TaskRow.jsx";
@@ -167,14 +167,6 @@ function MyTasksPage() {
     );
   }
 
-  // const groceryItems = useMemo(
-  //   () =>
-  //     tasks
-  //       .filter((task) => task.category?.toLowerCase() === "kitchen")
-  //       .map((task) => task.title),
-  //   [tasks],
-  // );
-
   // Quick action: tick = assigned to me, untick = not mine.
   async function handleAssignToggle(task) {
     if (!uid || task.status === "completed") return;
@@ -236,8 +228,10 @@ function MyTasksPage() {
                 <div>
                   <h2 className="card-title text-base">{t("My tasks")}</h2>
                   <small className="text-sm text-base-content/60">
-                    {myCompletedCount} {t("of")} {myAssigned.length}{" "}
-                    {t(" complete")}
+                    {t("{{done}} of {{total}} complete", {
+                      done: myCompletedCount,
+                      total: myAssigned.length,
+                    })}
                   </small>
                 </div>
               </div>
@@ -365,28 +359,6 @@ function MyTasksPage() {
               </div>
             </section>
           )}
-
-          {/*
-          <section className="content-panel grocery-panel">
-            <div className="panel-header compact">
-              <div>
-                <h2>Grocery list</h2>
-              </div>
-            </div>
-            <div className="grocery-list">
-              {groceryItems.length ? (
-                groceryItems.map((item, index) => (
-                  <div key={`${item}-${index}`} className="grocery-item">
-                    <span className="grocery-dot" />
-                    {item}
-                  </div>
-                ))
-              ) : (
-                <p className="empty-state">Currently no tasks</p>
-              )}
-            </div>
-          </section>
-          */}
         </>
       )}
 
@@ -395,4 +367,4 @@ function MyTasksPage() {
   );
 }
 
-export default MyTasksPage;
+export { MyTasksPage };

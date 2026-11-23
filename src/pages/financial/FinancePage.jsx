@@ -5,11 +5,11 @@ import { useDispatch, useSelector } from "react-redux";
 import { selectIsAdmin } from "../../store/authSlice.js";
 import { Link } from "react-router-dom";
 import { getLocale, useTranslation } from "../../i18n";
-import AppLayout from "../../components/AppLayout";
-import SkeletonScreen from "../../components/SkeletonScreen";
-import TablerIcon from "../../components/TablerIcon";
+import { AppLayout } from "../../components/AppLayout";
+import { SkeletonScreen } from "../../components/SkeletonScreen";
+import { TablerIcon } from "../../components/TablerIcon";
 import { ConfirmDialog } from "../../components/ConfirmDialog.jsx";
-import FormDialog from "../../components/form/FormDialog";
+import { FormDialog } from "../../components/form/FormDialog";
 import { ExpenseForm } from "../../components/form/ExpenseForm";
 import {
   createExpense,
@@ -617,4 +617,4 @@ function FinancePage() {
   );
 }
 
-export default FinancePage;
+export { FinancePage };

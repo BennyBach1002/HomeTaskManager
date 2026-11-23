@@ -56,4 +56,4 @@ export const {
 
 export const selectIsAdmin = (state) => state.auth.user?.role === "admin";
 
-export default authSlice.reducer;
+export const authReducer = authSlice.reducer;

@@ -34,11 +34,6 @@ const documentsSlice = createSlice({
       state.error = action.payload;
       state.loading = false;
     },
-    clearDocuments: (state) => {
-      state.items = [];
-      state.loading = true;
-      state.error = null;
-    },
   },
 });
 
@@ -48,7 +43,6 @@ export const {
   patchDocument,
   removeDocument,
   setDocumentsError,
-  clearDocuments,
 } = documentsSlice.actions;
 
-export default documentsSlice.reducer;
+export const documentsReducer = documentsSlice.reducer;

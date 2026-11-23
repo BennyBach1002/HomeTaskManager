@@ -17,4 +17,4 @@ function SkeletonScreen() {
   );
 }
 
-export default SkeletonScreen;
+export { SkeletonScreen };

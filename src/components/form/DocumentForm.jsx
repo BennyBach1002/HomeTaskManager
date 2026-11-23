@@ -484,4 +484,4 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
   );
 }
 
-export default DocumentForm;
+export { DocumentForm };

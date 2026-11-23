@@ -2,7 +2,7 @@ import { Alert } from "../../components/Alert";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "../../i18n.js";
-import TablerIcon from "../../components/TablerIcon";
+import { TablerIcon } from "../../components/TablerIcon";
 import {
   loadAqaraSwitches,
   toggleAqaraSwitch,

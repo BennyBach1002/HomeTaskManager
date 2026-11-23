@@ -1,4 +1,4 @@
-import TablerIcon from "./TablerIcon";
+import { TablerIcon } from "./TablerIcon";
 
 // Full class names are listed so Tailwind can detect them at build time.
 const TYPES = {

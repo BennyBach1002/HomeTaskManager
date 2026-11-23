@@ -2,9 +2,9 @@ import { Alert } from "../../components/Alert";
 import { useTranslation } from "../../i18n.js";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import TablerIcon from "../../components/TablerIcon";
+import { TablerIcon } from "../../components/TablerIcon";
 import { loginWithEmail } from "../../services/firebase";
-import AuthPageLayout from "./AuthPageLayout";
+import { AuthPageLayout } from "./AuthPageLayout";
 import { getAuthErrorMessage } from "./authErrorMessages";
 
 // How long to wait for the app to load the signed-in profile before giving
@@ -183,4 +183,4 @@ function LoginPage() {
   );
 }
 
-export default LoginPage;
+export { LoginPage };

@@ -1,5 +1,5 @@
 import { useTranslation } from "../i18n.js";
-import FormDialog from "./form/FormDialog.jsx";
+import { FormDialog } from "./form/FormDialog.jsx";
 
 export function ConfirmDialog({
   title,
