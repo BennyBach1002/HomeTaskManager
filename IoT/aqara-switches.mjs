@@ -4,6 +4,9 @@ import { readSession, saveSession } from './aqara-session.mjs';
 
 const FUNCTION_CODE = 'Output';
 const TRAIT_CODE = 'OnOff';
+const LABEL_FUNCTION = 'EndpointLabel'; // the name set for each channel in the Aqara app
+const LABEL_TRAIT = 'EndpointName';
+const MAX_TRAITS_PER_QUERY = 50;
 const ENERGY_FUNCTION = 'EnergyManagement';
 const ENERGY_TRAITS = { CurrentPower: 'currentPower', CumulativeEnergyConsumption: 'cumulativeEnergy' };
 const REFRESH_MARGIN_MS = 7 * 24 * 60 * 60 * 1000; // tokens last 30 days at most, so refresh in the last week
@@ -81,6 +84,20 @@ export function createSwitchService(client) {
 
   const switchEndpoints = async (model, accessToken) => (await modelLayout(model, accessToken)).switches;
 
+  // spec.query.trait accepts at most 50 traits, so ask in chunks.
+  async function queryTraits(traits, accessToken) {
+    const rows = [];
+    for (let i = 0; i < traits.length; i += MAX_TRAITS_PER_QUERY) {
+      const result = await client.call(
+        'spec.query.trait',
+        { traits: traits.slice(i, i + MAX_TRAITS_PER_QUERY) },
+        accessToken,
+      );
+      rows.push(...(result.data || result || []));
+    }
+    return rows;
+  }
+
   async function listSwitches(store = localStore) {
     return withToken(store, async (accessToken) => {
       const devices = (await client.call('query.device.info', { pageNum: 1, pageSize: 50 }, accessToken)).data || [];
@@ -101,6 +118,7 @@ export function createSwitchService(client) {
             model: device.model,
             channel: index + 1,
             channels: endpoints.length,
+            label: null, // channel name from the Aqara app, e.g. "Đèn phòng"
             online: device.state === 1,
             on: null,
             currentPower: null, // watts, for the whole device (same on every channel)
@@ -109,16 +127,36 @@ export function createSwitchService(client) {
         });
       }
       if (switches.length) {
-        const traits = switches.map((s) => ({
-          deviceId: s.did,
-          endpointId: s.endpointId,
-          functionCode: FUNCTION_CODE,
-          traitCode: TRAIT_CODE,
-        }));
-        const result = await client.call('spec.query.trait', { traits }, accessToken);
-        for (const row of result.data || result || []) {
+        const onOffRows = await queryTraits(
+          switches.map((s) => ({
+            deviceId: s.did,
+            endpointId: s.endpointId,
+            functionCode: FUNCTION_CODE,
+            traitCode: TRAIT_CODE,
+          })),
+          accessToken,
+        );
+        for (const row of onOffRows) {
           const match = switches.find((s) => s.did === row.deviceId && s.endpointId === row.endpointId);
           if (match && typeof row.value === 'boolean') match.on = row.value;
+        }
+        try {
+          const labelRows = await queryTraits(
+            switches.map((s) => ({
+              deviceId: s.did,
+              endpointId: s.endpointId,
+              functionCode: LABEL_FUNCTION,
+              traitCode: LABEL_TRAIT,
+            })),
+            accessToken,
+          );
+          for (const row of labelRows) {
+            const match = switches.find((s) => s.did === row.deviceId && s.endpointId === row.endpointId);
+            if (match && typeof row.value === 'string' && row.value.trim()) match.label = row.value.trim();
+          }
+        } catch (err) {
+          // Channel names are optional: a failed read must not hide the switches.
+          if (TOKEN_ERRORS.has(err.code)) throw err;
         }
       }
       if (energyReads.length) {

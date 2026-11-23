@@ -22,7 +22,7 @@ const TASK_FIELDS = [
 const EXPENSE_FIELDS = ["amount", "category", "paidAt", "paidBy", "note"];
 const DOCUMENT_FIELDS = ["title", "category", "amount", "dueDate", "status"];
 const METER_OMIT = ["id", "householdId", "createdBy", "createdAt", "updatedAt"];
-const SWITCH_FIELDS = ["id", "name", "channel", "channels", "online", "on"];
+const SWITCH_FIELDS = ["id", "name", "label", "channel", "channels", "online", "on"];
 
 function pick(item, fields) {
   return Object.fromEntries(
