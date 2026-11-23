@@ -3,10 +3,10 @@ import { useTranslation } from "../../i18n.js";
 import { useDispatch, useSelector } from "react-redux";
 import { selectIsAdmin } from "../../store/authSlice.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import AppLayout from "../../components/AppLayout.jsx";
-import SkeletonScreen from "../../components/SkeletonScreen.jsx";
-import TablerIcon from "../../components/TablerIcon.jsx";
-import ErrorScreen from "../../components/ErrorScreen.jsx";
+import { AppLayout } from "../../components/AppLayout.jsx";
+import { SkeletonScreen } from "../../components/SkeletonScreen.jsx";
+import { TablerIcon } from "../../components/TablerIcon.jsx";
+import { ErrorScreen } from "../../components/ErrorScreen.jsx";
 import { getLocale } from "../../i18n.js";
 import {
   deleteDocument,
@@ -14,7 +14,7 @@ import {
 } from "../../services/firebase/index.js";
 import { patchDocument, removeDocument } from "../../store/documentsSlice.js";
 import { ConfirmDialog } from "../../components/ConfirmDialog.jsx";
-import FormDialog from "../../components/form/FormDialog.jsx";
+import { FormDialog } from "../../components/form/FormDialog.jsx";
 import { ExpenseForm } from "../../components/form/ExpenseForm.jsx";
 import { formatMoney } from "../../services/finance/currency.js";
 import { formatDate } from "../../services/finance/dates.js";
@@ -382,4 +382,4 @@ function DocumentDetailPage() {
   );
 }
 
-export default DocumentDetailPage;
+export { DocumentDetailPage };

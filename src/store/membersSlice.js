@@ -31,4 +31,4 @@ export const {
   setMembersError,
   clearMembers,
 } = membersSlice.actions;
-export default membersSlice.reducer;
+export const membersReducer = membersSlice.reducer;

@@ -2,9 +2,9 @@ import { Alert } from "../../components/Alert";
 import { useTranslation } from "../../i18n.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import TablerIcon from "../../components/TablerIcon";
+import { TablerIcon } from "../../components/TablerIcon";
 import { registerWithEmail } from "../../services/firebase";
-import AuthPageLayout from "./AuthPageLayout";
+import { AuthPageLayout } from "./AuthPageLayout";
 import { getAuthErrorMessage } from "./authErrorMessages";
 
 function RegisterPage() {
@@ -149,4 +149,4 @@ function RegisterPage() {
   );
 }
 
-export default RegisterPage;
+export { RegisterPage };

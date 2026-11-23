@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import TablerIcon from "./TablerIcon.jsx";
+import { TablerIcon } from "./TablerIcon.jsx";
 import { TaskStatusIcon } from "./TaskStatusIcon.jsx";
 
 const VARIANTS = {

@@ -4,14 +4,14 @@ import { useDispatch, useSelector } from "react-redux";
 import { selectIsAdmin } from "../../store/authSlice.js";
 import { createSelector } from "@reduxjs/toolkit";
 import { Link } from "react-router-dom";
-import AppLayout from "../../components/AppLayout.jsx";
-import SkeletonScreen from "../../components/SkeletonScreen.jsx";
-import FormDialog from "../../components/form/FormDialog.jsx";
-import DocumentForm from "../../components/form/DocumentForm.jsx";
+import { AppLayout } from "../../components/AppLayout.jsx";
+import { SkeletonScreen } from "../../components/SkeletonScreen.jsx";
+import { FormDialog } from "../../components/form/FormDialog.jsx";
+import { DocumentForm } from "../../components/form/DocumentForm.jsx";
 import { addDocument } from "../../store/documentsSlice.js";
 import { createDocument } from "../../services/firebase/index.js";
-import TablerIcon from "../../components/TablerIcon.jsx";
-import ErrorScreen from "../../components/ErrorScreen.jsx";
+import { TablerIcon } from "../../components/TablerIcon.jsx";
+import { ErrorScreen } from "../../components/ErrorScreen.jsx";
 import { getLocale } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
 import { formatDate } from "../../services/finance/dates.js";
@@ -293,4 +293,4 @@ function DocumentsPage() {
   );
 }
 
-export default DocumentsPage;
+export { DocumentsPage };

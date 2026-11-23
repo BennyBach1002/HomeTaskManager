@@ -1,4 +1,4 @@
-import BottomNav from "./BottomNav";
+import { BottomNav } from "./BottomNav";
 
 function Header({ children }) {
   return (
@@ -33,4 +33,4 @@ function AppLayout({ header, contentClassName = "", children }) {
   );
 }
 
-export default AppLayout;
+export { AppLayout };

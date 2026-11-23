@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../../services/firebase", () => ({ loginWithEmail: vi.fn() }));
 
 import { loginWithEmail } from "../../../services/firebase";
-import LoginPage from "../LoginPage";
+import { LoginPage } from "../LoginPage";
 
 function renderLogin() {
   render(

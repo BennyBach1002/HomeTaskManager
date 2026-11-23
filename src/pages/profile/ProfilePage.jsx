@@ -4,9 +4,9 @@ import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { convertHeicToJpeg, isHeicFile } from "../../services/images/heic.js";
-import i18n from "../../i18n.js";
-import AppLayout from "../../components/AppLayout.jsx";
-import TablerIcon from "../../components/TablerIcon.jsx";
+import { i18n } from "../../i18n.js";
+import { AppLayout } from "../../components/AppLayout.jsx";
+import { TablerIcon } from "../../components/TablerIcon.jsx";
 import { setTheme } from "../../store/themeSlice.js";
 import { setAuthUser } from "../../store/authSlice.js";
 import { signOutUser, uploadProfilePicture } from "../../services/firebase/index.js";
@@ -352,4 +352,4 @@ function ProfilePage() {
   );
 }
 
-export default ProfilePage;
+export { ProfilePage };

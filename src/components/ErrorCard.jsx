@@ -1,5 +1,5 @@
 import { useTranslation } from "../i18n";
-import TablerIcon from "./TablerIcon";
+import { TablerIcon } from "./TablerIcon";
 
 // Section-level load error: icon, message and a way to retry.
 export function ErrorCard({

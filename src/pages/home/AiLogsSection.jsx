@@ -1,7 +1,7 @@
 import { Alert } from "../../components/Alert.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import TablerIcon from "../../components/TablerIcon.jsx";
+import { TablerIcon } from "../../components/TablerIcon.jsx";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { observeAiLogs } from "../../services/firebase/aiLogs.js";
 

@@ -1,7 +1,7 @@
 import { useTranslation } from "../../i18n.js";
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import FormDialog from "../../components/form/FormDialog.jsx";
+import { FormDialog } from "../../components/form/FormDialog.jsx";
 import { createTask } from "../../services/firebase/index.js";
 
 const TASK_CATEGORIES = [
@@ -102,7 +102,6 @@ export function AddTaskDialog({ onClose }) {
           <input
             className="input input-bordered w-full"
             type="date"
-            class="input"
             value={dueDate}
             onChange={(event) => setDueDate(event.target.value)}
           />

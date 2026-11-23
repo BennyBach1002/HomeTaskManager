@@ -4,13 +4,13 @@ import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { configureStore } from "@reduxjs/toolkit";
-import authReducer from "../../store/authSlice";
+import { authReducer } from "../../store/authSlice";
 
 // Never touch real Firebase: the barrel is replaced wholesale.
 vi.mock("../../services/firebase", () => ({ signOutUser: vi.fn() }));
 
 import { signOutUser } from "../../services/firebase";
-import ErrorScreen from "../ErrorScreen";
+import { ErrorScreen } from "../ErrorScreen";
 
 function renderScreen(props) {
   const store = configureStore({ reducer: { auth: authReducer } });

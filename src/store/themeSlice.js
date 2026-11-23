@@ -37,4 +37,4 @@ const themeSlice = createSlice({
 });
 
 export const { setTheme, toggleTheme } = themeSlice.actions;
-export default themeSlice.reducer;
+export const themeReducer = themeSlice.reducer;

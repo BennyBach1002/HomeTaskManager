@@ -2,7 +2,7 @@ import { getLocale, useTranslation } from "../i18n.js";
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import TablerIcon from "./TablerIcon";
+import { TablerIcon } from "./TablerIcon";
 import { markNotificationRead } from "../services/firebase";
 import { getNotificationMessage, getNotificationTitle } from "../notificationText";
 
@@ -154,4 +154,4 @@ function NotificationBell() {
   );
 }
 
-export default NotificationBell;
+export { NotificationBell };

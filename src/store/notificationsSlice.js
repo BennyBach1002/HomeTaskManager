@@ -36,4 +36,4 @@ export const {
   clearNotifications,
 } = notificationsSlice.actions;
 
-export default notificationsSlice.reducer;
+export const notificationsReducer = notificationsSlice.reducer;

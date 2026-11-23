@@ -153,11 +153,9 @@
   "Your name": "您的姓名",
   "Your theme choice is saved on this browser.": "您的主题选择已保存在此浏览器中。",
   "You’re all caught up.": "已全部查看。",
-  "complete": "已完成",
   "e.g. Electricity bill": "例如：电费账单",
   "e.g. USD": "例如：USD",
   "name@example.com": "name@example.com",
-  "of": "项，共",
   "or continue with": "或使用以下方式继续",
   "unread": "条未读",
   "–": "–",
@@ -470,5 +468,24 @@
       "openChat": "打开 AI 聊天",
       "openChatShort": "打开聊天"
     }
-  }
+  },
+  "Could not process selected images. Please try again.": "无法处理所选图片。请重试。",
+  "Open image preview": "打开图片预览",
+  "Search by name": "按名称搜索",
+  "No documents match your search": "没有符合搜索条件的文档",
+  "Household spending": "家庭支出",
+  "Monthly spending": "每月支出",
+  "Roles and access": "角色与权限",
+  "Task, bill, and home alerts": "任务、账单和家庭提醒",
+  "Failed to delete task. Please try again.": "删除任务失败。请重试。",
+  "{{done}} of {{total}} complete": "已完成 {{done}} / {{total}}",
+  "Cleaning": "清洁",
+  "Laundry": "洗衣",
+  "Trash & Recycling": "垃圾与回收",
+  "Maintenance & Repairs": "维护与维修",
+  "Garden & Outdoor": "花园与户外",
+  "Bills & Admin": "账单与行政",
+  "Kids & Family": "孩子与家庭",
+  "Errands": "跑腿杂务",
+  "Organizing": "整理收纳"
 }

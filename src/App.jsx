@@ -8,22 +8,21 @@ import {
   Route,
   Routes,
 } from "react-router-dom";
-import HomePage from "./pages/home/HomePage";
-import MyTasksPage from "./pages/task/MyTasksPage.jsx";
-import TaskDetailPage from "./pages/task/TaskDetailPage.jsx";
+import { HomePage } from "./pages/home/HomePage";
+import { MyTasksPage } from "./pages/task/MyTasksPage.jsx";
+import { TaskDetailPage } from "./pages/task/TaskDetailPage.jsx";
 import { MeterPage } from "./pages/utility/MeterPage.jsx";
-import DocumentsPage from "./pages/document/DocumentsPage.jsx";
-import DocumentDetailPage from "./pages/document/DocumentDetailPage.jsx";
-import ProfilePage from "./pages/profile/ProfilePage.jsx";
-import NotificationsPage from "./pages/profile/NotificationsPage.jsx";
-import HouseholdMembersPage from "./pages/profile/HouseholdMembersPage.jsx";
-import FinancePage from "./pages/financial/FinancePage.jsx";
+import { DocumentsPage } from "./pages/document/DocumentsPage.jsx";
+import { DocumentDetailPage } from "./pages/document/DocumentDetailPage.jsx";
+import { ProfilePage } from "./pages/profile/ProfilePage.jsx";
+import { NotificationsPage } from "./pages/profile/NotificationsPage.jsx";
+import { HouseholdMembersPage } from "./pages/profile/HouseholdMembersPage.jsx";
+import { FinancePage } from "./pages/financial/FinancePage.jsx";
 import { SmartHomePage } from "./pages/smarthome/SmartHomePage.jsx";
 import { ChatPage } from "./pages/chat/ChatPage.jsx";
-import ErrorScreen from "./components/ErrorScreen";
+import { ErrorScreen } from "./components/ErrorScreen";
 import { store } from "./store/store";
-// import "./App.css";
-import SkeletonScreen from "./components/SkeletonScreen";
+import { SkeletonScreen } from "./components/SkeletonScreen";
 import {
   getAllDocuments,
   getUserProfile,
@@ -69,9 +68,15 @@ import {
   setNotificationsLoading,
 } from "./store/notificationsSlice";
 
-const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
-const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
-const ResetPasswordPage = lazy(() => import("./pages/auth/ResetPasswordPage"));
+const LoginPage = lazy(() =>
+  import("./pages/auth/LoginPage").then((module) => ({ default: module.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import("./pages/auth/RegisterPage").then((module) => ({ default: module.RegisterPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import("./pages/auth/ResetPasswordPage").then((module) => ({ default: module.ResetPasswordPage })),
+);
 
 function AuthLoading() {
   const { t } = useTranslation();
@@ -358,4 +363,4 @@ function App() {
   );
 }
 
-export default App;
+export { App };

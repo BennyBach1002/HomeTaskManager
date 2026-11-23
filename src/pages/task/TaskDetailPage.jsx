@@ -3,15 +3,15 @@ import { useTranslation } from "../../i18n.js";
 import { useDispatch, useSelector } from "react-redux";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import AppLayout from "../../components/AppLayout.jsx";
-import SkeletonScreen from "../../components/SkeletonScreen.jsx";
+import { AppLayout } from "../../components/AppLayout.jsx";
+import { SkeletonScreen } from "../../components/SkeletonScreen.jsx";
 import {
   completeTask,
   deleteTask,
   updateTask,
 } from "../../services/firebase/index.js";
 import { ConfirmDialog } from "../../components/ConfirmDialog.jsx";
-import FormDialog from "../../components/form/FormDialog.jsx";
+import { FormDialog } from "../../components/form/FormDialog.jsx";
 import { ExpenseForm } from "../../components/form/ExpenseForm.jsx";
 import {
   taskFinanceCategory,
@@ -19,8 +19,8 @@ import {
 } from "../../services/finance/categories.js";
 import { formatMoney } from "../../services/finance/currency.js";
 import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
-import TablerIcon from "../../components/TablerIcon.jsx";
-import ErrorScreen from "../../components/ErrorScreen.jsx";
+import { TablerIcon } from "../../components/TablerIcon.jsx";
+import { ErrorScreen } from "../../components/ErrorScreen.jsx";
 import { getLocale } from "../../i18n.js";
 import { formatDate, formatRelativeDays } from "../../services/finance/dates.js";
 import { removeTask } from "../../store/tasksSlice.js";
@@ -507,4 +507,4 @@ function TaskDetailPage() {
   );
 }
 
-export default TaskDetailPage;
+export { TaskDetailPage };

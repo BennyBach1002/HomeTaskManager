@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import reducer, {
-  clearMembers,
-  setMembers,
-  setMembersError,
-  setMembersLoading,
-} from "../membersSlice";
+import { membersReducer as reducer, clearMembers, setMembers, setMembersError, setMembersLoading } from "../membersSlice";
 
 describe("members slice", () => {
   it("starts loading with no members", () => {

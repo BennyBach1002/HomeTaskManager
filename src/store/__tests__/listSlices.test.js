@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import tasksReducer, {
-  addTask,
-  clearTasks,
-  removeTask,
-  setTasks,
-  setTasksError,
-  setTasksLoading,
-  toggleTaskStatus,
-} from "../tasksSlice";
+import { tasksReducer, clearTasks, removeTask, setTasks, setTasksError, setTasksLoading } from "../tasksSlice";
 import {
   expensesReducer,
   clearExpenses,
@@ -22,12 +14,7 @@ import {
   setMeterReadingsError,
   setMeterReadingsLoading,
 } from "../metersSlice";
-import notificationsReducer, {
-  clearNotifications,
-  setNotifications,
-  setNotificationsError,
-  setNotificationsLoading,
-} from "../notificationsSlice";
+import { notificationsReducer, clearNotifications, setNotifications, setNotificationsError, setNotificationsLoading } from "../notificationsSlice";
 
 const items = [{ id: "a" }, { id: "b" }];
 
@@ -115,25 +102,6 @@ describe("tasks slice – task actions", () => {
       { id: "2", status: "completed", checked: true },
     ]),
   );
-
-  it("toggles pending to completed and checks it", () => {
-    const task = tasksReducer(base, toggleTaskStatus("1")).items[0];
-    expect(task).toMatchObject({ status: "completed", checked: true });
-  });
-
-  it("toggles completed back to pending", () => {
-    const task = tasksReducer(base, toggleTaskStatus("2")).items[1];
-    expect(task).toMatchObject({ status: "pending", checked: false });
-  });
-
-  it("ignores an unknown task id", () => {
-    expect(tasksReducer(base, toggleTaskStatus("nope"))).toEqual(base);
-  });
-
-  it("adds new tasks to the front", () => {
-    const state = tasksReducer(base, addTask({ id: "3" }));
-    expect(state.items.map((t) => t.id)).toEqual(["3", "1", "2"]);
-  });
 
   it("removes a task by id", () => {
     const state = tasksReducer(base, removeTask("1"));

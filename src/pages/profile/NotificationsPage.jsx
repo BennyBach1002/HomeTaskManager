@@ -2,9 +2,9 @@ import { getLocale, useTranslation } from "../../i18n.js";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import AppLayout from "../../components/AppLayout.jsx";
-import TablerIcon from "../../components/TablerIcon.jsx";
-import ErrorScreen from "../../components/ErrorScreen.jsx";
+import { AppLayout } from "../../components/AppLayout.jsx";
+import { TablerIcon } from "../../components/TablerIcon.jsx";
+import { ErrorScreen } from "../../components/ErrorScreen.jsx";
 import {
   markAllNotificationsRead,
   markNotificationRead,
@@ -138,4 +138,4 @@ function NotificationsPage() {
   );
 }
 
-export default NotificationsPage;
+export { NotificationsPage };

@@ -88,4 +88,4 @@ function TablerIcon({ icon, className = "", ...props }) {
   );
 }
 
-export default TablerIcon;
+export { TablerIcon };

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import SkeletonScreen from "../SkeletonScreen";
+import { SkeletonScreen } from "../SkeletonScreen";
 
 describe("SkeletonScreen", () => {
   it("renders an accessible busy status region", () => {

@@ -5,7 +5,7 @@ import { auth } from "../firebase/client";
 // The slice keeps simple messages; this turns them into Claude API messages.
 // Assistant turns keep their raw `blocks` (text + tool_use), and the user turn that
 // answers a tool call carries `toolResults`.
-export function toApiMessages(messages) {
+function toApiMessages(messages) {
   return messages
     .map((message) => {
       if (message.toolResults) {

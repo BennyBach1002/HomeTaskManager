@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import reducer, {
-  clearAuthError,
-  clearAuthUser,
-  setAuthError,
-  setAuthLoading,
-  selectIsAdmin,
-  setAuthUser,
-} from "../authSlice";
+import { authReducer as reducer, clearAuthError, clearAuthUser, setAuthError, setAuthLoading, selectIsAdmin, setAuthUser } from "../authSlice";
 
 const initial = reducer(undefined, { type: "@@init" });
 

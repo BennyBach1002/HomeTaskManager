@@ -31,3 +31,28 @@ Optional: `AQARA_REGION` (default `sg`), `AQARA_ACCOUNT`.
 $env:AQARA_ACCESS_TOKEN = "<token printed by aqara-setup.mjs>"
 node --env-file=.env IoT/aqara-resources.mjs
 ```
+
+## Check scripts (read only)
+
+Each one uses the local Aqara session (`IoT/.aqara-session.json`, or `AQARA_ACCESS_TOKEN` and `AQARA_REFRESH_TOKEN` in the environment) and prints a table. None of them changes a device.
+
+```powershell
+node --env-file=.env IoT/aqara-switches-check.mjs   # every on/off switch: name, channel, online, on, power
+node --env-file=.env IoT/aqara-rooms-check.mjs      # every room, how many devices it holds, and which device is in which room
+node --env-file=.env IoT/aqara-traits.mjs           # each device's traits and current values
+```
+
+If a token has expired, run `aqara-switches-check.mjs` first. It refreshes the session.
+
+`aqara-subscribe.mjs` is a one-off setup step, not a check. It subscribes every on/off switch to Aqara message push. It is safe to run again.
+
+```powershell
+node --env-file=.env IoT/aqara-subscribe.mjs
+```
+
+## Modules used by the app
+
+- `aqara-api.mjs` is the `/api/aqara/*` handler. The Vite dev middleware (`aqara-vite-plugin.mjs`) and the Vercel functions in `api/aqara/` both use it. It checks the caller's Firebase sign-in token first.
+- `aqara-switches.mjs` lists and toggles switches. It also reads each channel's name and each device's room from Aqara.
+- `aqara-session.mjs` keeps the session in a local file or in the environment. `aqara-firestore.mjs` keeps it in Firestore at `households/{householdId}/apis/aqara`.
+- Tests are in `IoT/__tests__/` and run with `npm test`.

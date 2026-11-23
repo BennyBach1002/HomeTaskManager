@@ -64,4 +64,4 @@ function ErrorScreen({ message, onRetry = () => window.location.reload() }) {
   );
 }
 
-export default ErrorScreen;
+export { ErrorScreen };
