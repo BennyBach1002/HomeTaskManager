@@ -19,18 +19,28 @@ const renderCard = (props) =>
   render(<SwitchCard item={item(props)} pending={false} error={null} onToggle={vi.fn()} />);
 
 describe("SwitchCard title", () => {
-  it("shows the channel name from the Aqara app for a device with several channels", () => {
+  it("shows the channel name from the Aqara app, then the device it belongs to", () => {
     renderCard({ label: "Đèn phòng" });
-    expect(screen.getByRole("heading", { name: "Nhóm đèn Bang · Đèn phòng" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Đèn phòng - Nhóm đèn Bang" })).toBeInTheDocument();
   });
 
-  it("falls back to the channel number when Aqara has no name", () => {
+  it("does the same for a device with a single channel", () => {
+    renderCard({ channels: 1, name: "Nhóm đèn Nicky", label: "Đèn phòng" });
+    expect(screen.getByRole("heading", { name: "Đèn phòng - Nhóm đèn Nicky" })).toBeInTheDocument();
+  });
+
+  it("falls back to the channel number when a multi-channel device has no name", () => {
     renderCard({ label: null, channel: 2 });
-    expect(screen.getByRole("heading", { name: "Nhóm đèn Bang · Channel 2" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Channel 2 - Nhóm đèn Bang" })).toBeInTheDocument();
   });
 
-  it("shows only the device name when it has a single channel", () => {
-    renderCard({ channels: 1, label: "Đèn phòng" });
+  it("shows only the device name for a single channel with no name", () => {
+    renderCard({ channels: 1, label: null });
     expect(screen.getByRole("heading", { name: "Nhóm đèn Bang" })).toBeInTheDocument();
+  });
+
+  it("uses the same title for the switch's accessible name", () => {
+    renderCard({ label: "Đèn phòng" });
+    expect(screen.getByRole("checkbox", { name: "Turn Đèn phòng - Nhóm đèn Bang on or off" })).toBeInTheDocument();
   });
 });

@@ -26,11 +26,12 @@ function errorMessage(t, error) {
 
 export function SwitchCard({ item, pending, error, onToggle }) {
   const { t } = useTranslation();
-  // A device with several channels shows each channel's name from the Aqara app.
-  const label =
-    item.channels > 1
-      ? `${item.name} · ${item.label || t("Channel {{n}}", { n: item.channel })}`
-      : item.name;
+  // "Switch name - group": the channel's name from the Aqara app, then the device it belongs to.
+  // Without a name, a device with several channels falls back to "Channel N".
+  const channelName =
+    item.label ||
+    (item.channels > 1 ? t("Channel {{n}}", { n: item.channel }) : null);
+  const title = channelName ? `${channelName} - ${item.name}` : item.name;
   const unknown = item.on === null;
   const isActive = item.on === true && item.online;
   const disabled = !item.online || unknown || pending;
@@ -56,7 +57,7 @@ export function SwitchCard({ item, pending, error, onToggle }) {
             />
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="truncate font-semibold text-base-content">{label}</h3>
+            <h3 className="truncate font-semibold text-base-content">{title}</h3>
             <p className="truncate text-sm text-base-content/60">
               {!item.online
                 ? t("Offline")
@@ -79,7 +80,7 @@ export function SwitchCard({ item, pending, error, onToggle }) {
               className="switch switch-primary"
               checked={item.on === true}
               disabled={disabled}
-              aria-label={t("Turn {{name}} on or off", { name: label })}
+              aria-label={t("Turn {{name}} on or off", { name: title })}
               onChange={() => onToggle(item)}
             />
           )}
