@@ -36,7 +36,7 @@ export {
 } from "./tasks";
 
 export {
-  getAllDocuments,
+  observeDocuments,
   createDocument,
   deleteDocument,
 } from "./documents";

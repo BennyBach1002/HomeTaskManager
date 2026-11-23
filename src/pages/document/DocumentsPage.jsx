@@ -1,6 +1,6 @@
 import { useTranslation } from "../../i18n.js";
 import { useEffect, useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { selectIsAdmin } from "../../store/authSlice.js";
 import { createSelector } from "@reduxjs/toolkit";
 import { Link } from "react-router-dom";
@@ -8,7 +8,6 @@ import { AppLayout } from "../../components/AppLayout.jsx";
 import { SkeletonScreen } from "../../components/SkeletonScreen.jsx";
 import { FormDialog } from "../../components/form/FormDialog.jsx";
 import { DocumentForm } from "../../components/form/DocumentForm.jsx";
-import { addDocument } from "../../store/documentsSlice.js";
 import { createDocument } from "../../services/firebase/index.js";
 import { TablerIcon } from "../../components/TablerIcon.jsx";
 import { ErrorScreen } from "../../components/ErrorScreen.jsx";
@@ -68,7 +67,6 @@ function DocumentsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const dispatch = useDispatch();
   const documents = useSelector((state) => state.documents.items);
   const documentsLoading = useSelector((state) => state.documents.loading);
   const documentsError = useSelector((state) => state.documents.error);
@@ -102,12 +100,11 @@ function DocumentsPage() {
   }, [sortedDocuments, debouncedSearch]);
 
   async function handleAddDocument(values) {
-    const created = await createDocument({
+    await createDocument({
       ...values,
       householdId: user?.householdId,
       createdBy: user?.uid,
     });
-    dispatch(addDocument(created));
     setIsFormOpen(false);
   }
 

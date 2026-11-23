@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "../../i18n.js";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { selectIsAdmin } from "../../store/authSlice.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AppLayout } from "../../components/AppLayout.jsx";
@@ -12,7 +12,6 @@ import {
   deleteDocument,
   markDocumentPaid,
 } from "../../services/firebase/index.js";
-import { patchDocument, removeDocument } from "../../store/documentsSlice.js";
 import { ConfirmDialog } from "../../components/ConfirmDialog.jsx";
 import { FormDialog } from "../../components/form/FormDialog.jsx";
 import { ExpenseForm } from "../../components/form/ExpenseForm.jsx";
@@ -63,7 +62,6 @@ function DocumentDetailPage() {
   const { t } = useTranslation();
   const locale = getLocale();
   const { id } = useParams();
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   // Modal open/close state
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -89,10 +87,7 @@ function DocumentDetailPage() {
     (isRecurringBill(document) || document.amount != null);
 
   const handleMarkPaid = async (payment) => {
-    const { documentUpdates } = await markDocumentPaid(document, payment, {
-      createdBy: user.uid,
-    });
-    dispatch(patchDocument({ id: document.id, changes: documentUpdates }));
+    await markDocumentPaid(document, payment, { createdBy: user.uid });
     setIsPayOpen(false);
   };
 
@@ -101,13 +96,10 @@ function DocumentDetailPage() {
   // is undefined while loading, for a bad link, or right after deleting.
   const handleDelete = async (target) => {
     try {
-      // 1. Delete from Firebase Firestore & Storage
+      // 1. Delete from Firebase Firestore & Storage. The listener drops it from the list.
       await deleteDocument(target.id, target.images);
 
-      // 2. Remove from Redux state
-      dispatch(removeDocument(target.id));
-
-      // 3. Close modal & navigate back
+      // 2. Close modal & navigate back
       setIsDeleteModalOpen(false);
       navigate("/documents");
     } catch (err) {

@@ -14,7 +14,7 @@ vi.mock("../services/firebase", () => ({
   observeMeterReadings: vi.fn(() => () => {}),
   observeNotifications: vi.fn(() => () => {}),
   observeTasks: vi.fn(() => () => {}),
-  getAllDocuments: vi.fn(),
+  observeDocuments: vi.fn(() => () => {}),
   signOutUser: vi.fn(),
   loginWithEmail: vi.fn(),
   registerWithEmail: vi.fn(),

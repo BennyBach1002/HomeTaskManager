@@ -1,6 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-// Firestore is fetched once per household; mutations update this cached list.
+// Mirrors the household's documents. A Firestore listener in App.jsx keeps it
+// current, so every account sees a change as soon as it is saved.
 const documentsSlice = createSlice({
   name: "documents",
   initialState: {
@@ -14,35 +15,27 @@ const documentsSlice = createSlice({
       state.loading = false;
       state.error = null;
     },
-    addDocument: (state, action) => {
-      state.items = [
-        action.payload,
-        ...state.items.filter((item) => item.id !== action.payload.id),
-      ];
-    },
-    // Expects { id, changes } and merges the changed fields into the cached document.
-    patchDocument: (state, action) => {
-      const { id, changes } = action.payload;
-      const document = state.items.find((item) => item.id === id);
-      if (document) Object.assign(document, changes);
-    },
-    removeDocument: (state, action) => {
-      // Expects action.payload to be the document ID string (e.g., dispatch(removeDocument(documentId)))
-      state.items = state.items.filter((item) => item.id !== action.payload);
+    setDocumentsLoading: (state) => {
+      state.loading = true;
+      state.error = null;
     },
     setDocumentsError: (state, action) => {
       state.error = action.payload;
       state.loading = false;
+    },
+    clearDocuments: (state) => {
+      state.items = [];
+      state.loading = true;
+      state.error = null;
     },
   },
 });
 
 export const {
   setDocuments,
-  addDocument,
-  patchDocument,
-  removeDocument,
+  setDocumentsLoading,
   setDocumentsError,
+  clearDocuments,
 } = documentsSlice.actions;
 
 export const documentsReducer = documentsSlice.reducer;
