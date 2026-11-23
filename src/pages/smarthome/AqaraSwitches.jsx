@@ -26,9 +26,10 @@ function errorMessage(t, error) {
 
 export function SwitchCard({ item, pending, error, onToggle }) {
   const { t } = useTranslation();
+  // A device with several channels shows each channel's name from the Aqara app.
   const label =
     item.channels > 1
-      ? `${item.name} · ${t("Channel {{n}}", { n: item.channel })}`
+      ? `${item.name} · ${item.label || t("Channel {{n}}", { n: item.channel })}`
       : item.name;
   const unknown = item.on === null;
   const isActive = item.on === true && item.online;
