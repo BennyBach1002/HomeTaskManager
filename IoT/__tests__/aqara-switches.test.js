@@ -6,12 +6,25 @@ const endpoint = (endpointId) => ({
   functions: [{ functionCode: "Output", traits: [{ traitCode: "OnOff" }] }],
 });
 
-// A fake Aqara client. `names` maps "did:endpointId" to the name set in the Aqara app.
-function fakeClient({ devices, models, names = {}, failNames = false }) {
+// A fake Aqara client. `names` and `rooms` map "did:endpointId" to the channel name and the channel's
+// room name. `positions` is the account layout: its homes and the rooms inside each home.
+function fakeClient({
+  devices,
+  models,
+  names = {},
+  rooms = {},
+  positions = { homes: [], rooms: {} },
+  failNames = false,
+  failPositions = false,
+}) {
   const calls = [];
   const call = async (intent, data) => {
     calls.push({ intent, data });
     if (intent === "query.device.info") return { data: devices };
+    if (intent === "query.position.info") {
+      if (failPositions) throw Object.assign(new Error("Params error"), { code: 302 });
+      return { data: data.parentPositionId ? (positions.rooms[data.parentPositionId] ?? []) : positions.homes };
+    }
     if (intent === "spec.query.qlinkmodel.config") {
       return { data: Object.fromEntries(data.models.map((m) => [m, { endpoints: models[m] ?? [] }])) };
     }
@@ -21,8 +34,9 @@ function fakeClient({ devices, models, names = {}, failNames = false }) {
         if (t.functionCode === "Output") rows.push({ ...t, value: true });
         if (t.functionCode === "EndpointLabel") {
           if (failNames) throw Object.assign(new Error("Params error"), { code: 302 });
-          const name = names[`${t.deviceId}:${t.endpointId}`];
-          if (name !== undefined) rows.push({ ...t, value: name });
+          const source = t.traitCode === "EndpointRoomName" ? rooms : names;
+          const value = source[`${t.deviceId}:${t.endpointId}`];
+          if (value !== undefined) rows.push({ ...t, value });
         }
       }
       return { data: rows };
@@ -55,6 +69,21 @@ describe("listSwitches channel names", () => {
     ]);
   });
 
+  it("uses the channel's own room name when the device has no known room", async () => {
+    const client = fakeClient({
+      devices: [twoChannelDevice, { did: "d2", model: "one", deviceName: "Hub", state: 1 }],
+      models: { two: [endpoint(2), endpoint(3)], one: [endpoint(2)] },
+      rooms: { "d1:2": "Bang", "d1:3": " Bang " },
+    });
+    const switches = await createSwitchService(client).listSwitches(store);
+
+    expect(switches.map((s) => [s.did, s.room])).toEqual([
+      ["d1", "Bang"],
+      ["d1", "Bang"],
+      ["d2", null],
+    ]);
+  });
+
   it("leaves label null when Aqara returns no name or a blank one", async () => {
     const client = fakeClient({
       devices: [twoChannelDevice],
@@ -75,9 +104,9 @@ describe("listSwitches channel names", () => {
     const switches = await createSwitchService(client).listSwitches(store);
 
     expect(switches).toHaveLength(2);
-    expect(switches.map((s) => [s.on, s.label])).toEqual([
-      [true, null],
-      [true, null],
+    expect(switches.map((s) => [s.on, s.label, s.room])).toEqual([
+      [true, null, null],
+      [true, null, null],
     ]);
   });
 
@@ -95,5 +124,85 @@ describe("listSwitches channel names", () => {
     expect(Math.max(...sizes)).toBeLessThanOrEqual(50);
     expect(switches).toHaveLength(60);
     expect(switches.every((s) => s.on === true)).toBe(true);
+  });
+});
+
+describe("listSwitches rooms", () => {
+  const positions = {
+    homes: [{ positionId: "h1", positionName: "My Home" }],
+    rooms: {
+      h1: [
+        { positionId: "r1", positionName: "Khách" },
+        { positionId: "r2", positionName: "Nicky" },
+      ],
+    },
+  };
+  const device = (did, positionId) => ({ did, model: "one", deviceName: did, state: 1, positionId });
+  const models = { one: [endpoint(2)] };
+
+  it("takes the room from the position the device is in", async () => {
+    const client = fakeClient({
+      devices: [device("d1", "r1"), device("d2", "r2")],
+      models,
+      positions,
+    });
+    const switches = await createSwitchService(client).listSwitches(store);
+
+    expect(switches.map((s) => s.room)).toEqual(["Khách", "Nicky"]);
+  });
+
+  it("prefers the device's room over the channel's own room name", async () => {
+    const client = fakeClient({
+      devices: [device("d1", "r1")],
+      models,
+      positions,
+      rooms: { "d1:2": "Somewhere else" },
+    });
+    const [item] = await createSwitchService(client).listSwitches(store);
+
+    expect(item.room).toBe("Khách");
+  });
+
+  it("does not treat a home as a room", async () => {
+    const client = fakeClient({ devices: [device("d1", "h1")], models, positions });
+    const [item] = await createSwitchService(client).listSwitches(store);
+
+    expect(item.room).toBeNull();
+  });
+
+  it("falls back to the channel's room name when the device's position is unknown", async () => {
+    const client = fakeClient({
+      devices: [device("d1", "unknown")],
+      models,
+      positions,
+      rooms: { "d1:2": "Bang" },
+    });
+    const [item] = await createSwitchService(client).listSwitches(store);
+
+    expect(item.room).toBe("Bang");
+  });
+
+  it("still returns the switches when the room lookup fails", async () => {
+    const client = fakeClient({
+      devices: [device("d1", "r1")],
+      models,
+      positions,
+      failPositions: true,
+      rooms: { "d1:2": "Bang" },
+    });
+    const switches = await createSwitchService(client).listSwitches(store);
+
+    expect(switches).toHaveLength(1);
+    expect(switches[0].room).toBe("Bang");
+  });
+
+  it("asks for the rooms once within the cache time", async () => {
+    const client = fakeClient({ devices: [device("d1", "r1")], models, positions });
+    const service = createSwitchService(client);
+    await service.listSwitches(store);
+    await service.listSwitches(store);
+
+    // One call for the homes and one for the rooms of the single home.
+    expect(client.calls.filter((c) => c.intent === "query.position.info")).toHaveLength(2);
   });
 });

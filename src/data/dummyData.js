@@ -1,33 +1,5 @@
 import docPreview from "../assets/design/screen-6.png";
 
-export const familyMembers = [
-  {
-    id: "hien",
-    name: "Hien",
-    gradient: "linear-gradient(135deg, #ffe7c8, #ffb974)",
-  },
-  {
-    id: "bang",
-    name: "Bang",
-    gradient: "linear-gradient(135deg, #8ecae6, #219ebc)",
-  },
-  {
-    id: "mai",
-    name: "Mai",
-    gradient: "linear-gradient(135deg, #d8c4ff, #a78bfa)",
-  },
-  {
-    id: "phong",
-    name: "Phong",
-    gradient: "linear-gradient(135deg, #ffd6a5, #fb8500)",
-  },
-  {
-    id: "nicky",
-    name: "Nicky",
-    gradient: "linear-gradient(135deg, #b7e4c7, #52b788)",
-  },
-];
-
 export const overviewCards = [
   {
     name: "Finance",

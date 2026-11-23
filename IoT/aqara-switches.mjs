@@ -6,7 +6,10 @@ const FUNCTION_CODE = 'Output';
 const TRAIT_CODE = 'OnOff';
 const LABEL_FUNCTION = 'EndpointLabel'; // the name set for each channel in the Aqara app
 const LABEL_TRAIT = 'EndpointName';
+const ROOM_TRAIT = 'EndpointRoomName'; // the room set for each channel in the Aqara app
 const MAX_TRAITS_PER_QUERY = 50;
+const PAGE_SIZE = 50;
+const ROOM_CACHE_MS = 5 * 60 * 1000; // rooms rarely change, so a few minutes is fresh enough
 const ENERGY_FUNCTION = 'EnergyManagement';
 const ENERGY_TRAITS = { CurrentPower: 'currentPower', CumulativeEnergyConsumption: 'cumulativeEnergy' };
 const REFRESH_MARGIN_MS = 7 * 24 * 60 * 60 * 1000; // tokens last 30 days at most, so refresh in the last week
@@ -29,6 +32,7 @@ const localStore = {
 
 export function createSwitchService(client) {
   const layoutCache = new Map(); // model -> [endpointId]
+  let roomCache = null; // { at, names: Map(positionId -> room name) }
 
   async function refresh(store, session) {
     const result = await client.call('config.auth.refreshToken', { refreshToken: session.refreshToken });
@@ -84,6 +88,29 @@ export function createSwitchService(client) {
 
   const switchEndpoints = async (model, accessToken) => (await modelLayout(model, accessToken)).switches;
 
+  async function listPositions(parentPositionId, accessToken) {
+    const positions = [];
+    for (let pageNum = 1; ; pageNum++) {
+      const data = { pageNum, pageSize: PAGE_SIZE, ...(parentPositionId && { parentPositionId }) };
+      const page = (await client.call('query.position.info', data, accessToken)).data || [];
+      positions.push(...page);
+      if (page.length < PAGE_SIZE) return positions;
+    }
+  }
+
+  // Room names by position id. Homes sit at the top level and their rooms one level below.
+  async function roomNames(accessToken) {
+    if (roomCache && Date.now() - roomCache.at < ROOM_CACHE_MS) return roomCache.names;
+    const names = new Map();
+    for (const home of await listPositions(null, accessToken)) {
+      for (const room of await listPositions(home.positionId, accessToken)) {
+        names.set(room.positionId, room.positionName);
+      }
+    }
+    roomCache = { at: Date.now(), names };
+    return names;
+  }
+
   // spec.query.trait accepts at most 50 traits, so ask in chunks.
   async function queryTraits(traits, accessToken) {
     const rows = [];
@@ -101,6 +128,13 @@ export function createSwitchService(client) {
   async function listSwitches(store = localStore) {
     return withToken(store, async (accessToken) => {
       const devices = (await client.call('query.device.info', { pageNum: 1, pageSize: 50 }, accessToken)).data || [];
+      let rooms = new Map();
+      try {
+        rooms = await roomNames(accessToken);
+      } catch (err) {
+        // Rooms are optional: a failed read must not hide the switches.
+        if (TOKEN_ERRORS.has(err.code)) throw err;
+      }
       const switches = [];
       const energyReads = []; // one per device that reports power
       for (const device of devices) {
@@ -119,6 +153,7 @@ export function createSwitchService(client) {
             channel: index + 1,
             channels: endpoints.length,
             label: null, // channel name from the Aqara app, e.g. "Đèn phòng"
+            room: rooms.get(device.positionId) ?? null, // room name from the Aqara app, e.g. "Bang"
             online: device.state === 1,
             on: null,
             currentPower: null, // watts, for the whole device (same on every channel)
@@ -141,21 +176,28 @@ export function createSwitchService(client) {
           if (match && typeof row.value === 'boolean') match.on = row.value;
         }
         try {
-          const labelRows = await queryTraits(
-            switches.map((s) => ({
-              deviceId: s.did,
-              endpointId: s.endpointId,
-              functionCode: LABEL_FUNCTION,
-              traitCode: LABEL_TRAIT,
-            })),
+          // Channel names, and rooms the device's own position did not give, are optional extras.
+          const nameRows = await queryTraits(
+            switches.flatMap((s) =>
+              [LABEL_TRAIT, ROOM_TRAIT].map((traitCode) => ({
+                deviceId: s.did,
+                endpointId: s.endpointId,
+                functionCode: LABEL_FUNCTION,
+                traitCode,
+              })),
+            ),
             accessToken,
           );
-          for (const row of labelRows) {
+          for (const row of nameRows) {
+            const field = { [LABEL_TRAIT]: 'label', [ROOM_TRAIT]: 'room' }[row.traitCode];
             const match = switches.find((s) => s.did === row.deviceId && s.endpointId === row.endpointId);
-            if (match && typeof row.value === 'string' && row.value.trim()) match.label = row.value.trim();
+            if (!field || !match || typeof row.value !== 'string' || !row.value.trim()) continue;
+            // The device's own room wins. The channel's room name only fills a gap.
+            if (field === 'room' && match.room !== null) continue;
+            match[field] = row.value.trim();
           }
         } catch (err) {
-          // Channel names are optional: a failed read must not hide the switches.
+          // A failed read must not hide the switches.
           if (TOKEN_ERRORS.has(err.code)) throw err;
         }
       }
