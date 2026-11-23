@@ -1,7 +1,7 @@
 import { Alert } from "../../components/Alert";
 import { ErrorCard } from "../../components/ErrorCard";
 import { useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { selectIsAdmin } from "../../store/authSlice.js";
 import { Link } from "react-router-dom";
 import { getLocale, useTranslation } from "../../i18n";
@@ -17,7 +17,6 @@ import {
   markDocumentPaid,
   updateExpense,
 } from "../../services/firebase";
-import { patchDocument } from "../../store/documentsSlice";
 import { formatMoney } from "../../services/finance/currency";
 import { getFinanceCategory } from "../../services/finance/categories";
 import {
@@ -62,7 +61,6 @@ const toFormValues = (expense) => ({
 function FinancePage() {
   const { t } = useTranslation();
   const locale = getLocale();
-  const dispatch = useDispatch();
   // "cash" = counted when paid, "spread" = prepaid bills split over their months.
   const [view, setView] = useState("cash");
   // null | { type: "add" } | { type: "edit" | "delete", expense } | { type: "pay", document }
@@ -159,10 +157,7 @@ function FinancePage() {
   }
 
   async function handlePay(document, payment) {
-    const { documentUpdates } = await markDocumentPaid(document, payment, {
-      createdBy: user.uid,
-    });
-    dispatch(patchDocument({ id: document.id, changes: documentUpdates }));
+    await markDocumentPaid(document, payment, { createdBy: user.uid });
     closeDialog();
   }
 

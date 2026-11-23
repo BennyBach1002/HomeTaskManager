@@ -24,10 +24,10 @@ import { ErrorScreen } from "./components/ErrorScreen";
 import { store } from "./store/store";
 import { SkeletonScreen } from "./components/SkeletonScreen";
 import {
-  getAllDocuments,
   getUserProfile,
   ensureDueSoonNotification,
   observeAuthState,
+  observeDocuments,
   observeExpenses,
   observeHouseholdMembers,
   observeMeterReadings,
@@ -48,7 +48,12 @@ import {
   setMembersError,
   setMembersLoading,
 } from "./store/membersSlice";
-import { setDocuments, setDocumentsError } from "./store/documentsSlice";
+import {
+  clearDocuments,
+  setDocuments,
+  setDocumentsError,
+  setDocumentsLoading,
+} from "./store/documentsSlice";
 import {
   clearExpenses,
   setExpenses,
@@ -203,26 +208,18 @@ function AppContent() {
   const tasks = useSelector((state) => state.tasks.items);
   const tasksLoading = useSelector((state) => state.tasks.loading);
 
+  // Documents observer
   useEffect(() => {
-    let isCurrent = true;
     if (!householdId) {
-      dispatch(setDocuments([]));
-      return () => {
-        isCurrent = false;
-      };
+      dispatch(clearDocuments());
+      return;
     }
-
-    getAllDocuments(householdId)
-      .then((items) => {
-        if (isCurrent) dispatch(setDocuments(items));
-      })
-      .catch((err) => {
-        if (isCurrent) dispatch(setDocumentsError(err.message));
-      });
-
-    return () => {
-      isCurrent = false;
-    };
+    dispatch(setDocumentsLoading());
+    return observeDocuments(
+      householdId,
+      (items) => dispatch(setDocuments(items)),
+      (err) => dispatch(setDocumentsError(err.message)),
+    );
   }, [householdId, dispatch]);
 
   // Tasks observer

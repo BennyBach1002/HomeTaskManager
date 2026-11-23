@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { documentsReducer as reducer, addDocument, patchDocument, removeDocument, setDocuments, setDocumentsError } from "../documentsSlice";
+import {
+  documentsReducer as reducer,
+  clearDocuments,
+  setDocuments,
+  setDocumentsError,
+  setDocumentsLoading,
+} from "../documentsSlice";
 
 const loaded = reducer(
   undefined,
@@ -14,37 +20,23 @@ describe("documents slice", () => {
     expect(reducer(undefined, { type: "@@init" })).toEqual({ items: [], loading: true, error: null });
   });
 
-  it("setDocuments stops loading", () => {
+  it("setDocuments replaces the list and stops loading", () => {
     expect(loaded).toMatchObject({ loading: false, error: null });
-    expect(loaded.items).toHaveLength(2);
+    expect(loaded.items.map((d) => d.id)).toEqual(["1", "2"]);
+    const next = reducer(loaded, setDocuments([{ id: "3", title: "New" }]));
+    expect(next.items.map((d) => d.id)).toEqual(["3"]);
   });
 
-  it("addDocument puts the new document first", () => {
-    const state = reducer(loaded, addDocument({ id: "3", title: "New" }));
-    expect(state.items.map((d) => d.id)).toEqual(["3", "1", "2"]);
-  });
-
-  it("addDocument replaces an existing id instead of duplicating", () => {
-    const state = reducer(loaded, addDocument({ id: "2", title: "Updated" }));
-    expect(state.items.map((d) => d.id)).toEqual(["2", "1"]);
-    expect(state.items[0].title).toBe("Updated");
-  });
-
-  it("patchDocument merges changes into one document", () => {
-    const state = reducer(loaded, patchDocument({ id: "1", changes: { title: "Lease 2" } }));
-    expect(state.items[0]).toEqual({ id: "1", title: "Lease 2" });
-    expect(state.items[1].title).toBe("Warranty");
-  });
-
-  it("patchDocument ignores unknown ids", () => {
-    expect(reducer(loaded, patchDocument({ id: "x", changes: { title: "?" } }))).toEqual(loaded);
-  });
-
-  it("removeDocument deletes by id", () => {
-    expect(reducer(loaded, removeDocument("1")).items.map((d) => d.id)).toEqual(["2"]);
+  it("setDocumentsLoading starts loading and clears the error", () => {
+    const failed = reducer(loaded, setDocumentsError("nope"));
+    expect(reducer(failed, setDocumentsLoading())).toMatchObject({ loading: true, error: null });
   });
 
   it("setDocumentsError stores the error and stops loading", () => {
     expect(reducer(undefined, setDocumentsError("nope"))).toMatchObject({ error: "nope", loading: false });
+  });
+
+  it("clearDocuments empties the list and returns to loading", () => {
+    expect(reducer(loaded, clearDocuments())).toEqual({ items: [], loading: true, error: null });
   });
 });

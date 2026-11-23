@@ -2,7 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -31,16 +31,24 @@ const mapDocument = (snapshot) => {
   };
 };
 
-export async function getAllDocuments(householdId) {
+// Calls onChange with the household's full document list now and after every
+// change any account makes. Returns the function that stops listening.
+export function observeDocuments(householdId, onChange, onError) {
   try {
     const q = query(
       collection(db, "documents"),
       where("householdId", "==", householdId),
     );
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(mapDocument);
+    return onSnapshot(
+      q,
+      (snapshot) => onChange(snapshot.docs.map(mapDocument)),
+      (err) => {
+        logError("observeDocuments", err);
+        onError?.(err);
+      },
+    );
   } catch (err) {
-    logError("getAllDocuments", err);
+    logError("observeDocuments", err);
     throw err;
   }
 }
