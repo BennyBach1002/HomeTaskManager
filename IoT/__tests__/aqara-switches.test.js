@@ -110,6 +110,36 @@ describe("listSwitches channel names", () => {
     ]);
   });
 
+  it("reads on/off, names, rooms and power in one trait call", async () => {
+    const base = fakeClient({
+      devices: [twoChannelDevice],
+      models: { two: [{ ...endpoint(2), functions: [...endpoint(2).functions, { functionCode: "EnergyManagement", traits: [{ traitCode: "CurrentPower" }] }] }, endpoint(3)] },
+      names: { "d1:2": "Đèn phòng" },
+    });
+    const client = {
+      ...base,
+      call: async (intent, data, token) => {
+        const result = await base.call(intent, data, token);
+        if (intent === "spec.query.trait") {
+          for (const t of data.traits) {
+            if (t.functionCode === "EnergyManagement") {
+              result.data.push({ ...t, value: t.traitCode === "CurrentPower" ? 12.4 : 5230 });
+            }
+          }
+        }
+        return result;
+      },
+    };
+    const switches = await createSwitchService(client).listSwitches(store);
+
+    const traitCalls = base.calls.filter((c) => c.intent === "spec.query.trait");
+    expect(traitCalls).toHaveLength(1);
+    expect(switches.map((s) => [s.on, s.label, s.currentPower, s.cumulativeEnergy])).toEqual([
+      [true, "Đèn phòng", 12.4, 5230],
+      [true, null, 12.4, 5230],
+    ]);
+  });
+
   it("asks for at most 50 traits per request", async () => {
     const devices = Array.from({ length: 60 }, (_, i) => ({
       did: `d${i}`,

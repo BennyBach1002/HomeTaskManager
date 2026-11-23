@@ -1,15 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { AppLayout } from "../../components/AppLayout";
 import { TablerIcon } from "../../components/TablerIcon";
-import { AqaraSwitches, SwitchCard } from "./AqaraSwitches.jsx";
+import { SwitchCard } from "./SwitchCard.jsx";
 import {
   ROOM_GRADIENTS,
   groupSwitchesByRoom,
 } from "../../services/smarthome/rooms";
-import { toggleAqaraSwitch } from "../../store/aqaraSlice";
+import { loadAqaraSwitches, toggleAqaraSwitch } from "../../store/aqaraSlice";
+
+function errorMessage(t, error) {
+  if (error?.code === "not-authorized") {
+    return t("Aqara isn't linked yet. Run IoT/aqara-setup.mjs, then reload.");
+  }
+  if (error?.code === "unreachable") {
+    return t("Can't reach the Aqara service.");
+  }
+  if (["not-configured", "no-household", "firestore-error"].includes(error?.code)) {
+    return t("The Smart home server isn't set up correctly.");
+  }
+  if (error?.code === "unauthenticated") {
+    return t("Sign in again to use the switches.");
+  }
+  return t("Aqara returned an error. Try again.");
+}
 
 export function SmartHomePage() {
   const { t } = useTranslation();
@@ -21,6 +37,17 @@ export function SmartHomePage() {
   const loading =
     aqara.status === "idle" ||
     (aqara.status === "loading" && aqara.switches.length === 0);
+  const failed = aqara.status === "failed" && aqara.switches.length === 0;
+  const refreshing = aqara.status === "loading";
+
+  useEffect(() => {
+    dispatch(loadAqaraSwitches());
+  }, [dispatch]);
+
+  const reload = () => dispatch(loadAqaraSwitches());
+  const totalOn = aqara.switches.filter(
+    (item) => item.on === true && item.online,
+  ).length;
 
   const rooms = groupSwitchesByRoom(aqara.switches);
   const isRoomOpen = (id, index) => toggledRooms[id] ?? index === 0;
@@ -65,21 +92,74 @@ export function SmartHomePage() {
   return (
     <AppLayout header={header}>
       <div className="flex flex-col gap-4 pb-4">
-        <AqaraSwitches />
-
-        {(loading || rooms.length > 0) && (
-          <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3" aria-label={t("Rooms")}>
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-base-content">
               {t("Rooms")}
             </h2>
-            {loading && (
-              <div
-                className="skeleton skeleton-animated h-20 w-full rounded-2xl"
-                role="status"
-                aria-label={t("Loading")}
-              />
-            )}
-            {!loading &&
+            <div className="flex items-center gap-2">
+              {aqara.switches.length > 0 && (
+                <span className="text-sm text-base-content/60">
+                  {t("{{on}} of {{total}} on", {
+                    on: totalOn.toLocaleString(locale),
+                    total: aqara.switches.length.toLocaleString(locale),
+                  })}
+                </span>
+              )}
+              <span className="badge badge-soft badge-success">{t("Live")}</span>
+              <button
+                type="button"
+                className="btn btn-circle btn-ghost btn-sm"
+                aria-label={t("Refresh")}
+                disabled={refreshing}
+                onClick={reload}
+              >
+                <TablerIcon
+                  icon="refresh"
+                  className={`size-4 ${refreshing ? "animate-spin" : ""}`}
+                />
+              </button>
+            </div>
+          </div>
+          {loading && (
+            <div
+              className="skeleton skeleton-animated h-20 w-full rounded-2xl"
+              role="status"
+              aria-label={t("Loading")}
+            />
+          )}
+          {failed && (
+            <div className="card bg-base-100 shadow-sm">
+              <div className="card-body items-center gap-3 p-6 text-center">
+                <p className="text-sm text-error" role="alert">
+                  {errorMessage(t, aqara.error)}
+                </p>
+                {aqara.error?.message && (
+                  <p className="break-words text-xs text-base-content/60">
+                    {t("Details: {{message}}", { message: aqara.error.message })}
+                  </p>
+                )}
+                <button type="button" className="btn btn-soft btn-sm" onClick={reload}>
+                  {t("Retry")}
+                </button>
+              </div>
+            </div>
+          )}
+          {aqara.status === "succeeded" && aqara.switches.length === 0 && (
+            <div className="card bg-base-100 shadow-sm">
+              <div className="card-body items-center gap-3 p-6 text-center">
+                <p className="text-sm text-base-content/60">
+                  {t(
+                    "No Aqara switches found. Add one in the Aqara Home app, then refresh.",
+                  )}
+                </p>
+                <button type="button" className="btn btn-soft btn-sm" onClick={reload}>
+                  {t("Refresh")}
+                </button>
+              </div>
+            </div>
+          )}
+          {!loading &&
               rooms.map((room, index) => {
                 const roomOn = room.switches.filter(
                   (item) => item.on === true && item.online,
@@ -152,8 +232,7 @@ export function SmartHomePage() {
                   </div>
                 );
               })}
-          </section>
-        )}
+        </section>
       </div>
     </AppLayout>
   );

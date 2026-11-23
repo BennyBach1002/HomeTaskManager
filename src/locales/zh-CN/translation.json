@@ -384,7 +384,6 @@
   "Offline": "离线",
   "Can't reach this device. Check its Wi-Fi and power.": "无法连接此设备。请检查其 Wi-Fi 和电源。",
   "Turn {{name}} on or off": "打开或关闭{{name}}",
-  "Aqara switches": "Aqara 开关",
   "Live": "实时",
   "{{on}} of {{total}} on": "{{on}}/{{total}} 已开启",
   "Sample devices": "示例设备",

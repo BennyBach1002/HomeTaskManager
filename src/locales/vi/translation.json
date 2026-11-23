@@ -393,7 +393,6 @@
   "Offline": "Mất kết nối",
   "Can't reach this device. Check its Wi-Fi and power.": "Không kết nối được thiết bị. Hãy kiểm tra Wi-Fi và nguồn điện.",
   "Turn {{name}} on or off": "Bật hoặc tắt {{name}}",
-  "Aqara switches": "Công tắc Aqara",
   "Live": "Trực tiếp",
   "{{on}} of {{total}} on": "{{on}}/{{total}} đang bật",
   "Sample devices": "Thiết bị mẫu",

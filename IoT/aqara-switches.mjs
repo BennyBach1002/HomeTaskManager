@@ -162,64 +162,42 @@ export function createSwitchService(client) {
         });
       }
       if (switches.length) {
-        const onOffRows = await queryTraits(
-          switches.map((s) => ({
-            deviceId: s.did,
-            endpointId: s.endpointId,
-            functionCode: FUNCTION_CODE,
-            traitCode: TRAIT_CODE,
-          })),
-          accessToken,
-        );
-        for (const row of onOffRows) {
-          const match = switches.find((s) => s.did === row.deviceId && s.endpointId === row.endpointId);
-          if (match && typeof row.value === 'boolean') match.on = row.value;
-        }
+        // One read for everything: on/off first, then channel names and rooms, then power.
+        const trait = (deviceId, endpointId, functionCode, traitCode) => ({ deviceId, endpointId, functionCode, traitCode });
+        const onOffTraits = switches.map((s) => trait(s.did, s.endpointId, FUNCTION_CODE, TRAIT_CODE));
+        const traits = [
+          ...onOffTraits,
+          ...switches.flatMap((s) =>
+            [LABEL_TRAIT, ROOM_TRAIT].map((traitCode) => trait(s.did, s.endpointId, LABEL_FUNCTION, traitCode)),
+          ),
+          ...energyReads.flatMap(({ did, endpointId }) =>
+            Object.keys(ENERGY_TRAITS).map((traitCode) => trait(did, endpointId, ENERGY_FUNCTION, traitCode)),
+          ),
+        ];
+        let rows;
         try {
-          // Channel names, and rooms the device's own position did not give, are optional extras.
-          const nameRows = await queryTraits(
-            switches.flatMap((s) =>
-              [LABEL_TRAIT, ROOM_TRAIT].map((traitCode) => ({
-                deviceId: s.did,
-                endpointId: s.endpointId,
-                functionCode: LABEL_FUNCTION,
-                traitCode,
-              })),
-            ),
-            accessToken,
-          );
-          for (const row of nameRows) {
+          rows = await queryTraits(traits, accessToken);
+        } catch (err) {
+          // Names and power are optional extras: if the combined read fails, still get on/off.
+          if (TOKEN_ERRORS.has(err.code)) throw err;
+          rows = await queryTraits(onOffTraits, accessToken);
+        }
+        for (const row of rows) {
+          const matches = switches.filter((s) => s.did === row.deviceId && (row.functionCode === ENERGY_FUNCTION || s.endpointId === row.endpointId));
+          if (row.functionCode === FUNCTION_CODE && row.traitCode === TRAIT_CODE) {
+            if (typeof row.value === 'boolean') for (const s of matches) s.on = row.value;
+          } else if (row.functionCode === LABEL_FUNCTION) {
             const field = { [LABEL_TRAIT]: 'label', [ROOM_TRAIT]: 'room' }[row.traitCode];
-            const match = switches.find((s) => s.did === row.deviceId && s.endpointId === row.endpointId);
-            if (!field || !match || typeof row.value !== 'string' || !row.value.trim()) continue;
-            // The device's own room wins. The channel's room name only fills a gap.
-            if (field === 'room' && match.room !== null) continue;
-            match[field] = row.value.trim();
-          }
-        } catch (err) {
-          // A failed read must not hide the switches.
-          if (TOKEN_ERRORS.has(err.code)) throw err;
-        }
-      }
-      if (energyReads.length) {
-        const traits = energyReads.flatMap(({ did, endpointId }) =>
-          Object.keys(ENERGY_TRAITS).map((traitCode) => ({
-            deviceId: did,
-            endpointId,
-            functionCode: ENERGY_FUNCTION,
-            traitCode,
-          })),
-        );
-        try {
-          const result = await client.call('spec.query.trait', { traits }, accessToken);
-          for (const row of result.data || result || []) {
+            if (!field || typeof row.value !== 'string' || !row.value.trim()) continue;
+            for (const s of matches) {
+              // The device's own room wins. The channel's room name only fills a gap.
+              if (field === 'room' && s.room !== null) continue;
+              s[field] = row.value.trim();
+            }
+          } else if (row.functionCode === ENERGY_FUNCTION) {
             const field = ENERGY_TRAITS[row.traitCode];
-            if (!field || typeof row.value !== 'number') continue;
-            for (const s of switches) if (s.did === row.deviceId) s[field] = row.value;
+            if (field && typeof row.value === 'number') for (const s of matches) s[field] = row.value;
           }
-        } catch (err) {
-          // Power is optional: a failed read must not hide the switches.
-          if (TOKEN_ERRORS.has(err.code)) throw err;
         }
       }
       return switches;
