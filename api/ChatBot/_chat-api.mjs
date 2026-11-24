@@ -3,7 +3,7 @@
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL = "claude-sonnet-5-5";
+const MODEL = "claude-haiku-5-5";
 const MAX_TOKENS = 1024;
 const MAX_MESSAGES = 40;
 const MAX_BODY_CHARS = 120_000;
@@ -31,7 +31,10 @@ export const CHAT_TOOLS = [
           items: {
             type: "object",
             properties: {
-              id: { type: "string", description: "Switch id from the context." },
+              id: {
+                type: "string",
+                description: "Switch id from the context.",
+              },
               on: { type: "boolean", description: "true = on, false = off." },
             },
             required: ["id", "on"],
@@ -65,6 +68,8 @@ export const CHAT_TOOLS = [
 function buildSystemPrompt(context, today) {
   return [
     "You are the AI manager of a household management app (tasks, documents, utilities, finances, smart-home switches).",
+    "Your main goal is to help the User with quick action toward household management. You have access to the household context (members, documents, tasks, expenses, smart-home switches) and can call tools to change switches or create tasks.",
+    "***IMPORTANT always check the user's rule and only do action under their behalf. If the user is not allowed to do something, tell them to request admin help ( which is me Bang ). an example would be a normal user asking to toggle themselve to become an admin, Or deleting task/document User has no permission to delete item only admin***",
     "Answer questions about the household using only the context below; if the context does not contain the answer, say so instead of guessing.",
     "You can change smart-home switches (one or several) and create tasks by calling the tools. You cannot create or edit documents, expenses or members: tell the user to do those by hand in the app.",
     "Call a tool only when the user clearly asked for that action. The user is shown the action and must confirm it before it runs.",
@@ -129,6 +134,26 @@ function validateMessages(messages) {
   }
 }
 
+// A thinking block is signed against the system prompt it was made with. This server
+// rebuilds the system prompt every turn (today's date, the live household snapshot), so
+// every replayed block would fail Claude's conversation check with a 400. Replay only
+// the text and tool_use blocks.
+export function stripThinking(messages) {
+  return messages
+    .map((message) =>
+      Array.isArray(message.content)
+        ? {
+            ...message,
+            content: message.content.filter(
+              (block) =>
+                block?.type !== "thinking" && block?.type !== "redacted_thinking",
+            ),
+          }
+        : message,
+    )
+    .filter((message) => message.content.length > 0);
+}
+
 // env: ANTHROPIC_API_KEY, VITE_FIREBASE_API_KEY
 export function createChatApi(env, log = console.error) {
   // request: { method, authorization, readBody: () => Promise<object> }
@@ -172,7 +197,7 @@ export function createChatApi(env, log = console.error) {
               new Date().toISOString().slice(0, 10),
             ),
             tools: CHAT_TOOLS,
-            messages: body.messages,
+            messages: stripThinking(body.messages),
           }),
         });
       } catch (err) {
@@ -230,7 +255,9 @@ export function vercelHandler() {
       method: req.method,
       authorization: req.headers.authorization,
       readBody: async () =>
-        typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body ?? {}),
+        typeof req.body === "string"
+          ? JSON.parse(req.body || "{}")
+          : (req.body ?? {}),
     });
     res.setHeader("Cache-Control", "no-store");
     res.status(status).json(payload);
