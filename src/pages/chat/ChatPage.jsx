@@ -5,6 +5,7 @@ import { getLocale, useTranslation } from "../../i18n.js";
 import { Alert } from "../../components/Alert";
 import { AppLayout } from "../../components/AppLayout";
 import { TablerIcon } from "../../components/TablerIcon";
+import { useSpeechInput } from "../../hooks/useSpeechInput";
 import {
   addUserMessage,
   clearChat,
@@ -136,6 +137,101 @@ function ActionCard({ actions, busy, onResolve }) {
   );
 }
 
+// Bars move while the browser hears speech and sit still while it is quiet.
+function SpeakingBars({ active }) {
+  return (
+    <span className="flex h-5 items-center gap-0.5" aria-hidden="true">
+      {["h-2", "h-4", "h-5", "h-3", "h-2"].map((height, index) => (
+        <span
+          key={index}
+          className={`w-1 rounded-full bg-error ${height} ${
+            active ? "animate-pulse" : "opacity-30"
+          }`}
+          style={{ animationDelay: `${index * 120}ms` }}
+        />
+      ))}
+    </span>
+  );
+}
+
+// Mounted only while listening, so it starts again at 0:00 every time.
+function ListeningTimer() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const startedAt = Date.now();
+    const id = setInterval(
+      () => setSeconds(Math.floor((Date.now() - startedAt) / 1000)),
+      1000,
+    );
+    return () => clearInterval(id);
+  }, []);
+  const mm = Math.floor(seconds / 60);
+  const ss = String(seconds % 60).padStart(2, "0");
+  return <span className="tabular-nums text-base-content/60">{`${mm}:${ss}`}</span>;
+}
+
+// Shows what the app has recognised so far. Confirmed words are solid, words the
+// browser may still change are muted. Nothing reaches the input until the user taps Done.
+function DictationPanel({ speech, onDiscard, onDone }) {
+  const { t } = useTranslation();
+  const endRef = useRef(null);
+  const hasText = speech.finalText || speech.interimText;
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "nearest" });
+  }, [speech.finalText, speech.interimText]);
+
+  return (
+    <section className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-2 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div
+            className="flex items-center gap-2 text-sm font-medium"
+            role="status"
+          >
+            <SpeakingBars active={speech.speaking} />
+            <span>{t("chat.voice.listening")}</span>
+            <ListeningTimer />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="btn btn-soft btn-circle btn-sm"
+              aria-label={t("chat.voice.cancel")}
+              title={t("chat.voice.cancel")}
+              onClick={onDiscard}
+            >
+              <TablerIcon icon="x" className="size-5" />
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-circle btn-sm"
+              aria-label={t("chat.voice.done")}
+              title={t("chat.voice.done")}
+              onClick={onDone}
+            >
+              <TablerIcon icon="check" className="size-5" />
+            </button>
+          </div>
+        </div>
+        <div className="max-h-32 min-h-10 overflow-y-auto whitespace-pre-wrap break-words text-sm">
+          {hasText ? (
+            <>
+              <span>{speech.finalText}</span>{" "}
+              <span className="italic text-base-content/50">
+                {speech.interimText}
+              </span>
+            </>
+          ) : (
+            <span className="text-base-content/50">{t("chat.voice.prompt")}</span>
+          )}
+          <div ref={endRef} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function ChatPage() {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -143,6 +239,7 @@ export function ChatPage() {
     (state) => state.chat,
   );
   const [draft, setDraft] = useState("");
+  const speech = useSpeechInput(getLocale());
   const endRef = useRef(null);
   const sending = status === "sending";
   const awaitingConfirmation = pendingActions.length > 0;
@@ -157,10 +254,18 @@ export function ChatPage() {
   function handleSubmit(event) {
     event.preventDefault();
     const content = draft.trim();
-    if (!content || sending || awaitingConfirmation) return;
+    if (!content || sending || awaitingConfirmation || speech.listening) return;
     dispatch(addUserMessage(content));
     dispatch(requestChatReply());
     setDraft("");
+  }
+
+  // When the user taps Done, the dictated words go after what is already typed.
+  // The user still presses Send.
+  function startDictation() {
+    speech.start((heard) =>
+      setDraft((typed) => (typed.trim() ? `${typed.trim()} ${heard}` : heard)),
+    );
   }
 
   const header = (
@@ -253,10 +358,20 @@ export function ChatPage() {
         <div ref={endRef} />
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="sticky bottom-0 flex items-center gap-2 bg-base-100 pb-1 pt-2"
-      >
+      <div className="sticky bottom-0 flex flex-col gap-2 bg-base-100 pb-1 pt-2">
+      {speech.error && (
+        <p role="alert" className="text-error text-xs">
+          {t(`chat.voice.${speech.error}`)}
+        </p>
+      )}
+      {speech.listening && (
+        <DictationPanel
+          speech={speech}
+          onDiscard={speech.cancel}
+          onDone={speech.stop}
+        />
+      )}
+      <form onSubmit={handleSubmit} className="flex items-center gap-2">
         <input
           id="chat-input"
           type="text"
@@ -264,18 +379,33 @@ export function ChatPage() {
           value={draft}
           placeholder={t("chat.placeholder")}
           aria-label={t("chat.placeholder")}
-          disabled={sending || awaitingConfirmation}
+          disabled={sending || awaitingConfirmation || speech.listening}
           onChange={(event) => setDraft(event.target.value)}
         />
+        <button
+          type="button"
+          className="btn btn-soft btn-circle"
+          aria-label={t("chat.voice.start")}
+          title={t(speech.supported ? "chat.voice.start" : "chat.voice.unsupported")}
+          disabled={
+            !speech.supported || sending || awaitingConfirmation || speech.listening
+          }
+          onClick={startDictation}
+        >
+          <TablerIcon icon="microphone" className="size-5" />
+        </button>
         <button
           type="submit"
           className="btn btn-primary btn-circle"
           aria-label={t("chat.send")}
-          disabled={sending || awaitingConfirmation || !draft.trim()}
+          disabled={
+            sending || awaitingConfirmation || speech.listening || !draft.trim()
+          }
         >
           <TablerIcon icon="send" className="size-5" />
         </button>
       </form>
+      </div>
     </AppLayout>
   );
 }

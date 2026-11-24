@@ -42,6 +42,8 @@ const iconClasses = {
   "lock-open": "icon-[tabler--lock-open]",
   login: "icon-[tabler--login]",
   mail: "icon-[tabler--mail]",
+  microphone: "icon-[tabler--microphone]",
+  "player-stop": "icon-[tabler--player-stop]",
   minus: "icon-[tabler--minus]",
   moon: "icon-[tabler--moon]",
   "moon-stars": "icon-[tabler--moon-stars]",
