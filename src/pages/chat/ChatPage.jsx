@@ -375,7 +375,7 @@ export function ChatPage() {
   );
 
   return (
-    <AppLayout header={header} contentClassName="flex flex-col">
+    <AppLayout header={header} contentClassName="flex flex-col pb-0!">
       <div className="flex flex-1 flex-col gap-2 pb-2">
         {visibleMessages.length === 0 && !sending && !error && (
           <section className="card bg-base-100 shadow-sm">
