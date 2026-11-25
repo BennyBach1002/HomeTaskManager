@@ -1,18 +1,11 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-const availableThemes = [
-  "light",
-  "black",
-  "dark",
-  "spotify",
-  "valorant",
-  "ghibli",
-];
+import { THEMES } from "../data/appPreferences.js";
 
 function getInitialTheme() {
   try {
     const savedTheme = window.localStorage.getItem("app-theme");
-    return availableThemes.includes(savedTheme) ? savedTheme : "black";
+    return THEMES.includes(savedTheme) ? savedTheme : "black";
   } catch (error) {
     console.error("Could not read saved app theme:", error);
     return "black";

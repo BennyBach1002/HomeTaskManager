@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DOCUMENT_CATEGORIES } from "../../../src/services/documents/categories.js";
+import { BILLING_CYCLES } from "../../../src/services/finance/bills.js";
 import { createChatApi } from "../_chat-api.mjs";
 
 const env = { ANTHROPIC_API_KEY: "test-key", VITE_FIREBASE_API_KEY: "test-fb" };
@@ -48,6 +50,48 @@ describe("/api/ChatBot", () => {
     expect(status).toBe(200);
     const sent = calls.find((c) => c.url.includes("anthropic.com")).body;
     expect(sent.messages[1].content).toEqual([{ type: "text", text: "hello" }]);
+  });
+
+  it("offers language and theme tools limited to the values the app supports", async () => {
+    const calls = mockFetch();
+    const handle = createChatApi(env, () => {});
+
+    await handle({
+      method: "POST",
+      authorization: "Bearer token",
+      readBody: async () => ({ messages: [{ role: "user", content: "dark mode" }] }),
+    });
+
+    const { tools } = calls.find((c) => c.url.includes("anthropic.com")).body;
+    const enumOf = (name, field) =>
+      tools.find((tool) => tool.name === name).input_schema.properties[field].enum;
+    expect(enumOf("set_language", "language")).toEqual(["en", "vi", "zh-CN"]);
+    expect(enumOf("set_theme", "theme")).toContain("dark");
+  });
+
+  it("offers task and document tools whose fields match the app", async () => {
+    const calls = mockFetch();
+    const handle = createChatApi(env, () => {});
+    await handle({
+      method: "POST",
+      authorization: "Bearer token",
+      readBody: async () => ({ messages: [{ role: "user", content: "hi" }] }),
+    });
+
+    const { tools } = calls.find((c) => c.url.includes("anthropic.com")).body;
+    const schema = (name) => tools.find((tool) => tool.name === name).input_schema;
+
+    expect(schema("update_task").required).toEqual(["id"]);
+    expect(schema("delete_task").required).toEqual(["id"]);
+    expect(schema("delete_document").required).toEqual(["id"]);
+    expect(schema("create_document").required).toEqual(["title", "category"]);
+    expect(schema("create_document").properties.category.enum).toEqual(
+      DOCUMENT_CATEGORIES.map(([key]) => key),
+    );
+    // The server cannot import bills.js, so it keeps its own copy of the billing cycles.
+    expect(schema("create_document").properties.billingCycle.enum).toEqual(
+      BILLING_CYCLES.map((cycle) => cycle.value),
+    );
   });
 
   it("drops an assistant turn that held only thinking", async () => {

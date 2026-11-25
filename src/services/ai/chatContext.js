@@ -20,7 +20,7 @@ const TASK_FIELDS = [
   "completedAt",
 ];
 const EXPENSE_FIELDS = ["amount", "category", "paidAt", "paidBy", "note"];
-const DOCUMENT_FIELDS = ["title", "category", "amount", "dueDate", "status"];
+const DOCUMENT_FIELDS = ["id", "title", "category", "amount", "dueDate", "status"];
 const METER_OMIT = ["id", "householdId", "createdBy", "createdAt", "updatedAt"];
 const SWITCH_FIELDS = ["id", "name", "label", "room", "channel", "channels", "online", "on"];
 

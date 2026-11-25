@@ -5,6 +5,8 @@ import { getLocale, useTranslation } from "../../i18n.js";
 import { Alert } from "../../components/Alert";
 import { AppLayout } from "../../components/AppLayout";
 import { TablerIcon } from "../../components/TablerIcon";
+import { LANGUAGE_NAMES } from "../../data/appPreferences.js";
+import { DOCUMENT_CATEGORY_LABELS } from "../../services/documents/categories.js";
 import { useSpeechInput } from "../../hooks/useSpeechInput";
 import {
   addUserMessage,
@@ -13,20 +15,35 @@ import {
   resolveChatActions,
 } from "../../store/chatSlice";
 
+// The user's side shows their profile picture, or their initial when they have none.
 function ChatAvatar({ isUser }) {
+  const { t } = useTranslation();
+  const user = useSelector((state) => state.auth.user);
+  const picture = isUser ? user?.profilePicture : null;
+  const name = user?.displayName || user?.email?.split("@")[0] || "";
+  const initial = name.charAt(0).toUpperCase();
+
+  let content = (
+    <TablerIcon icon={isUser ? "user-circle" : "sparkles"} className="size-5" />
+  );
+  if (picture) {
+    content = (
+      <img className="size-full object-cover" src={picture} alt={t("Profile")} />
+    );
+  } else if (isUser && initial) {
+    content = <span className="text-sm font-semibold">{initial}</span>;
+  }
+
   return (
     <div className="chat-avatar avatar avatar-placeholder">
       <div
-        className={`size-9 rounded-full ${
+        className={`size-9 overflow-hidden rounded-full ${
           isUser
             ? "bg-primary text-primary-content"
             : "bg-primary/10 text-primary"
         }`}
       >
-        <TablerIcon
-          icon={isUser ? "user-circle" : "sparkles"}
-          className="size-5"
-        />
+        {content}
       </div>
     </div>
   );
@@ -76,7 +93,7 @@ function TypingBubble() {
   );
 }
 
-function describeAction(toolUse, { switches, members, t }) {
+function describeAction(toolUse, { switches, members, tasks, documents, t }) {
   const input = toolUse.input ?? {};
   if (toolUse.name === "set_switches") {
     return (input.changes ?? []).map(({ id, on }) => {
@@ -93,6 +110,60 @@ function describeAction(toolUse, { switches, members, t }) {
     if (assignee) parts.push(t("chat.action.assignee", { name: assignee }));
     return [parts.join(" · ")];
   }
+  if (toolUse.name === "update_task") {
+    const title = tasks.find((task) => task.id === input.id)?.title ?? input.id;
+    const parts = [t("chat.action.updateTask", { title })];
+    if (input.title !== undefined) parts.push(t("chat.action.newTitle", { title: input.title }));
+    if (input.description !== undefined) parts.push(t("chat.action.newDescription"));
+    if (input.category !== undefined) parts.push(t("chat.action.newCategory", { category: input.category }));
+    if (input.dueDate !== undefined) {
+      parts.push(input.dueDate ? t("chat.action.due", { date: input.dueDate }) : t("chat.action.noDue"));
+    }
+    if (input.estimatedCost !== undefined) {
+      parts.push(
+        input.estimatedCost === null
+          ? t("chat.action.noCost")
+          : t("chat.action.cost", { amount: input.estimatedCost.toLocaleString(getLocale()) }),
+      );
+    }
+    if (input.assigneeId !== undefined) {
+      const assignee = members[input.assigneeId]?.displayName;
+      parts.push(
+        input.assigneeId === null
+          ? t("chat.action.unassigned")
+          : t("chat.action.assignee", { name: assignee ?? input.assigneeId }),
+      );
+    }
+    if (input.status !== undefined) {
+      parts.push(t(input.status === "completed" ? "chat.action.markDone" : "chat.action.reopen"));
+    }
+    return [parts.join(" · ")];
+  }
+  if (toolUse.name === "delete_task") {
+    const title = tasks.find((task) => task.id === input.id)?.title ?? input.id;
+    return [t("chat.action.deleteTask", { title })];
+  }
+  if (toolUse.name === "create_document") {
+    const parts = [t("chat.action.createDocument", { title: input.title })];
+    const category = DOCUMENT_CATEGORY_LABELS[input.category];
+    if (category) parts.push(t(category));
+    if (input.amount != null) {
+      parts.push(t("chat.action.cost", { amount: Number(input.amount).toLocaleString(getLocale()) }));
+    }
+    if (input.dueDate) parts.push(t("chat.action.due", { date: input.dueDate }));
+    return [parts.join(" · ")];
+  }
+  if (toolUse.name === "delete_document") {
+    const title = documents.find((item) => item.id === input.id)?.title ?? input.id;
+    return [t("chat.action.deleteDocument", { title })];
+  }
+  if (toolUse.name === "set_language") {
+    const language = LANGUAGE_NAMES[input.language] ?? input.language;
+    return [t("chat.action.setLanguage", { language })];
+  }
+  if (toolUse.name === "set_theme") {
+    return [t("chat.action.setTheme", { theme: input.theme })];
+  }
   return [toolUse.name];
 }
 
@@ -101,8 +172,10 @@ function ActionCard({ actions, busy, onResolve }) {
   const { t } = useTranslation();
   const switches = useSelector((state) => state.aqara.switches);
   const members = useSelector((state) => state.members.byId);
+  const tasks = useSelector((state) => state.tasks.items);
+  const documents = useSelector((state) => state.documents.items);
   const lines = actions.flatMap((toolUse) =>
-    describeAction(toolUse, { switches, members, t }),
+    describeAction(toolUse, { switches, members, tasks, documents, t }),
   );
   return (
     <section className="card bg-base-100 shadow-sm">
