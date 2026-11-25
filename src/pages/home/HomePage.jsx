@@ -205,6 +205,56 @@ function HomePage() {
             </p>
           </section>
 
+          <section className="mt-4">
+            {expensesError && (
+              <div className="mb-3">
+                <SectionError
+                  title={t("Could not load your spending")}
+                  message={expensesError}
+                  onRetry={retry}
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {cards.map((card) => {
+                const cardContent = (
+                  <div
+                    key={card.name}
+                    className="card border border-base-content/10 bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                  >
+                    <div className="card-body gap-1.5 p-3 sm:gap-2 sm:p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        {card.delta && (
+                          <span className="badge badge-soft badge-primary [--badge-fg:var(--color-primary-readable)]!">
+                            {t(card.delta)}
+                          </span>
+                        )}
+                        <span className="ml-auto text-xs text-base-content/60">
+                          {t(card.name)}
+                        </span>
+                      </div>
+                      <div className="text-lg font-bold break-words text-base-content sm:text-xl">
+                        {card.value}
+                      </div>
+                      <div className="text-xs text-base-content/60">
+                        {t(card.meta)}
+                      </div>
+                    </div>
+                  </div>
+                );
+
+                if (!card.path) return cardContent;
+
+                return (
+                  <Link key={card.name} to={card.path} className="block">
+                    {cardContent}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
           <section className="card bg-base-100 shadow-sm">
             <div className="card-body gap-4 p-4">
               <div className="flex items-center justify-between gap-3">
@@ -266,14 +316,16 @@ function HomePage() {
                   </h3>
                   <div className="flex flex-col gap-2">
                     {availableTasks.length ? (
-                      availableTasks.slice(0, 4).map((task) => (
-                        <CompactTaskRow
-                          key={task.id}
-                          task={task}
-                          variant="outlined"
-                          chevron={false}
-                        />
-                      ))
+                      availableTasks
+                        .slice(0, 4)
+                        .map((task) => (
+                          <CompactTaskRow
+                            key={task.id}
+                            task={task}
+                            variant="outlined"
+                            chevron={false}
+                          />
+                        ))
                     ) : (
                       <p className="py-2 text-center text-sm text-base-content/60">
                         {t("Currently no tasks")}
@@ -284,56 +336,6 @@ function HomePage() {
               )}
             </div>
           </section>
-
-          <div className="mt-4">
-            {expensesError && (
-              <div className="mb-3">
-                <SectionError
-                  title={t("Could not load your spending")}
-                  message={expensesError}
-                  onRetry={retry}
-                />
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {cards.map((card) => {
-                const cardContent = (
-                  <div
-                    key={card.name}
-                    className="card border border-base-content/10 bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                  >
-                    <div className="card-body gap-1.5 p-3 sm:gap-2 sm:p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        {card.delta && (
-                          <span className="badge badge-soft badge-primary [--badge-fg:var(--color-primary-readable)]!">
-                            {t(card.delta)}
-                          </span>
-                        )}
-                        <span className="ml-auto text-xs text-base-content/60">
-                          {t(card.name)}
-                        </span>
-                      </div>
-                      <div className="text-lg font-bold break-words text-base-content sm:text-xl">
-                        {card.value}
-                      </div>
-                      <div className="text-xs text-base-content/60">
-                        {t(card.meta)}
-                      </div>
-                    </div>
-                  </div>
-                );
-
-                if (!card.path) return cardContent;
-
-                return (
-                  <Link key={card.name} to={card.path} className="block">
-                    {cardContent}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
 
           <AiLogsSection userId={uid} />
         </>

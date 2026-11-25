@@ -8,6 +8,7 @@ import {
   MAX_SEARCH_ROUNDS,
   requestChatReply,
   resolveChatActions,
+  saveScannedDocument,
 } from "../chatSlice";
 import { sendMessage } from "../../services/ai/chatService";
 import { themeReducer } from "../themeSlice";
@@ -277,5 +278,24 @@ describe("searching", () => {
     expect(sentResults(store)).toHaveLength(MAX_SEARCH_ROUNDS + 1);
     expect(sentResults(store).at(-1).isError).toBe(true);
     expect(store.getState().chat.messages.at(-1).content).toMatch(/more specific/);
+  });
+});
+
+describe("saving a scanned document", () => {
+  const values = { title: "Water bill", category: "utility", images: [] };
+
+  it("saves for an admin under their household", async () => {
+    await storeWith(ADMIN).dispatch(saveScannedDocument(values)).unwrap();
+    expect(createDocument).toHaveBeenCalledWith({
+      ...values,
+      householdId: "home-1",
+      createdBy: ADMIN.uid,
+    });
+  });
+
+  it("is refused for a member", async () => {
+    const result = storeWith(MEMBER).dispatch(saveScannedDocument(values)).unwrap();
+    await expect(result).rejects.toMatchObject({ message: expect.stringMatching(/admin/i) });
+    expect(createDocument).not.toHaveBeenCalled();
   });
 });

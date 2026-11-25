@@ -215,6 +215,20 @@ async function runCreateDocument(input, { getState }) {
   return { content: `Document "${title}" created.`, isError: false };
 }
 
+// Saves a document the user checked after a photo scan. `values` are DocumentForm values.
+export const saveScannedDocument = createAsyncThunk(
+  "chat/saveScannedDocument",
+  async (values, { getState }) => {
+    const state = getState();
+    if (!selectIsAdmin(state)) throw new Error("Only an admin can add documents.");
+    await createDocument({
+      ...values,
+      householdId: state.auth.user.householdId,
+      createdBy: state.auth.user.uid,
+    });
+  },
+);
+
 async function runDeleteDocument({ id }, { getState }) {
   const state = getState();
   if (!selectIsAdmin(state)) return adminOnly("delete documents");
@@ -309,6 +323,13 @@ const chatSlice = createSlice({
     addUserMessage: (state, action) => {
       state.messages.push(createMessage("user", action.payload));
     },
+    // Something the app itself says, such as the outcome of a photo scan. It answers the
+    // last message, so an earlier failed reply is no longer worth retrying.
+    addAssistantMessage: (state, action) => {
+      state.messages.push(createMessage("assistant", action.payload));
+      state.status = "idle";
+      state.error = null;
+    },
     // Hidden turn that answers the assistant's tool calls.
     addToolResults: (state, action) => {
       state.messages.push(
@@ -362,7 +383,12 @@ const chatSlice = createSlice({
   },
 });
 
-export const { addUserMessage, addToolResults, addSearchRound, clearChat } =
-  chatSlice.actions;
+export const {
+  addUserMessage,
+  addAssistantMessage,
+  addToolResults,
+  addSearchRound,
+  clearChat,
+} = chatSlice.actions;
 
 export const chatReducer = chatSlice.reducer;

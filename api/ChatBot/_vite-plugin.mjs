@@ -3,12 +3,12 @@
 import { loadEnv } from "vite";
 import { createChatApi } from "./_chat-api.mjs";
 
-function readJson(req) {
+export function readJson(req, maxLength = 200_000) {
   return new Promise((resolve, reject) => {
     let body = "";
     req.on("data", (chunk) => {
       body += chunk;
-      if (body.length > 200_000) reject(new Error("Body too large."));
+      if (body.length > maxLength) reject(new Error("Body too large."));
     });
     req.on("end", () => {
       try {

@@ -65,5 +65,23 @@
       "openChat": "Open AI chat",
       "openChatShort": "Open chat"
     }
-  }
+  },
+  "scan.warning": "The photo is sent to Anthropic to be read. Do not use this for ID cards, passports or other sensitive papers. Type those in yourself.",
+  "scan.takePhoto": "Take photo",
+  "scan.choosePhoto": "Choose photo",
+  "scan.scanning": "Reading the photo...",
+  "scan.done": "Fields filled in from your photo. Check them before saving.",
+  "scan.notDocument": "That does not look like a document, so nothing was filled in.",
+  "scan.unreadable": "The document could not be read. Take a clearer photo of the whole page.",
+  "scan.refused": "The AI declined to read this photo.",
+  "scan.failed": "Could not scan the photo: {{error}}",
+  "scan.tooMany": "Choose at most {{max}} photos.",
+  "scan.chat.title": "Add a document from a photo",
+  "scan.chat.change": "Change photo",
+  "scan.chat.userMessage": "Create a document from my photo.",
+  "scan.chat.confirmTitle": "Create this document?",
+  "scan.chat.check": "AI read these from your photo. Check them before saving.",
+  "scan.chat.edit": "Edit",
+  "scan.chat.saved": "Document \"{{title}}\" was saved.",
+  "scan.chat.cancelled": "Okay, nothing was saved."
 }
