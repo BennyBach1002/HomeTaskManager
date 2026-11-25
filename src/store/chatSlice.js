@@ -6,6 +6,7 @@ import { taskUpdateDenial } from "../services/ai/taskPermissions";
 import { DOCUMENT_CATEGORIES } from "../services/documents/categories";
 import { createDocument, deleteDocument } from "../services/firebase/documents";
 import { createTask, deleteTask, updateTask } from "../services/firebase/tasks";
+import { switchTitle } from "../services/smarthome/rooms";
 import { selectIsAdmin } from "./authSlice";
 import { i18n } from "../i18n.js";
 import { LANGUAGES, LANGUAGE_NAMES, THEMES } from "../data/appPreferences.js";
@@ -80,6 +81,7 @@ async function runSetSwitches({ changes = [] }, { getState, dispatch, cleared })
       lines.push(`${id}: unknown switch`);
       continue;
     }
+    const name = switchTitle(target, i18n.t.bind(i18n));
     const result = await dispatch(
       toggleAqaraSwitch({
         id,
@@ -90,9 +92,9 @@ async function runSetSwitches({ changes = [] }, { getState, dispatch, cleared })
     );
     if (result.error) {
       failed += 1;
-      lines.push(`${target.name}: failed (${result.payload?.message ?? "error"})`);
+      lines.push(`${name}: failed (${result.payload?.message ?? "error"})`);
     } else {
-      lines.push(`${target.name}: turned ${on ? "on" : "off"}`);
+      lines.push(`${name}: turned ${on ? "on" : "off"}`);
     }
   }
   return { content: lines.join("\n"), isError: failed === changes.length };
