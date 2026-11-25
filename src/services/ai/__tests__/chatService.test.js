@@ -63,3 +63,20 @@ describe("a cut-off reply", () => {
     );
   });
 });
+
+describe("sendMessage date", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends the browser's local date", async () => {
+    const fetch = vi.fn(async () => ({ ok: true, json: async () => ({ text: "ok" }) }));
+    vi.stubGlobal("fetch", fetch);
+
+    await sendMessage([{ role: "user", content: "hi" }], {});
+
+    const now = new Date();
+    const pad = (number) => String(number).padStart(2, "0");
+    expect(JSON.parse(fetch.mock.calls[0][1].body).today).toBe(
+      `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    );
+  });
+});

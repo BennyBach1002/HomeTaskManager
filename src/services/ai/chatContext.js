@@ -4,6 +4,8 @@
 // and meter readings keep the newest; tasks and documents are not sorted, so the ones
 // kept can be any. The search tools in queryTools.js reach the rest.
 
+import { withLocalDays } from "./localDays";
+
 const MAX_OPEN_TASKS = 50;
 const MAX_DONE_TASKS = 10;
 const MAX_EXPENSES = 40;
@@ -27,8 +29,10 @@ const METER_OMIT = ["id", "householdId", "createdBy", "createdAt", "updatedAt"];
 const SWITCH_FIELDS = ["id", "name", "label", "room", "channel", "channels", "online", "on"];
 
 function pick(item, fields) {
-  return Object.fromEntries(
-    fields.filter((key) => item[key] != null).map((key) => [key, item[key]]),
+  return withLocalDays(
+    Object.fromEntries(
+      fields.filter((key) => item[key] != null).map((key) => [key, item[key]]),
+    ),
   );
 }
 
