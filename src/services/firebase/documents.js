@@ -17,6 +17,7 @@ import {
 import { db, storage } from "./client";
 import { createImageObjectId, logError } from "./utils";
 import { HOUSEHOLD_CURRENCY } from "../finance/currency";
+import { isRecurringBill } from "../finance/bills";
 
 /* ------------------------------ Documents ------------------------------ */
 
@@ -82,6 +83,10 @@ export async function createDocument({
     const uploadedImages = [];
     const uploadedRefs = [];
 
+    // A paid one-time bill has nothing left to pay. A recurring one still comes due again.
+    const savedDueDate =
+      isPaid && !isRecurringBill({ billingCycle }) ? null : dueDate || null;
+
     try {
       for (const [index, image] of images.entries()) {
         const imageRef = ref(
@@ -110,7 +115,7 @@ export async function createDocument({
         billingCycle,
         billingPeriodStart: billingPeriodStart || null,
         billingPeriodEnd: billingPeriodEnd || null,
-        dueDate: isPaid ? null : dueDate || null,
+        dueDate: savedDueDate,
         isPaid: Boolean(isPaid),
         renewalDate: renewalDate || null,
         description: description.trim(),
@@ -145,7 +150,7 @@ export async function createDocument({
         billingCycle,
       billingPeriodStart: billingPeriodStart || null,
       billingPeriodEnd: billingPeriodEnd || null,
-      dueDate: isPaid ? null : dueDate || null,
+      dueDate: savedDueDate,
       isPaid: Boolean(isPaid),
       renewalDate: renewalDate || null,
       description: description.trim(),
