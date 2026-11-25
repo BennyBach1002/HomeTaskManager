@@ -4,14 +4,14 @@ Everything for the Aqara smart-home integration lives in this folder.
 
 ## Notes
 
-- Region: Singapore (`sg`) → `https://open-sg.aqara.com/v3.0/open/api`
+- Region: Singapore (`sg`). The API address is `https://open-sg.aqara.com/v3.0/open/api`.
 - Auth mode: Aqara account authorization (user links their own Aqara account).
-- AppId / KeyId / AppKey are project credentials. **AppKey is secret**: never commit it or put it in client code.
+- AppId, KeyId and AppKey are project credentials. **AppKey is secret.** Never commit it or put it in client code.
 - Each user has an `openId`, `accessToken`, `refreshToken`; devices are identified by `did`.
 
 ## Files
 
-- `aqara-setup.mjs` — one-off script: authorizes an Aqara account, prints `openId` and device DIDs.
+- `aqara-setup.mjs` is a one-off script. It authorizes an Aqara account and prints `openId` and device DIDs.
 
 ## Run the setup script
 
@@ -24,8 +24,8 @@ node --env-file=.env IoT/aqara-setup.mjs
 
 Optional: `AQARA_REGION` (default `sg`), `AQARA_ACCOUNT`.
 
-- `aqara-client.mjs` — shared helper (request signing + API call) used by the scripts.
-- `aqara-resources.mjs` — lists each device's resources and current values. Needs `AQARA_ACCESS_TOKEN` set in the terminal.
+- `aqara-client.mjs` is a shared helper. It signs each request and makes the API call. The scripts use it.
+- `aqara-resources.mjs` lists each device's resources and current values. It needs `AQARA_ACCESS_TOKEN` set in the terminal.
 
 ```powershell
 $env:AQARA_ACCESS_TOKEN = "<token printed by aqara-setup.mjs>"
@@ -54,5 +54,6 @@ node --env-file=.env IoT/aqara-subscribe.mjs
 
 - `aqara-api.mjs` is the `/api/aqara/*` handler. The Vite dev middleware (`aqara-vite-plugin.mjs`) and the Vercel functions in `api/aqara/` both use it. It checks the caller's Firebase sign-in token first.
 - `aqara-switches.mjs` lists and toggles switches. It also reads each channel's name and each device's room from Aqara.
+- `docs/aqara-trait-calls.md` explains the Aqara calls one page load makes.
 - `aqara-session.mjs` keeps the session in a local file or in the environment. `aqara-firestore.mjs` keeps it in Firestore at `households/{householdId}/apis/aqara`.
 - Tests are in `IoT/__tests__/` and run with `npm test`.
