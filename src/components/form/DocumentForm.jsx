@@ -1,7 +1,17 @@
 import { Alert } from "../Alert";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { useEffect, useRef, useState } from "react";
-import { convertHeicToJpeg, isHeicFile } from "../../services/images/heic.js";
+import {
+  isImageFile,
+  toDisplayableImages,
+} from "../../services/images/prepareForScan.js";
+import { MAX_SCAN_PHOTOS, scanDocument } from "../../services/ai/scanService.js";
+import {
+  defaultBillingCycle,
+  EMPTY_DOCUMENT_VALUES,
+  mergeDraft,
+} from "../../services/documents/documentDraft.js";
+import { DocumentPhotoPicker } from "./DocumentPhotoPicker.jsx";
 import { BILLING_CYCLES } from "../../services/finance/bills.js";
 import { DOCUMENT_CATEGORIES } from "../../services/documents/categories.js";
 
@@ -70,23 +80,20 @@ function Stepper({ current, t }) {
   );
 }
 
-function DocumentForm({ members = [], onSubmit, onCancel }) {
+// `initialValues` and `initialPhotos` ([{ file, url }], owned by the caller) open the form
+// already filled from a scan, without the scan buttons.
+function DocumentForm({
+  members = [],
+  initialValues,
+  initialPhotos = [],
+  onSubmit,
+  onCancel,
+}) {
   const { t } = useTranslation();
-  const [form, setForm] = useState({
-    title: "",
-    category: "utility",
-    provider: "",
-    referenceNumber: "",
-    amount: "",
-    billingCycle: "monthly",
-    billingPeriodStart: "",
-    billingPeriodEnd: "",
-    dueDate: "",
-    renewalDate: "",
-    description: "",
-    responsibleMemberId: "",
-  });
-  const [picked, setPicked] = useState([]);
+  const [form, setForm] = useState(initialValues ?? EMPTY_DOCUMENT_VALUES);
+  const [picked, setPicked] = useState(initialPhotos);
+  // status: idle | scanning | done | not_document | unreadable | error
+  const [scan, setScan] = useState({ status: "idle", error: "" });
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [step, setStep] = useState(1);
@@ -103,11 +110,15 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
     setForm((current) => ({
       ...current,
       [name]: type === "checkbox" ? checked : value,
-      // Bills repeat monthly by default; other records are one-off.
-      ...(name === "category" && {
-        billingCycle: value === "utility" ? "monthly" : "one-time",
-      }),
+      ...(name === "category" && { billingCycle: defaultBillingCycle(value) }),
     }));
+  }
+
+  // Replaces the attached photos with `files`.
+  function showPhotos(files) {
+    urlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    urlsRef.current = files.map((file) => URL.createObjectURL(file));
+    setPicked(files.map((file, index) => ({ file, url: urlsRef.current[index] })));
   }
 
   async function handleImageSelection(event) {
@@ -116,41 +127,13 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
     if (rawFiles.length === 0) return;
 
     setSubmitError("");
+    if (!rawFiles.every(isImageFile)) {
+      setSubmitError(t("Only image attachments are supported."));
+      return;
+    }
     setSubmitting(true);
-
     try {
-      const processedFiles = [];
-
-      for (const file of rawFiles) {
-        const isHeic = isHeicFile(file);
-
-        if (!file.type.startsWith("image/") && !isHeic) {
-          setSubmitError(t("Only image attachments are supported."));
-          setSubmitting(false);
-          return;
-        }
-
-        if (isHeic) {
-          try {
-            processedFiles.push(await convertHeicToJpeg(file));
-          } catch (heicErr) {
-            console.error("HEIC conversion failed:", heicErr);
-            // Fallback to original file if conversion fails
-            processedFiles.push(file);
-          }
-        } else {
-          processedFiles.push(file);
-        }
-      }
-
-      urlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-      urlsRef.current = processedFiles.map((file) => URL.createObjectURL(file));
-      setPicked(
-        processedFiles.map((file, index) => ({
-          file,
-          url: urlsRef.current[index],
-        })),
-      );
+      showPhotos(await toDisplayableImages(rawFiles));
     } catch (err) {
       console.error("Image processing error:", err);
       setSubmitError(t("Could not process selected images. Please try again."));
@@ -159,7 +142,37 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
     }
   }
 
+  // Photos are attached only when the scan says they show a document.
+  async function handleScan(rawFiles) {
+    setSubmitError("");
+    if (!rawFiles.every(isImageFile)) {
+      setScan({ status: "error", error: t("Only image attachments are supported.") });
+      return;
+    }
+    if (rawFiles.length > MAX_SCAN_PHOTOS) {
+      setScan({ status: "error", error: t("scan.tooMany", { max: MAX_SCAN_PHOTOS }) });
+      return;
+    }
+    setScan({ status: "scanning", error: "" });
+    try {
+      const files = await toDisplayableImages(rawFiles);
+      const result = await scanDocument(files);
+      if (result.kind === "document") {
+        setForm((current) => mergeDraft(current, result.draft));
+        showPhotos(files);
+      }
+      setScan({ status: result.kind === "document" ? "done" : result.kind, error: "" });
+    } catch (err) {
+      console.error("Could not scan document:", err);
+      setScan({ status: "error", error: t("scan.failed", { error: err.message }) });
+    }
+  }
+
+  const scanning = scan.status === "scanning";
+
   function goNext() {
+    // The scan is still filling this step in. Also covers pressing Enter.
+    if (scanning) return;
     // Only step 1 has a required field (the document name).
     if (step === 1 && !titleRef.current?.reportValidity()) return;
     setSubmitError("");
@@ -216,6 +229,30 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
       <div className="min-h-96 sm:min-h-72">
         {step === 1 && (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            {!initialValues && (
+              <div className="space-y-2 sm:col-span-2">
+                <DocumentPhotoPicker disabled={scanning} onFiles={handleScan} />
+                {scanning && (
+                  <p className="flex items-center gap-2 text-sm" role="status">
+                    <span className="loading loading-spinner loading-sm" />
+                    {t("scan.scanning")}
+                  </p>
+                )}
+                {scan.status === "done" && (
+                  <Alert type="success" message={t("scan.done")} />
+                )}
+                {scan.status === "not_document" && (
+                  <Alert type="warning" showIcon message={t("scan.notDocument")} />
+                )}
+                {scan.status === "unreadable" && (
+                  <Alert type="warning" showIcon message={t("scan.unreadable")} />
+                )}
+                {scan.status === "error" && (
+                  <Alert type="error" showIcon message={scan.error} />
+                )}
+              </div>
+            )}
+
             <Field label={t("Document name")} htmlFor="doc-title">
               <input
                 id="doc-title"
@@ -463,7 +500,7 @@ function DocumentForm({ members = [], onSubmit, onCancel }) {
               className="btn btn-primary"
               type="button"
               onClick={goNext}
-              disabled={submitting}
+              disabled={submitting || scanning}
             >
               <span className="max-sm:hidden">{t("Next")}</span>
               <span className="icon-[tabler--chevron-right] size-5 rtl:rotate-180"></span>

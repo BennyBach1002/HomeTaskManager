@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { aqaraDevPlugin } from "./IoT/aqara-vite-plugin.mjs";
 import { chatDevPlugin } from "./api/ChatBot/_vite-plugin.mjs";
+import { scanDevPlugin } from "./api/ScanDocument/_vite-plugin.mjs";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -13,6 +14,7 @@ export default defineConfig({
     tailwindcss(),
     aqaraDevPlugin(),
     chatDevPlugin(),
+    scanDevPlugin(),
   ],
   test: {
     environment: "jsdom",

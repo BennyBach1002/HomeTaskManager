@@ -17,6 +17,8 @@ const iconClasses = {
   bulb: "icon-[tabler--bulb]",
   "bulb-off": "icon-[tabler--bulb-off]",
   "calendar-stats": "icon-[tabler--calendar-stats]",
+  camera: "icon-[tabler--camera]",
+  photo: "icon-[tabler--photo]",
   "circle-check": "icon-[tabler--circle-check]",
   "circle-minus": "icon-[tabler--circle-minus]",
   check: "icon-[tabler--check]",

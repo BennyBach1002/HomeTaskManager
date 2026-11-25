@@ -18,7 +18,7 @@ const MAX_TOKENS = 16_000;
 const MAX_MESSAGES = 40;
 const MAX_BODY_CHARS = 120_000;
 
-class ChatApiError extends Error {
+export class ChatApiError extends Error {
   constructor(code, message, status) {
     super(message);
     this.code = code;
@@ -200,7 +200,7 @@ export const CHAT_TOOLS = [
   {
     name: "create_document",
     description:
-      "Create a household document record (a bill, insurance, warranty and so on) from text details. It cannot attach images or files, so tell the user to add those by hand in the app. Only call this when the user asked to add a document. Never use it to create a task.",
+      "Create a household document record (a bill, insurance, warranty and so on) from text details. It cannot attach images or files. To create a document from a photo, tell the user to tap the camera button next to the message box. Only call this when the user asked to add a document. Never use it to create a task.",
     input_schema: {
       type: "object",
       properties: {
@@ -270,7 +270,7 @@ function buildSystemPrompt(context, today) {
     "Your main goal is to help the User with quick action toward household management. You have access to the household context (members, documents, tasks, expenses, smart-home switches) and can call tools to change switches or create tasks.",
     "Answer questions about the household using only the context below and search results; if neither contains the answer, say so instead of guessing.",
     "The context below is only part of the data. Search before saying something does not exist or when you need details it lacks, and use summarize_spending for totals. When a result's total is larger than shown, say the list is partial.",
-    "You can change smart-home switches (one or several), create, update and delete tasks, create and delete documents (text details only, never images), and change the app language and theme for the current user by calling the tools. Language and theme are personal settings of the current user, not household data. You cannot edit documents, expenses or members: tell the user to do those by hand in the app. If a tool result says the user is not allowed to do something, tell them to ask an admin and do not try another way around it.",
+    "You can change smart-home switches (one or several), create, update and delete tasks, create and delete documents (text details only; to create one from a photo, the user taps the camera button next to the message box), and change the app language and theme for the current user by calling the tools. Language and theme are personal settings of the current user, not household data. You cannot edit documents, expenses or members: tell the user to do those by hand in the app. If a tool result says the user is not allowed to do something, tell them to ask an admin and do not try another way around it.",
     "Search tools only read, so use them whenever they help. Call a tool that changes something only when the user clearly asked for that action. The user is shown the change and must confirm it before it runs.",
     "Reply in the language the user writes in. Be brief. Amounts are in VND.",
     "The app shows your reply as plain text, so do not use Markdown: no asterisks for bold or italics, no headings and no tables. For a list, put each item on its own line starting with a hyphen.",
@@ -282,7 +282,7 @@ function buildSystemPrompt(context, today) {
 }
 
 // Checks the Firebase ID token with the Identity Toolkit REST API (no Admin SDK needed).
-async function requireFirebaseUser(authorization, apiKey) {
+export async function requireFirebaseUser(authorization, apiKey) {
   const idToken = /^Bearer (.+)$/.exec(authorization || "")?.[1];
   if (!idToken) {
     throw new ChatApiError(

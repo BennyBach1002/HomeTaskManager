@@ -1,19 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
+import { createSelector } from "@reduxjs/toolkit";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { Alert } from "../../components/Alert";
 import { AppLayout } from "../../components/AppLayout";
+import { ChatScanPanel } from "../../components/chat/ChatScanPanel.jsx";
+import { ScanResultCard } from "../../components/chat/ScanResultCard.jsx";
+import { DocumentForm } from "../../components/form/DocumentForm.jsx";
+import { FormDialog } from "../../components/form/FormDialog.jsx";
 import { TablerIcon } from "../../components/TablerIcon";
 import { LANGUAGE_NAMES } from "../../data/appPreferences.js";
 import { DOCUMENT_CATEGORY_LABELS } from "../../services/documents/categories.js";
+import { useChatScan } from "../../hooks/useChatScan";
 import { useSpeechInput } from "../../hooks/useSpeechInput";
+import { selectIsAdmin } from "../../store/authSlice.js";
 import {
   addUserMessage,
   clearChat,
   requestChatReply,
   resolveChatActions,
 } from "../../store/chatSlice";
+
+const selectHouseholdMembers = createSelector(
+  [(state) => state.members.byId],
+  (membersById) => Object.values(membersById),
+);
 
 // The user's side shows their profile picture, or their initial when they have none.
 function ChatAvatar({ isUser }) {
@@ -313,6 +325,9 @@ export function ChatPage() {
   );
   const [draft, setDraft] = useState("");
   const speech = useSpeechInput(getLocale());
+  const scan = useChatScan();
+  const canAddDocuments = useSelector(selectIsAdmin);
+  const members = useSelector(selectHouseholdMembers);
   const endRef = useRef(null);
   const sending = status === "sending";
   const awaitingConfirmation = pendingActions.length > 0;
@@ -322,12 +337,14 @@ export function ChatPage() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, status, awaitingConfirmation]);
+  }, [messages.length, status, awaitingConfirmation, scan.step]);
 
   function handleSubmit(event) {
     event.preventDefault();
     const content = draft.trim();
-    if (!content || sending || awaitingConfirmation || speech.listening) return;
+    if (!content || sending || awaitingConfirmation || speech.listening || scan.active) {
+      return;
+    }
     dispatch(addUserMessage(content));
     dispatch(requestChatReply());
     setDraft("");
@@ -366,7 +383,10 @@ export function ChatPage() {
           className="btn btn-circle btn-soft btn-sm"
           aria-label={t("chat.clear")}
           disabled={sending}
-          onClick={() => dispatch(clearChat())}
+          onClick={() => {
+            scan.reset();
+            dispatch(clearChat());
+          }}
         >
           <TablerIcon icon="trash" className="size-5" />
         </button>
@@ -410,9 +430,13 @@ export function ChatPage() {
           />
         )}
 
-        {sending && <TypingBubble />}
+        {(scan.step === "confirm" || scan.step === "editing") && (
+          <ScanResultCard scan={scan} />
+        )}
 
-        {status === "error" && (
+        {(sending || scan.step === "scanning") && <TypingBubble />}
+
+        {status === "error" && !scan.active && (
           <Alert
             type="error"
             showIcon
@@ -437,6 +461,9 @@ export function ChatPage() {
           {t(`chat.voice.${speech.error}`)}
         </p>
       )}
+      {(scan.step === "picking" || scan.step === "preview") && (
+        <ChatScanPanel scan={scan} />
+      )}
       {speech.listening && (
         <DictationPanel
           speech={speech}
@@ -452,16 +479,32 @@ export function ChatPage() {
           value={draft}
           placeholder={t("chat.placeholder")}
           aria-label={t("chat.placeholder")}
-          disabled={sending || awaitingConfirmation || speech.listening}
+          disabled={sending || awaitingConfirmation || speech.listening || scan.active}
           onChange={(event) => setDraft(event.target.value)}
         />
+        {canAddDocuments && (
+          <button
+            type="button"
+            className="btn btn-soft btn-circle"
+            aria-label={t("scan.chat.title")}
+            title={t("scan.chat.title")}
+            disabled={sending || awaitingConfirmation || speech.listening || scan.active}
+            onClick={scan.open}
+          >
+            <TablerIcon icon="camera" className="size-5" />
+          </button>
+        )}
         <button
           type="button"
           className="btn btn-soft btn-circle"
           aria-label={t("chat.voice.start")}
           title={t(speech.supported ? "chat.voice.start" : "chat.voice.unsupported")}
           disabled={
-            !speech.supported || sending || awaitingConfirmation || speech.listening
+            !speech.supported ||
+            sending ||
+            awaitingConfirmation ||
+            speech.listening ||
+            scan.active
           }
           onClick={startDictation}
         >
@@ -472,13 +515,33 @@ export function ChatPage() {
           className="btn btn-primary btn-circle"
           aria-label={t("chat.send")}
           disabled={
-            sending || awaitingConfirmation || speech.listening || !draft.trim()
+            sending ||
+            awaitingConfirmation ||
+            speech.listening ||
+            scan.active ||
+            !draft.trim()
           }
         >
           <TablerIcon icon="send" className="size-5" />
         </button>
       </form>
       </div>
+
+      {scan.step === "editing" && (
+        <FormDialog
+          title={t("Add household document")}
+          className="document-form-dialog"
+          onClose={scan.back}
+        >
+          <DocumentForm
+            members={members}
+            initialValues={scan.values}
+            initialPhotos={scan.photos}
+            onSubmit={scan.save}
+            onCancel={scan.back}
+          />
+        </FormDialog>
+      )}
     </AppLayout>
   );
 }
