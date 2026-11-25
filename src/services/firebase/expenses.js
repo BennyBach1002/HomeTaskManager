@@ -1,7 +1,7 @@
 import {
   collection,
-  deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   query,
   serverTimestamp,
@@ -11,7 +11,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./client";
 import { logError, toISO, toTimestamp } from "./utils";
-import { getBillUpdatesAfterPayment } from "../finance/bills";
+import { canUndoPayment, getBillUpdatesAfterPayment } from "../finance/bills";
 import { documentFinanceCategory } from "../finance/categories";
 import { parseDateOnly } from "../finance/dates";
 
@@ -59,7 +59,7 @@ const expenseFields = ({
 // expense on a batch and returns its id.
 export function addExpenseToBatch(
   batch,
-  { householdId, createdBy, paidBy = createdBy, source, ...fields },
+  { householdId, createdBy, paidBy = createdBy, source, billBefore, ...fields },
 ) {
   if (!householdId) throw new Error("A household is required for expenses.");
   const expenseRef = doc(collection(db, "expenses"));
@@ -68,6 +68,7 @@ export function addExpenseToBatch(
     ...expenseFields(fields),
     paidBy: paidBy ?? null,
     source: source ?? { type: "manual", id: null },
+    ...(billBefore && { billBefore }),
     createdBy,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -99,9 +100,27 @@ export async function updateExpense(expenseId, updates) {
   }
 }
 
+// Also takes the bill back to how it was, when this was its latest payment.
 export async function deleteExpense(expenseId) {
   try {
-    await deleteDoc(doc(db, "expenses", expenseId));
+    const expenseRef = doc(db, "expenses", expenseId);
+    const expense = (await getDoc(expenseRef)).data();
+    const batch = writeBatch(db);
+    batch.delete(expenseRef);
+
+    if (expense?.source?.type === "document") {
+      const documentRef = doc(db, "documents", expense.source.id);
+      const document = (await getDoc(documentRef)).data();
+      if (canUndoPayment({ ...expense, id: expenseId }, document)) {
+        batch.update(documentRef, {
+          ...expense.billBefore,
+          lastPaidAt: toTimestamp(expense.billBefore.lastPaidAt),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+
+    await batch.commit();
   } catch (err) {
     logError("deleteExpense", err);
     throw err;
@@ -145,9 +164,20 @@ export async function markDocumentPaid(document, payment, { createdBy }) {
       category: documentFinanceCategory(document.category),
       createdBy,
       source: { type: "document", id: document.id },
+      billBefore: {
+        dueDate: document.dueDate ?? null,
+        billingPeriodStart: document.billingPeriodStart ?? null,
+        billingPeriodEnd: document.billingPeriodEnd ?? null,
+        isPaid: Boolean(document.isPaid),
+        lastPaidAt: document.lastPaidAt ?? null,
+        lastPaymentId: document.lastPaymentId ?? null,
+      },
     });
 
-    const billUpdates = getBillUpdatesAfterPayment(document, payment);
+    const billUpdates = {
+      ...getBillUpdatesAfterPayment(document, payment),
+      lastPaymentId: expenseId,
+    };
     batch.update(doc(db, "documents", document.id), {
       ...billUpdates,
       lastPaidAt: serverTimestamp(),

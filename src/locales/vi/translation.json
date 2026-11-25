@@ -364,6 +364,8 @@
   "No payments recorded yet": "Chưa có khoản thanh toán nào",
   "Save": "Lưu",
   "Delete this payment of {{amount}}? It will no longer count in Finance.": "Xóa khoản thanh toán {{amount}}? Khoản này sẽ không còn được tính trong Tài chính.",
+  "Delete this payment of {{amount}}? It will no longer count in Finance, and the bill goes back to how it was before.": "Xóa khoản thanh toán {{amount}}? Khoản này sẽ không còn được tính trong Tài chính, và hóa đơn trở lại như trước khi thanh toán.",
+  "Delete this payment of {{amount}}? It will no longer count in Finance. The bill will not change.": "Xóa khoản thanh toán {{amount}}? Khoản này sẽ không còn được tính trong Tài chính. Hóa đơn sẽ không thay đổi.",
   "Could not delete this payment. Please try again.": "Không thể xóa khoản thanh toán này. Vui lòng thử lại.",
   "You saved 200.000 ₫ with less heat pump use. Evening cooling remains the largest load.": "Bạn đã tiết kiệm 200.000 ₫ nhờ giảm sử dụng máy bơm nhiệt. Việc làm mát buổi tối vẫn tiêu thụ nhiều điện nhất.",
   "Could not load your spending": "Không thể tải dữ liệu chi tiêu",

@@ -26,6 +26,7 @@ import {
 } from "../../services/finance/dates";
 import {
   getPaymentDefaults,
+  canUndoPayment,
   getUpcomingBills,
   isRecurringBill,
 } from "../../services/finance/bills";
@@ -155,6 +156,17 @@ function FinancePage() {
       closeDialog();
     }
   }
+
+  // Says whether deleting a bill payment also reopens the bill.
+  const deleteMessage = (expense) => {
+    if (expense.source?.type !== "document") {
+      return "Delete this payment of {{amount}}? It will no longer count in Finance.";
+    }
+    const bill = documents.find((item) => item.id === expense.source.id);
+    return canUndoPayment(expense, bill)
+      ? "Delete this payment of {{amount}}? It will no longer count in Finance, and the bill goes back to how it was before."
+      : "Delete this payment of {{amount}}? It will no longer count in Finance. The bill will not change.";
+  };
 
   async function handlePay(document, payment) {
     await markDocumentPaid(document, payment, { createdBy: user.uid });
@@ -599,10 +611,9 @@ function FinancePage() {
       {dialog?.type === "delete" && (
         <ConfirmDialog
           title={t("Delete payment")}
-          message={t(
-            "Delete this payment of {{amount}}? It will no longer count in Finance.",
-            { amount: formatMoney(dialog.expense.amount, locale) },
-          )}
+          message={t(deleteMessage(dialog.expense), {
+            amount: formatMoney(dialog.expense.amount, locale),
+          })}
           onConfirm={() => handleDelete(dialog.expense)}
           onCancel={closeDialog}
           className="max-w-lg"

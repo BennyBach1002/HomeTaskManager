@@ -68,6 +68,11 @@ export function getBillUpdatesAfterPayment(document, { coverageEnd }) {
   };
 }
 
+// A payment can be taken back when it is the bill's latest one and recorded what the
+// bill looked like before it.
+export const canUndoPayment = (expense, document) =>
+  Boolean(expense?.billBefore) && document?.lastPaymentId === expense.id;
+
 // Unpaid bills due within `withinDays`, overdue ones first.
 export function getUpcomingBills(documents, withinDays = 30, now = new Date()) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
