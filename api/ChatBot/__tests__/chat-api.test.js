@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DOCUMENT_CATEGORIES } from "../../../src/services/documents/categories.js";
+import { BILLING_CYCLES } from "../../../src/services/finance/bills.js";
+import { isReadTool } from "../../../src/services/ai/queryTools.js";
 import { createChatApi } from "../_chat-api.mjs";
 
 const env = { ANTHROPIC_API_KEY: "test-key", VITE_FIREBASE_API_KEY: "test-fb" };
@@ -48,6 +51,97 @@ describe("/api/ChatBot", () => {
     expect(status).toBe(200);
     const sent = calls.find((c) => c.url.includes("anthropic.com")).body;
     expect(sent.messages[1].content).toEqual([{ type: "text", text: "hello" }]);
+  });
+
+  it("offers language and theme tools limited to the values the app supports", async () => {
+    const calls = mockFetch();
+    const handle = createChatApi(env, () => {});
+
+    await handle({
+      method: "POST",
+      authorization: "Bearer token",
+      readBody: async () => ({ messages: [{ role: "user", content: "dark mode" }] }),
+    });
+
+    const { tools } = calls.find((c) => c.url.includes("anthropic.com")).body;
+    const enumOf = (name, field) =>
+      tools.find((tool) => tool.name === name).input_schema.properties[field].enum;
+    expect(enumOf("set_language", "language")).toEqual(["en", "vi", "zh-CN"]);
+    expect(enumOf("set_theme", "theme")).toContain("dark");
+  });
+
+  it("offers task and document tools whose fields match the app", async () => {
+    const calls = mockFetch();
+    const handle = createChatApi(env, () => {});
+    await handle({
+      method: "POST",
+      authorization: "Bearer token",
+      readBody: async () => ({ messages: [{ role: "user", content: "hi" }] }),
+    });
+
+    const { tools } = calls.find((c) => c.url.includes("anthropic.com")).body;
+    const schema = (name) => tools.find((tool) => tool.name === name).input_schema;
+
+    expect(schema("update_task").required).toEqual(["id"]);
+    expect(schema("delete_task").required).toEqual(["id"]);
+    expect(schema("delete_document").required).toEqual(["id"]);
+    expect(schema("create_document").required).toEqual(["title", "category"]);
+    expect(schema("create_document").properties.category.enum).toEqual(
+      DOCUMENT_CATEGORIES.map(([key]) => key),
+    );
+    // The server cannot import bills.js, so it keeps its own copy of the billing cycles.
+    expect(schema("create_document").properties.billingCycle.enum).toEqual(
+      BILLING_CYCLES.map((cycle) => cycle.value),
+    );
+  });
+
+  it("offers a search tool for every read the browser can run", async () => {
+    const calls = mockFetch();
+    const handle = createChatApi(env, () => {});
+    await handle({
+      method: "POST",
+      authorization: "Bearer token",
+      readBody: async () => ({ messages: [{ role: "user", content: "hi" }] }),
+    });
+
+    const { tools } = calls.find((c) => c.url.includes("anthropic.com")).body;
+    const searches = tools.map((tool) => tool.name).filter(isReadTool);
+    expect(searches).toEqual([
+      "search_tasks",
+      "search_documents",
+      "search_expenses",
+      "summarize_spending",
+    ]);
+  });
+
+  it("passes on no tool call from a reply that was cut off", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          String(url).includes("identitytoolkit")
+            ? { users: [{ localId: "uid-1" }] }
+            : {
+                stop_reason: "max_tokens",
+                content: [
+                  { type: "tool_use", id: "t1", name: "create_document", input: { title: "Half" } },
+                ],
+              },
+      })),
+    );
+    const handle = createChatApi(env, () => {});
+
+    const { status, payload } = await handle({
+      method: "POST",
+      authorization: "Bearer token",
+      readBody: async () => ({ messages: [{ role: "user", content: "add ten bills" }] }),
+    });
+
+    expect(status).toBe(502);
+    expect(payload.code).toBe("reply-truncated");
+    expect(payload.toolUses).toBeUndefined();
   });
 
   it("drops an assistant turn that held only thinking", async () => {

@@ -1,6 +1,8 @@
 // Builds the household snapshot sent with every chat request, so the assistant
 // can answer questions about tasks, spending, meters, documents and switches.
-// Kept small on purpose: the newest items only, no ids the assistant does not need.
+// Kept small on purpose: each list is capped and only some fields are sent. Expenses
+// and meter readings keep the newest; tasks and documents are not sorted, so the ones
+// kept can be any. The search tools in queryTools.js reach the rest.
 
 const MAX_OPEN_TASKS = 50;
 const MAX_DONE_TASKS = 10;
@@ -20,7 +22,7 @@ const TASK_FIELDS = [
   "completedAt",
 ];
 const EXPENSE_FIELDS = ["amount", "category", "paidAt", "paidBy", "note"];
-const DOCUMENT_FIELDS = ["title", "category", "amount", "dueDate", "status"];
+const DOCUMENT_FIELDS = ["id", "title", "category", "amount", "dueDate", "status"];
 const METER_OMIT = ["id", "householdId", "createdBy", "createdAt", "updatedAt"];
 const SWITCH_FIELDS = ["id", "name", "label", "room", "channel", "channels", "online", "on"];
 
