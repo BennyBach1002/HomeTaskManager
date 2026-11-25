@@ -1,0 +1,43 @@
+---
+title: "One household task: who can move it where"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks DoneHasAssignee or ListsMatch or PaymentLinkHolds
+    lg1: Path to the DoneHasAssignee or ListsMatch or PaymentLinkHolds bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: Not added yet
+  s1: Taken
+  s2: Open, nobody on it
+  s3: Done
+  s4: Done, nobody assigned
+  s5: Deleted
+  s6: Points at a deleted payment
+  s7: On a task list it should not be on
+  [*] --> s0
+  s0 --> s1: an admin adds it for someone in the chat
+  s0 --> s2: an admin adds it
+  s1 --> s2: the assignee lets it go or an admin unassigns it in the chat
+  s1 --> s3: the assignee marks it done or an admin marks it done in the chat or the assignee marks it done and enters the cost
+  s1 --> s5: an admin deletes it
+  s2 --> s1: an admin assigns it in the chat or someone takes it
+  s2 --> s2: someone presses Take
+  s2 --> s4: an admin marks it done in the chat
+  s2 --> s5: an admin deletes it
+  s3 --> s1: the assignee reopens it or an admin reopens it in the chat
+  s3 --> s5: an admin deletes it
+  s3 --> s6: someone deletes its payment on Finance
+  s1 --> s7: a Take pressed while it was open lands
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 bugPath
+  class s2 bugPath
+  class s3 bugPath
+  class s4 breaks
+  class s4 bugPath
+  class s6 breaks
+  class s6 bugPath
+  class s7 breaks
+  class s7 bugPath
