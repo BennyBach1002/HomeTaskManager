@@ -2,6 +2,8 @@
 
 Written on 2026-11-25 against `main` at commit `9b7ceb4`, after the photo-scan branch was merged. It describes what was true then. Check the current code before relying on a detail.
 
+To read this guide as a styled page with the diagrams drawn, run `npm run guide:page` and open `guide-page/how-homemanager-works.html` in a browser. The page loads Mermaid and its fonts from public CDNs, so it needs an internet connection.
+
 ## The short version
 
 HomeManager is a single-page React app that talks to Firebase straight from the browser. There is no app server. Firestore listeners started in [src/App.jsx](src/App.jsx) copy the household's data into Redux. Pages read Redux, and they write back through small functions in [src/services/firebase/](src/services/firebase/). The listener then brings the write back into Redux, so a page never patches state after saving.

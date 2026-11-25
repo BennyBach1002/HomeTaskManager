@@ -28,3 +28,6 @@ dist-ssr
 
 # Aqara local session (tokens)
 IoT/.aqara-session.json
+
+# Styled copy of HOW-THIS-APP-WORKS.md, built by `npm run guide:page`
+guide-page/
