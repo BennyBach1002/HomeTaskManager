@@ -3,6 +3,7 @@
 
 import { LANGUAGES, THEMES } from "../../src/data/appPreferences.js";
 import { DOCUMENT_CATEGORIES } from "../../src/services/documents/categories.js";
+import { FINANCE_CATEGORIES } from "../../src/services/finance/categories.js";
 
 // Same values as BILLING_CYCLES in src/services/finance/bills.js, which Node cannot import.
 // A test keeps the two lists equal.
@@ -10,9 +11,10 @@ export const BILLING_CYCLE_VALUES = ["monthly", "quarterly", "yearly", "one-time
 export const TASK_STATUSES = ["pending", "completed"];
 
 const ANTHROPIC_URL ="https://api.anthropic.com/v1/messages";
-const ANTHROPIC_VERSION = "2023-06-01";
+const ANTHROPIC_VERSION = "2026-10-21";
 const MODEL = "claude-haiku-5-5";
-const MAX_TOKENS = 1024;
+// Hidden thinking and every tool call in one reply share this ceiling.
+const MAX_TOKENS = 16_000;
 const MAX_MESSAGES = 40;
 const MAX_BODY_CHARS = 120_000;
 
@@ -24,8 +26,88 @@ class ChatApiError extends Error {
   }
 }
 
-// Tools the assistant may request. The browser runs them, after the user confirms.
+const DATE = { type: "string", description: "YYYY-MM-DD, optional." };
+const MONTH = { type: "string", description: "YYYY-MM." };
+const searchText = (where) => ({
+  type: "string",
+  description: `Words that must all appear in ${where}. Case and accents are ignored.`,
+});
+
+// Read-only. The browser runs them at once, without asking the user (queryTools.js).
+const SEARCH_TOOLS = [
+  {
+    name: "search_tasks",
+    description:
+      "Search all household tasks. Returns the total number of matches and the first of them, with ids.",
+    input_schema: {
+      type: "object",
+      properties: {
+        text: searchText("the title, description or category"),
+        status: { type: "string", enum: TASK_STATUSES, description: "pending = every open task." },
+        assigneeId: { type: "string", description: 'Member id, or "none" for unassigned tasks.' },
+        category: { type: "string" },
+        dueFrom: DATE,
+        dueTo: DATE,
+      },
+    },
+  },
+  {
+    name: "search_documents",
+    description:
+      "Search all household documents (bills, insurance, warranties). Returns details such as provider, reference number and renewal date, with ids.",
+    input_schema: {
+      type: "object",
+      properties: {
+        text: searchText("the title, provider, reference number or notes"),
+        category: { type: "string", enum: DOCUMENT_CATEGORIES.map(([key]) => key) },
+        unpaidOnly: {
+          type: "boolean",
+          description: "Only bills that can still be paid. Recurring bills always count.",
+        },
+        dueFrom: DATE,
+        dueTo: DATE,
+      },
+    },
+  },
+  {
+    name: "search_expenses",
+    description:
+      "Search all recorded expenses, newest first. totalAmount covers every match.",
+    input_schema: {
+      type: "object",
+      properties: {
+        text: searchText("the note or category"),
+        category: { type: "string", enum: FINANCE_CATEGORIES.map((c) => c.value) },
+        paidBy: { type: "string", description: "Member id." },
+        paidFrom: DATE,
+        paidTo: DATE,
+      },
+    },
+  },
+  {
+    name: "summarize_spending",
+    description:
+      "Spending totals in VND per month and per category. Use it for any total instead of adding amounts yourself.",
+    input_schema: {
+      type: "object",
+      properties: {
+        fromMonth: MONTH,
+        toMonth: { type: "string", description: "YYYY-MM, same as fromMonth if not given." },
+        view: {
+          type: "string",
+          enum: ["cash", "spread"],
+          description:
+            "cash (default) = in the month paid. spread = split over the months the payment covers.",
+        },
+      },
+      required: ["fromMonth"],
+    },
+  },
+];
+
+// Tools the assistant may request. The browser runs them; changes wait for the user to confirm.
 export const CHAT_TOOLS = [
+  ...SEARCH_TOOLS,
   {
     name: "set_switches",
     description:
@@ -186,10 +268,12 @@ function buildSystemPrompt(context, today) {
   return [
     "You are the AI manager of a household management app (tasks, documents, utilities, finances, smart-home switches).",
     "Your main goal is to help the User with quick action toward household management. You have access to the household context (members, documents, tasks, expenses, smart-home switches) and can call tools to change switches or create tasks.",
-    "Answer questions about the household using only the context below; if the context does not contain the answer, say so instead of guessing.",
+    "Answer questions about the household using only the context below and search results; if neither contains the answer, say so instead of guessing.",
+    "The context below is only part of the data. Search before saying something does not exist or when you need details it lacks, and use summarize_spending for totals. When a result's total is larger than shown, say the list is partial.",
     "You can change smart-home switches (one or several), create, update and delete tasks, create and delete documents (text details only, never images), and change the app language and theme for the current user by calling the tools. Language and theme are personal settings of the current user, not household data. You cannot edit documents, expenses or members: tell the user to do those by hand in the app. If a tool result says the user is not allowed to do something, tell them to ask an admin and do not try another way around it.",
-    "Call a tool only when the user clearly asked for that action. The user is shown the action and must confirm it before it runs.",
+    "Search tools only read, so use them whenever they help. Call a tool that changes something only when the user clearly asked for that action. The user is shown the change and must confirm it before it runs.",
     "Reply in the language the user writes in. Be brief. Amounts are in VND.",
+    "The app shows your reply as plain text, so do not use Markdown: no asterisks for bold or italics, no headings and no tables. For a list, put each item on its own line starting with a hyphen.",
     `Today is ${today}.`,
     "",
     "Household context (JSON):",
@@ -329,6 +413,15 @@ export function createChatApi(env, log = console.error) {
         throw new ChatApiError(
           "upstream-error",
           data?.error?.message ?? `The Claude API answered HTTP ${res.status}.`,
+          502,
+        );
+      }
+
+      // A cut-off reply can hold a half-written tool call, so none of it is passed on.
+      if (["max_tokens", "model_context_window_exceeded"].includes(data.stop_reason)) {
+        throw new ChatApiError(
+          "reply-truncated",
+          "The reply was cut off, so nothing in it was run. Ask for fewer things at once.",
           502,
         );
       }

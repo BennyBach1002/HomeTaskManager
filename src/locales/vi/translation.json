@@ -463,6 +463,8 @@
   "chat.voice.noSpeech": "Không nghe thấy gì. Nhấn micro và thử lại.",
   "chat.voice.network": "Nhận dạng giọng nói cần kết nối internet.",
   "chat.voice.failed": "Nhập bằng giọng nói thất bại. Hãy thử lại hoặc gõ tin nhắn.",
+  "chat.replyTruncated": "Câu trả lời bị cắt ngang nên chưa có thao tác nào trong đó được thực hiện. Bạn hãy yêu cầu ít việc hơn mỗi lần.",
+  "chat.searchLimit": "Tôi đã tìm nhiều lần nhưng chưa xong. Bạn hãy hỏi cụ thể hơn.",
   "chat.action.title": "Xác nhận các thao tác",
   "chat.action.confirm": "Xác nhận",
   "chat.action.decline": "Từ chối",

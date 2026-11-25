@@ -1,5 +1,6 @@
 // Chat backend: talks to /api/ChatBot, which keeps the Claude API key on the server.
 
+import { i18n } from "../../i18n.js";
 import { auth } from "../firebase/client";
 
 // The slice keeps simple messages; this turns them into Claude API messages.
@@ -25,6 +26,25 @@ function toApiMessages(messages) {
       return { role: message.role, content: message.content };
     })
     .filter((message) => message.content.length > 0);
+}
+
+// The server refuses more than 40 messages or 120,000 characters, context included.
+export const MAX_SENT_MESSAGES = 40;
+export const MAX_SENT_CHARS = 80_000;
+
+// Drops the oldest turns. The cut is always at something the user typed, so a tool
+// call is never separated from its result. The latest turn is sent even if too big.
+export function trimHistory(messages) {
+  const starts = messages
+    .map((message, index) =>
+      message.role === "user" && typeof message.content === "string" ? index : -1,
+    )
+    .filter((index) => index >= 0);
+  const fits = (start) => {
+    const kept = messages.slice(start);
+    return kept.length <= MAX_SENT_MESSAGES && JSON.stringify(kept).length <= MAX_SENT_CHARS;
+  };
+  return messages.slice(starts.find(fits) ?? starts.at(-1) ?? 0);
 }
 
 async function post(body) {
@@ -54,6 +74,9 @@ async function post(body) {
       `/api/ChatBot answered HTTP ${response.status} without JSON. The endpoint is probably not deployed here.`,
     );
   }
+  if (data.code === "reply-truncated") {
+    throw new Error(i18n.t("chat.replyTruncated"));
+  }
   if (!response.ok) {
     throw new Error(data.error ?? `/api/ChatBot answered HTTP ${response.status}.`);
   }
@@ -64,7 +87,7 @@ async function post(body) {
 // Resolves to { role: 'assistant', content, blocks, toolUses }.
 export async function sendMessage(messages, context) {
   const { text, blocks, toolUses } = await post({
-    messages: toApiMessages(messages),
+    messages: trimHistory(toApiMessages(messages)),
     context,
   });
   return { role: "assistant", content: text, blocks, toolUses };

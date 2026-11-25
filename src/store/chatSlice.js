@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { sendMessage } from "../services/ai/chatService";
 import { buildChatContext } from "../services/ai/chatContext";
+import { isReadTool, runReadTool } from "../services/ai/queryTools";
 import { taskUpdateDenial } from "../services/ai/taskPermissions";
 import { DOCUMENT_CATEGORIES } from "../services/documents/categories";
 import { createDocument, deleteDocument } from "../services/firebase/documents";
@@ -11,7 +12,16 @@ import { LANGUAGES, LANGUAGE_NAMES, THEMES } from "../data/appPreferences.js";
 import { loadAqaraSwitches, toggleAqaraSwitch } from "./aqaraSlice";
 import { setTheme } from "./themeSlice";
 
-// Ask the AI service to answer the current conversation.
+// How many times in a row the assistant may search before it has to answer.
+export const MAX_SEARCH_ROUNDS = 5;
+
+const searchLimitResult = {
+  content: "Search limit reached. Answer with what you already have.",
+  isError: true,
+};
+
+// Ask the AI service to answer the current conversation. Searches run here at once;
+// the reply that is returned asks only for changes, or for nothing.
 export const requestChatReply = createAsyncThunk(
   "chat/requestReply",
   async (_, { getState, dispatch }) => {
@@ -19,8 +29,26 @@ export const requestChatReply = createAsyncThunk(
     if (getState().aqara.status === "idle") {
       await dispatch(loadAqaraSwitches());
     }
-    const state = getState();
-    return sendMessage(state.chat.messages, buildChatContext(state));
+    // One round past the limit gets an error back, so the assistant can still answer.
+    for (let round = 1; round <= MAX_SEARCH_ROUNDS + 1; round += 1) {
+      const state = getState();
+      const reply = await sendMessage(state.chat.messages, buildChatContext(state));
+      const toolUses = reply.toolUses ?? [];
+      const searches = toolUses.filter((use) => isReadTool(use.name));
+      if (searches.length === 0) return reply;
+
+      const readResults = searches.map((use) => ({
+        toolUseId: use.id,
+        ...(round > MAX_SEARCH_ROUNDS
+          ? searchLimitResult
+          : runReadTool(use.name, use.input, getState())),
+      }));
+      const changes = toolUses.filter((use) => !isReadTool(use.name));
+      // The search results go back together with the results of the changes.
+      if (changes.length) return { ...reply, toolUses: changes, readResults };
+      dispatch(addSearchRound({ reply, results: readResults }));
+    }
+    return { role: "assistant", content: i18n.t("chat.searchLimit"), blocks: [], toolUses: [] };
   },
 );
 
@@ -253,7 +281,7 @@ export const resolveChatActions = createAsyncThunk(
       }
       results.push({ toolUseId: toolUse.id, ...result });
     }
-    dispatch(addToolResults(results));
+    dispatch(addToolResults([...(getState().chat.readResults ?? []), ...results]));
     await dispatch(requestChatReply());
   },
 );
@@ -272,6 +300,7 @@ const chatSlice = createSlice({
   initialState: {
     messages: [],
     pendingActions: [], // tool calls waiting for the user's confirmation
+    readResults: [], // searches already run in the same turn as those
     resolving: false,
     status: "idle", // idle | sending | error
     error: null,
@@ -286,10 +315,20 @@ const chatSlice = createSlice({
         createMessage("user", "", { toolResults: action.payload, hidden: true }),
       );
       state.pendingActions = [];
+      state.readResults = [];
+    },
+    // A reply that only searched, and what the searches found.
+    addSearchRound: (state, action) => {
+      const { reply, results } = action.payload;
+      state.messages.push(
+        createMessage(reply.role, reply.content, { blocks: reply.blocks }),
+        createMessage("user", "", { toolResults: results, hidden: true }),
+      );
     },
     clearChat: (state) => {
       state.messages = [];
       state.pendingActions = [];
+      state.readResults = [];
       state.status = "idle";
       state.error = null;
     },
@@ -305,6 +344,7 @@ const chatSlice = createSlice({
         state.status = "idle";
         state.messages.push(createMessage(role, content, { blocks }));
         state.pendingActions = toolUses ?? [];
+        state.readResults = action.payload.readResults ?? [];
       })
       .addCase(requestChatReply.rejected, (state, action) => {
         state.status = "error";
@@ -322,6 +362,7 @@ const chatSlice = createSlice({
   },
 });
 
-export const { addUserMessage, addToolResults, clearChat } = chatSlice.actions;
+export const { addUserMessage, addToolResults, addSearchRound, clearChat } =
+  chatSlice.actions;
 
 export const chatReducer = chatSlice.reducer;

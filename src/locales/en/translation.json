@@ -24,6 +24,8 @@
   "chat.voice.noSpeech": "Did not hear anything. Tap the microphone and try again.",
   "chat.voice.network": "Speech recognition needs an internet connection.",
   "chat.voice.failed": "Voice input failed. Try again or type instead.",
+  "chat.replyTruncated": "The reply was cut off, so nothing in it was run. Ask for fewer things at once.",
+  "chat.searchLimit": "I searched several times and could not finish. Please ask in a more specific way.",
   "chat.action.title": "Confirm these actions",
   "chat.action.confirm": "Confirm",
   "chat.action.decline": "Decline",

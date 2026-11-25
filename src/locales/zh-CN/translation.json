@@ -454,6 +454,8 @@
   "chat.voice.noSpeech": "没有听到声音，请点按麦克风重试。",
   "chat.voice.network": "语音识别需要网络连接。",
   "chat.voice.failed": "语音输入失败，请重试或改为打字。",
+  "chat.replyTruncated": "回复被截断，因此其中的操作均未执行。请一次少要求一些事项。",
+  "chat.searchLimit": "我搜索了多次仍未完成。请更具体地提问。",
   "chat.action.title": "确认这些操作",
   "chat.action.confirm": "确认",
   "chat.action.decline": "拒绝",

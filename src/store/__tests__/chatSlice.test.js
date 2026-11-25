@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../../i18n.js";
 import { createDocument, deleteDocument } from "../../services/firebase/documents";
 import { createTask, deleteTask, updateTask } from "../../services/firebase/tasks";
-import { chatReducer, resolveChatActions } from "../chatSlice";
+import {
+  chatReducer,
+  MAX_SEARCH_ROUNDS,
+  requestChatReply,
+  resolveChatActions,
+} from "../chatSlice";
+import { sendMessage } from "../../services/ai/chatService";
 import { themeReducer } from "../themeSlice";
 
 // The follow-up reply after the actions is not under test.
@@ -42,7 +48,7 @@ function storeWith(user, ...toolUses) {
       aqara: () => ({ status: "ready", switches: [] }),
       auth: () => ({ user }),
       members: () => ({ byId: { [MEMBER.uid]: {}, [ADMIN.uid]: {} } }),
-      tasks: () => ({ items: TASKS }),
+      tasks: () => ({ items: TASKS, loading: false, error: null }),
       documents: () => ({ items: DOCUMENTS }),
     },
     preloadedState: {
@@ -227,5 +233,49 @@ describe("update_task", () => {
   it("clears a due date and an assignee when the model sends null", async () => {
     await run(ADMIN, "update_task", { id: "mine", dueDate: null, assigneeId: null });
     expect(updateTask).toHaveBeenCalledWith("mine", { dueDate: null, assignedTo: null });
+  });
+});
+
+describe("searching", () => {
+  const asks = (...toolUses) => ({ role: "assistant", content: "", blocks: toolUses, toolUses });
+  const search = (id) => ({ id, name: "search_tasks", input: { text: "dishes" } });
+  const remove = { id: "del", name: "delete_task", input: { id: "open" } };
+  const sentResults = (store) =>
+    store.getState().chat.messages.filter((m) => m.toolResults).flatMap((m) => m.toolResults);
+
+  it("runs a search without asking and lets the assistant answer from it", async () => {
+    sendMessage.mockResolvedValueOnce(asks(search("s1")));
+    const store = storeWith(MEMBER);
+    await store.dispatch(requestChatReply());
+
+    expect(sendMessage).toHaveBeenCalledTimes(2);
+    expect(store.getState().chat.pendingActions).toEqual([]);
+    expect(sentResults(store)[0].content).toContain("Wash dishes");
+  });
+
+  it("holds a change made in the same reply and sends both results together", async () => {
+    sendMessage.mockResolvedValueOnce(asks(search("s1"), remove));
+    const store = storeWith(ADMIN);
+    await store.dispatch(requestChatReply());
+
+    expect(deleteTask).not.toHaveBeenCalled();
+    expect(store.getState().chat.pendingActions).toEqual([remove]);
+
+    await store.dispatch(resolveChatActions(true));
+    expect(deleteTask).toHaveBeenCalledWith("open");
+    expect(sentResults(store).map((r) => r.toolUseId)).toEqual(["s1", "del"]);
+  });
+
+  it("stops an assistant that keeps searching, with every search answered", async () => {
+    for (let n = 0; n <= MAX_SEARCH_ROUNDS; n += 1) {
+      sendMessage.mockResolvedValueOnce(asks(search(`s${n}`)));
+    }
+    const store = storeWith(MEMBER);
+    await store.dispatch(requestChatReply());
+
+    expect(sendMessage).toHaveBeenCalledTimes(MAX_SEARCH_ROUNDS + 1);
+    expect(sentResults(store)).toHaveLength(MAX_SEARCH_ROUNDS + 1);
+    expect(sentResults(store).at(-1).isError).toBe(true);
+    expect(store.getState().chat.messages.at(-1).content).toMatch(/more specific/);
   });
 });

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DOCUMENT_CATEGORIES } from "../../../src/services/documents/categories.js";
 import { BILLING_CYCLES } from "../../../src/services/finance/bills.js";
+import { isReadTool } from "../../../src/services/ai/queryTools.js";
 import { createChatApi } from "../_chat-api.mjs";
 
 const env = { ANTHROPIC_API_KEY: "test-key", VITE_FIREBASE_API_KEY: "test-fb" };
@@ -92,6 +93,55 @@ describe("/api/ChatBot", () => {
     expect(schema("create_document").properties.billingCycle.enum).toEqual(
       BILLING_CYCLES.map((cycle) => cycle.value),
     );
+  });
+
+  it("offers a search tool for every read the browser can run", async () => {
+    const calls = mockFetch();
+    const handle = createChatApi(env, () => {});
+    await handle({
+      method: "POST",
+      authorization: "Bearer token",
+      readBody: async () => ({ messages: [{ role: "user", content: "hi" }] }),
+    });
+
+    const { tools } = calls.find((c) => c.url.includes("anthropic.com")).body;
+    const searches = tools.map((tool) => tool.name).filter(isReadTool);
+    expect(searches).toEqual([
+      "search_tasks",
+      "search_documents",
+      "search_expenses",
+      "summarize_spending",
+    ]);
+  });
+
+  it("passes on no tool call from a reply that was cut off", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          String(url).includes("identitytoolkit")
+            ? { users: [{ localId: "uid-1" }] }
+            : {
+                stop_reason: "max_tokens",
+                content: [
+                  { type: "tool_use", id: "t1", name: "create_document", input: { title: "Half" } },
+                ],
+              },
+      })),
+    );
+    const handle = createChatApi(env, () => {});
+
+    const { status, payload } = await handle({
+      method: "POST",
+      authorization: "Bearer token",
+      readBody: async () => ({ messages: [{ role: "user", content: "add ten bills" }] }),
+    });
+
+    expect(status).toBe(502);
+    expect(payload.code).toBe("reply-truncated");
+    expect(payload.toolUses).toBeUndefined();
   });
 
   it("drops an assistant turn that held only thinking", async () => {
