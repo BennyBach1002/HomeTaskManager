@@ -189,7 +189,8 @@ function AppContent() {
               email: profile.email,
               displayName: profile.displayName,
               profilePicture: profile.profilePicture,
-              emailVerified: profile.emailVerified,
+              // The Firestore profile has no such field; Firebase Auth owns it.
+              emailVerified: user.emailVerified,
               role: profile?.role ?? "member",
               householdId: profile?.householdId ?? null,
             }),
