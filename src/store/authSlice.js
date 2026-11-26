@@ -30,6 +30,9 @@ const authSlice = createSlice({
       state.status = state.user ? "authenticated" : "unauthenticated";
       state.error = null;
     },
+    setEmailVerified: (state, action) => {
+      if (state.user) state.user.emailVerified = Boolean(action.payload);
+    },
     clearAuthUser: (state) => {
       state.user = null;
       state.status = "unauthenticated";
@@ -49,6 +52,7 @@ const authSlice = createSlice({
 export const {
   setAuthLoading,
   setAuthUser,
+  setEmailVerified,
   clearAuthUser,
   setAuthError,
   clearAuthError,

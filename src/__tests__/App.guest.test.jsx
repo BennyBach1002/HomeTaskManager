@@ -19,6 +19,11 @@ vi.mock("../services/firebase", () => ({
   loginWithEmail: vi.fn(),
   registerWithEmail: vi.fn(),
   resetPassword: vi.fn(),
+  sendVerificationEmail: vi.fn(),
+  refreshEmailVerified: vi.fn(),
+  verifyResetCode: vi.fn(),
+  confirmNewPassword: vi.fn(),
+  applyEmailActionCode: vi.fn(),
 }));
 
 // heic2any needs a browser Worker, which jsdom does not have.

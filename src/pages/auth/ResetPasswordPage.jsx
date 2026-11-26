@@ -1,6 +1,7 @@
 import { Alert } from "../../components/Alert";
 import { useTranslation } from "../../i18n.js";
 import { useState } from "react";
+import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { TablerIcon } from "../../components/TablerIcon";
 import { resetPassword } from "../../services/firebase";
@@ -9,7 +10,10 @@ import { getAuthErrorMessage } from "./authErrorMessages";
 
 function ResetPasswordPage() {
   const { t } = useTranslation();
-  const [email, setEmail] = useState("");
+  const signedInEmail = useSelector((state) => state.auth.user?.email);
+  // Until you type, the field follows the signed-in address, which may load late.
+  const [typedEmail, setEmail] = useState(null);
+  const email = typedEmail ?? signedInEmail ?? "";
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -21,9 +25,14 @@ function ResetPasswordPage() {
     setSuccessMessage("");
 
     try {
-      await resetPassword(email.trim());
+      const address = email.trim();
+      await resetPassword(address);
+      // Firebase does not say whether the account exists, so neither do we.
       setSuccessMessage(
-        t("Password reset instructions have been sent to your email."),
+        t(
+          "If an account exists for {{email}}, we sent it a link to reset the password. Check your spam folder if it does not arrive.",
+          { email: address },
+        ),
       );
     } catch (error) {
       setErrorMessage(getAuthErrorMessage(error));
@@ -39,12 +48,12 @@ function ResetPasswordPage() {
       footer={
         <Link
           className="link link-primary font-semibold"
-          to="/login"
+          to={signedInEmail ? "/profile" : "/login"}
           aria-disabled={busy}
           onClick={(event) => {
             if (busy) event.preventDefault();
           }}
-        >{t("Back to log in")}</Link>
+        >{signedInEmail ? t("Back to profile") : t("Back to log in")}</Link>
       }
     >
       <form className="flex flex-col gap-4" onSubmit={handleResetPassword}>

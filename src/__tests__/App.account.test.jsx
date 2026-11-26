@@ -21,6 +21,11 @@ vi.mock("../services/firebase", () => ({
   loginWithEmail: vi.fn(),
   registerWithEmail: vi.fn(),
   resetPassword: vi.fn(),
+  sendVerificationEmail: vi.fn(),
+  refreshEmailVerified: vi.fn(),
+  verifyResetCode: vi.fn(),
+  confirmNewPassword: vi.fn(),
+  applyEmailActionCode: vi.fn(),
 }));
 vi.mock("../services/firebase/aiLogs.js", () => ({ observeAiLogs: vi.fn(() => () => {}) }));
 vi.mock("../services/smarthome/aqara", () => ({
@@ -93,5 +98,19 @@ describe("the chat and the signed-in account", () => {
     await chatAs("alice");
     await signIn("alice");
     expect(store.getState().chat.messages).toHaveLength(2);
+  });
+});
+
+describe("the signed-in user's email status", () => {
+  beforeEach(async () => {
+    render(<App />);
+    await act(() => auth.change(null));
+  });
+
+  // The Firestore profile has no emailVerified field; Firebase Auth owns it.
+  it.each([true, false])("comes from Firebase Auth (emailVerified %s)", async (emailVerified) => {
+    auth.households.carol = "home-1";
+    await act(() => auth.change({ uid: "carol", emailVerified }));
+    await waitFor(() => expect(store.getState().auth.user).toMatchObject({ uid: "carol", emailVerified }));
   });
 });

@@ -8,6 +8,11 @@ export {
   registerWithEmail,
   resetPassword,
   signOutUser,
+  sendVerificationEmail,
+  refreshEmailVerified,
+  verifyResetCode,
+  confirmNewPassword,
+  applyEmailActionCode,
 } from "./auth";
 
 export {
