@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { getLocale, useTranslation } from "../../i18n.js";
@@ -40,10 +40,7 @@ export function SmartHomePage() {
   const failed = aqara.status === "failed" && aqara.switches.length === 0;
   const refreshing = aqara.status === "loading";
 
-  useEffect(() => {
-    dispatch(loadAqaraSwitches());
-  }, [dispatch]);
-
+  // Opening the page shows what App loaded. Only the buttons fetch again.
   const reload = () => dispatch(loadAqaraSwitches());
   const totalOn = aqara.switches.filter(
     (item) => item.on === true && item.online,

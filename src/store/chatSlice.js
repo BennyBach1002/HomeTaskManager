@@ -25,8 +25,9 @@ const searchLimitResult = {
 export const requestChatReply = createAsyncThunk(
   "chat/requestReply",
   async (_, { getState, dispatch }) => {
-    // The assistant needs the switch list to know what it can toggle.
-    if (getState().aqara.status === "idle") {
+    // The assistant needs the switch list to know what it can toggle. App may
+    // still be loading it, so wait for a load of our own in that case too.
+    if (["idle", "loading"].includes(getState().aqara.status)) {
       await dispatch(loadAqaraSwitches());
     }
     // One round past the limit gets an error back, so the assistant can still answer.

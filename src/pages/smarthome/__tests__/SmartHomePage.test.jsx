@@ -13,7 +13,11 @@ vi.mock("../../../services/smarthome/aqara", () => ({
 vi.mock("../../../components/BottomNav", () => ({ BottomNav: () => null }));
 
 import { fetchAqaraSwitches, setAqaraSwitch } from "../../../services/smarthome/aqara";
-import { aqaraReducer } from "../../../store/aqaraSlice";
+import {
+  aqaraReducer,
+  clearAqara,
+  loadAqaraSwitches,
+} from "../../../store/aqaraSlice";
 import { SmartHomePage } from "../SmartHomePage";
 
 const lamp = {
@@ -29,8 +33,11 @@ const lamp = {
   on: false,
 };
 
-function renderPage() {
-  const store = configureStore({ reducer: { aqara: aqaraReducer } });
+const createStore = () => configureStore({ reducer: { aqara: aqaraReducer } });
+
+// The page never fetches on open, so load first, as App does at sign-in.
+function renderPage(store = createStore()) {
+  if (store.getState().aqara.status === "idle") store.dispatch(loadAqaraSwitches());
   render(
     <Provider store={store}>
       <MemoryRouter>
@@ -43,6 +50,31 @@ function renderPage() {
 
 describe("SmartHomePage", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("fetches nothing on open, only when Refresh is clicked", async () => {
+    fetchAqaraSwitches.mockResolvedValue([lamp]);
+    const store = createStore();
+    await store.dispatch(loadAqaraSwitches());
+    fetchAqaraSwitches.mockClear();
+    renderPage(store);
+
+    expect(screen.getByRole("heading", { name: "Đèn - Nhóm đèn Bang" })).toBeInTheDocument();
+    expect(fetchAqaraSwitches).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(fetchAqaraSwitches).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the answer of a load that was cleared by a sign-out", async () => {
+    let answer;
+    fetchAqaraSwitches.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const store = createStore();
+    const load = store.dispatch(loadAqaraSwitches());
+    store.dispatch(clearAqara());
+    answer([lamp]);
+    await load;
+
+    expect(store.getState().aqara).toMatchObject({ status: "idle", switches: [] });
+  });
 
   it("lists each switch once, inside its room", async () => {
     fetchAqaraSwitches.mockResolvedValue([lamp]);

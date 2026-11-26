@@ -83,7 +83,7 @@ function HomePage() {
 
   // The Finance card shows real spending: paid this month vs last month.
   const expenses = useSelector((state) => state.expenses.items);
-  // Aqara switches are loaded by the Smart home page (or the chat), never from Home.
+  // Aqara switches are loaded by App at sign-in.
   const aqara = useSelector((state) => state.aqara);
   const cards = useMemo(() => {
     const totals = monthlyTotals(expenses, "cash");
@@ -140,13 +140,11 @@ function HomePage() {
           };
         }
         const meta =
-          status === "loading"
-            ? "Loading"
-            : status === "failed"
-              ? "Could not load"
-              : status === "succeeded"
-                ? "No devices"
-                : "Open Smart home";
+          status === "failed"
+            ? "Could not load"
+            : status === "succeeded"
+              ? "No devices"
+              : "Loading";
         return { ...card, value: "—", meta };
       }
       return card;
