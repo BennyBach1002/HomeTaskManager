@@ -23,6 +23,7 @@ const TASK_CATEGORIES = [
 export function AddTaskDialog({ onClose }) {
   const { t } = useTranslation();
   const uid = useSelector((state) => state.auth.user?.uid);
+  const householdId = useSelector((state) => state.auth.user?.householdId);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
@@ -39,6 +40,7 @@ export function AddTaskDialog({ onClose }) {
 
     try {
       await createTask({
+        householdId,
         title: taskTitle,
         description: taskDescription,
         category: taskCategory,

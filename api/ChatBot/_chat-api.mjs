@@ -282,7 +282,7 @@ function buildSystemPrompt(context, today) {
 }
 
 // Checks the Firebase ID token with the Identity Toolkit REST API (no Admin SDK needed).
-export async function requireFirebaseUser(authorization, apiKey) {
+async function requireFirebaseUser(authorization, apiKey) {
   const idToken = /^Bearer (.+)$/.exec(authorization || "")?.[1];
   if (!idToken) {
     throw new ChatApiError(
@@ -316,7 +316,48 @@ export async function requireFirebaseUser(authorization, apiKey) {
       401,
     );
   }
-  return uid;
+  return { uid, idToken };
+}
+
+// The chat and scan routes spend Claude API credit, so only a household member may call
+// them. Reads users/{uid} through the Firestore REST API with the caller's own ID token,
+// as IoT/aqara-firestore.mjs does.
+export async function requireHouseholdMember(authorization, env) {
+  const { uid, idToken } = await requireFirebaseUser(
+    authorization,
+    env.VITE_FIREBASE_API_KEY,
+  );
+  let res;
+  try {
+    res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(env.VITE_FIREBASE_PROJECT_ID)}/databases/(default)/documents/users/${encodeURIComponent(uid)}`,
+      { headers: { Authorization: `Bearer ${idToken}` } },
+    );
+  } catch (err) {
+    throw new ChatApiError(
+      "profile-check-failed",
+      `Could not reach Firestore to read your profile (${err.message}).`,
+      503,
+    );
+  }
+  if (!res.ok && res.status !== 404) {
+    throw new ChatApiError(
+      "profile-check-failed",
+      `Firestore answered HTTP ${res.status} when reading your profile.`,
+      503,
+    );
+  }
+  const householdId = res.ok
+    ? (await res.json()).fields?.householdId?.stringValue
+    : null;
+  if (!householdId) {
+    throw new ChatApiError(
+      "no-household",
+      "Your account is not in a household yet. Ask an admin to add you.",
+      403,
+    );
+  }
+  return { uid, householdId };
 }
 
 function validateMessages(messages) {
@@ -365,7 +406,14 @@ function promptDate(today, now = new Date()) {
   return isRealDay && daysApart <= 1 ? today : serverDay;
 }
 
-// env: ANTHROPIC_API_KEY, VITE_FIREBASE_API_KEY
+// The variables the chat and scan routes read, here and in their Vite dev plugins.
+export const SERVER_ENV = [
+  "ANTHROPIC_API_KEY",
+  "VITE_FIREBASE_API_KEY",
+  "VITE_FIREBASE_PROJECT_ID",
+];
+
+// env: SERVER_ENV
 export function createChatApi(env, log = console.error) {
   // request: { method, authorization, readBody: () => Promise<object> }
   return async function handle({ method, authorization, readBody }) {
@@ -373,9 +421,7 @@ export function createChatApi(env, log = console.error) {
       if (method !== "POST") {
         throw new ChatApiError("not-found", "Use POST /api/ChatBot.", 404);
       }
-      const missing = ["ANTHROPIC_API_KEY", "VITE_FIREBASE_API_KEY"].filter(
-        (name) => !env[name],
-      );
+      const missing = SERVER_ENV.filter((name) => !env[name]);
       if (missing.length) {
         throw new ChatApiError(
           "not-configured",
@@ -383,7 +429,7 @@ export function createChatApi(env, log = console.error) {
           503,
         );
       }
-      await requireFirebaseUser(authorization, env.VITE_FIREBASE_API_KEY);
+      await requireHouseholdMember(authorization, env);
 
       const body = await readBody();
       if (JSON.stringify(body).length > MAX_BODY_CHARS) {

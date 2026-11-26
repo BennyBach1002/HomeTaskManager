@@ -15,7 +15,6 @@ import {
 } from "firebase/auth";
 import { i18n } from "../../i18n.js";
 import { auth } from "./client";
-import { AuCoHouseholdId } from "./constants";
 import { logError } from "./utils";
 import { createUserProfile } from "./users";
 
@@ -46,13 +45,9 @@ export async function loginWithEmail({ email, password, rememberMe }) {
   }
 }
 
-export async function registerWithEmail({
-  displayName,
-  email,
-  password,
-  householdId = AuCoHouseholdId,
-  role = "member",
-}) {
+// A new account joins no household and sees no household data until an admin
+// adds it. Do not default householdId here.
+export async function registerWithEmail({ displayName, email, password }) {
   try {
     const credential = await createUserWithEmailAndPassword(
       auth,
@@ -64,9 +59,8 @@ export async function registerWithEmail({
     // Update Firestore user doc
     await createUserProfile(credential.user, {
       displayName,
-      householdId,
-      email,
-      role,
+      householdId: null,
+      role: "member",
     });
     return credential;
   } catch (err) {

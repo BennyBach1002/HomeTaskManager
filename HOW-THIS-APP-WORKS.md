@@ -22,6 +22,7 @@ Two facts change how you review this code:
 | Sign in, register, reset password | `/login`, `/register`, `/reset-password` | Working | Firebase Auth and `users/{uid}` |
 | Email links (new password, verify email) | `/auth/action` | Built. Firebase links reach it only after the console's custom action URL points to it | Firebase Auth |
 | Home dashboard | `/` | Working | tasks, expenses, meter readings, Aqara switches |
+| No-household screen | `/` for a signed-in user with no household | Built. The invitation code card checks nothing yet | `users/{uid}` |
 | Tasks | `/tasks`, `/tasks/:taskId` | Working | `tasks` |
 | Documents | `/documents`, `/document/:id` | Working, including photo scan | `documents` and Storage |
 | Finance | `/finance` | Working | `expenses` |
@@ -80,12 +81,14 @@ The routes run in two places with the same code. Each route has one transport-fr
 
 | Route | Handler | Dev adapter | Vercel adapter | Server env vars |
 | --- | --- | --- | --- | --- |
-| `POST /api/ChatBot` | [api/ChatBot/_chat-api.mjs](api/ChatBot/_chat-api.mjs) | [api/ChatBot/_vite-plugin.mjs](api/ChatBot/_vite-plugin.mjs) | [api/ChatBot/index.js](api/ChatBot/index.js) | `ANTHROPIC_API_KEY`, `VITE_FIREBASE_API_KEY` |
+| `POST /api/ChatBot` | [api/ChatBot/_chat-api.mjs](api/ChatBot/_chat-api.mjs) | [api/ChatBot/_vite-plugin.mjs](api/ChatBot/_vite-plugin.mjs) | [api/ChatBot/index.js](api/ChatBot/index.js) | `ANTHROPIC_API_KEY`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` |
 | `POST /api/ScanDocument` | [api/ScanDocument/_scan-api.mjs](api/ScanDocument/_scan-api.mjs) | [api/ScanDocument/_vite-plugin.mjs](api/ScanDocument/_vite-plugin.mjs) | [api/ScanDocument/index.js](api/ScanDocument/index.js) | same as above |
 | `GET /api/aqara/switches`, `POST /api/aqara/switches/toggle` | [IoT/aqara-api.mjs](IoT/aqara-api.mjs) | [IoT/aqara-vite-plugin.mjs](IoT/aqara-vite-plugin.mjs) | [api/aqara/](api/aqara/) | `AQARA_*`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` |
 | `/api/aqara/push` | [api/aqara/push.js](api/aqara/push.js) | none, Vercel only | same file | none |
 
-Every route checks sign-in the same way. `requireFirebaseUser` posts the ID token to Firebase's `accounts:lookup` REST endpoint with the public web API key and reads back the uid. There is no Admin SDK and no service account. The check proves the caller is signed in. It does not check role or household. The function is copied in [api/ChatBot/_chat-api.mjs:285](api/ChatBot/_chat-api.mjs#L285) and [IoT/aqara-api.mjs:19](IoT/aqara-api.mjs#L19).
+Every route checks sign-in the same way. `requireFirebaseUser` posts the ID token to Firebase's `accounts:lookup` REST endpoint with the public web API key and reads back the uid. There is no Admin SDK and no service account. The function is copied in [api/ChatBot/_chat-api.mjs:285](api/ChatBot/_chat-api.mjs#L285) and [IoT/aqara-api.mjs:19](IoT/aqara-api.mjs#L19).
+
+The chat and scan routes then call `requireHouseholdMember` ([api/ChatBot/_chat-api.mjs:325](api/ChatBot/_chat-api.mjs#L325)). It reads `users/{uid}` through the Firestore REST API with the caller's own ID token and returns 403 `no-household` when `householdId` is empty or the profile is missing. A failed read returns 503, so the check fails closed. The Aqara routes find the household from the same document in [IoT/aqara-firestore.mjs](IoT/aqara-firestore.mjs). No route checks role.
 
 Node and the browser share a few constant files: [src/data/appPreferences.js](src/data/appPreferences.js), [src/services/documents/categories.js](src/services/documents/categories.js) and [src/services/finance/categories.js](src/services/finance/categories.js). The routes import them directly, so these files must stay free of browser-only imports. `BILLING_CYCLE_VALUES` is copied into the chat route, and a test keeps it equal to [src/services/finance/bills.js](src/services/finance/bills.js).
 
@@ -112,9 +115,11 @@ sequenceDiagram
   end
 ```
 
-`AuthGate` ([src/App.jsx:102](src/App.jsx#L102)) shows a skeleton while the status is loading and an error screen on error. It sends guests to `/login` and sends signed-in users away from the auth pages. The auth pages are lazy-loaded.
+`AuthGate` ([src/App.jsx:108](src/App.jsx#L108)) shows a skeleton while the status is loading and an error screen on error. It sends guests to `/login` and sends signed-in users away from the auth pages. The auth pages are lazy-loaded.
 
-Login sets Firebase persistence to local storage or session storage, depending on "Remember me". Registration (`registerWithEmail` in [src/services/firebase/auth.js](src/services/firebase/auth.js)) creates the Auth user, then writes `users/{uid}` with role `member` and adds the uid to the household's `memberIds` in one batch. The household defaults to the hard-coded `AuCoHouseholdId` in [src/services/firebase/constants.js](src/services/firebase/constants.js), so every new account joins the one household at once.
+A signed-in user with no `householdId` gets only Home and Profile. `HouseholdGate` ([src/App.jsx:141](src/App.jsx#L141)) sends them from every other private route to `/`, where `HomeRoute` shows [NoHouseholdPage](src/pages/household/NoHouseholdPage.jsx) instead of `HomePage`. That page asks them to get an invitation code from an admin and has a card with a code field. Invite codes do not exist yet, so submitting only says that codes are not available and writes nothing. `BottomNav` shows only Home and Profile, and Profile hides Household members and Notifications. No household listener starts and the Aqara switches are not fetched. Both gates sit inside `AuthGate`, which waits for the profile, so a member never sees the no-household screen while it loads.
+
+Login sets Firebase persistence to local storage or session storage, depending on "Remember me". Registration (`registerWithEmail` in [src/services/firebase/auth.js](src/services/firebase/auth.js)) creates the Auth user, then writes `users/{uid}` with role `member` and `householdId: null`. It does not touch `households.memberIds`, and a caller cannot pass another household or role. Until invite codes exist, an admin adds a person by setting `householdId` on their `users/{uid}` document in the Firebase console.
 
 Registration has a likely race that I did not test. Creating the Auth user fires the auth observer straight away, and the observer reads `users/{uid}` before the profile batch has committed. If the read wins, the observer finds no profile and signs the new user out.
 
@@ -148,12 +153,12 @@ All six listeners start in `AppContent`:
 
 | Slice | Service function | Keyed by | Where |
 | --- | --- | --- | --- |
-| `documents` | `observeDocuments` | `householdId` | [src/App.jsx:212](src/App.jsx#L212) |
-| `tasks` | `observeTasks` | `householdId` | [src/App.jsx:226](src/App.jsx#L226) |
-| `expenses` | `observeExpenses` | `householdId` | [src/App.jsx:240](src/App.jsx#L240) |
-| `meters` | `observeMeterReadings` | `householdId` | [src/App.jsx:254](src/App.jsx#L254) |
-| `members` | `observeHouseholdMembers` | `householdId` | [src/App.jsx:268](src/App.jsx#L268) |
-| `notifications` | `observeNotifications` | `userId` | [src/App.jsx:282](src/App.jsx#L282) |
+| `documents` | `observeDocuments` | `householdId` | [src/App.jsx:231](src/App.jsx#L231) |
+| `tasks` | `observeTasks` | `householdId` | [src/App.jsx:245](src/App.jsx#L245) |
+| `expenses` | `observeExpenses` | `householdId` | [src/App.jsx:259](src/App.jsx#L259) |
+| `meters` | `observeMeterReadings` | `householdId` | [src/App.jsx:273](src/App.jsx#L273) |
+| `members` | `observeHouseholdMembers` | `householdId` | [src/App.jsx:300](src/App.jsx#L300) |
+| `notifications` | `observeNotifications` | `userId` | [src/App.jsx:314](src/App.jsx#L314) |
 
 Each effect returns the unsubscribe function and clears its slice when the key goes away, so signing out stops every listener and empties the data.
 
@@ -281,7 +286,7 @@ Notifications live in `users/{uid}/notifications`, one inbox per person. Two thi
 
 An assignment creates one inside the task batch (`addTaskNotification`). Its type is `task_taken` when you assigned yourself and `task_assigned` otherwise.
 
-A due-soon reminder comes from the browser. Every 15 minutes, while the app is open, [src/App.jsx:297](src/App.jsx#L297) looks for the user's open tasks due in the next 24 hours and calls `ensureDueSoonNotification` ([notifications.js:132](src/services/firebase/notifications.js#L132)). That function runs a transaction with the fixed id `due-soon-{taskId}-{dueAt}`, so two tabs or two checks never create a duplicate. No server job sends reminders. If nobody has the app open, no reminder is created.
+A due-soon reminder comes from the browser. Every 15 minutes, while the app is open, [src/App.jsx:329](src/App.jsx#L329) looks for the user's open tasks due in the next 24 hours and calls `ensureDueSoonNotification` ([notifications.js:132](src/services/firebase/notifications.js#L132)). That function runs a transaction with the fixed id `due-soon-{taskId}-{dueAt}`, so two tabs or two checks never create a duplicate. No server job sends reminders. If nobody has the app open, no reminder is created.
 
 `observeNotifications` shows the newest 15 and deletes older ones from the browser. The `task_completed` type has an icon and a text, but nothing creates it.
 
@@ -431,7 +436,7 @@ The commit history (`eae5e7c`, `b4a9d77`) names rules a change must keep:
 - Every `tool_use` the model sends must get a `tool_result` in the next request, even a declined or failed one. The slice keeps search results (`readResults`) next to pending changes and sends both together.
 - `trimHistory` in [chatService.js](src/services/ai/chatService.js) drops old turns only at a message the user typed, so a tool call never loses its result. The browser sends at most 40 messages and 80,000 characters. The route refuses more than 40 messages or 120,000 characters.
 - A reply that stopped at the token limit is rejected whole (`reply-truncated`), because it can hold a half-written tool call.
-- The route strips thinking blocks before replaying history ([_chat-api.mjs:341](api/ChatBot/_chat-api.mjs#L341)). It rebuilds the system prompt every turn, and Claude rejects thinking blocks signed against a different prompt.
+- The route strips thinking blocks before replaying history ([_chat-api.mjs:382](api/ChatBot/_chat-api.mjs#L382)). It rebuilds the system prompt every turn, and Claude rejects thinking blocks signed against a different prompt.
 - The model is told to answer in plain text, because the app does not render Markdown.
 
 Voice input ([src/hooks/useSpeechInput.js](src/hooks/useSpeechInput.js)) uses the browser's `SpeechRecognition` and only fills the text box.
@@ -454,7 +459,7 @@ This section describes the rule files in the repo. I did not check what is deplo
 | Firestore rules | [src/firebase.rule:11](src/firebase.rule#L11) is `match /{document=**} { allow read, write: if true; }`. Commit `f6c2998` added it "temporarily" while smart home and IoT were built | Anyone with the web config, which ships in the JavaScript bundle, can read and write every collection without signing in. That includes `households/{id}/apis/aqara`, which holds the Aqara access and refresh tokens |
 | Roles | `role` on `users/{uid}`, checked with `selectIsAdmin` in pages and in the chat runners | UI only. A member can do anything an admin can by calling Firestore directly, including changing their own role |
 | Storage rules | Two versions that disagree. The storage part of `src/firebase.rule` lets any signed-in user write document images. [storage.rules](storage.rules) lets only admins create files and has no rule that allows deleting document images | The README says to publish `storage.rules`. Under that file, deleting a document leaves its images in Storage, and the failure is only logged |
-| Server routes | Require a valid Firebase ID token | Any signed-in account can spend Claude credit through the chat and scan routes and can switch devices through the Aqara routes. Commit `e6c11eb` notes this for scanning |
+| Server routes | Require a valid Firebase ID token. Chat and scan also require a `householdId` on `users/{uid}`, and the Aqara routes need one to find the session | An account with no household is refused. Any member can spend Claude credit and switch devices. The open Firestore rules let anyone write their own `householdId`, so this check holds only once real rules are published |
 | Data sent to Anthropic | Each chat request includes member names, tasks, expenses, documents, meter readings and switch states | Needed for the feature. Worth knowing for a privacy review |
 
 ## Known gaps and stale spots
@@ -463,10 +468,9 @@ This section describes the rule files in the repo. I did not check what is deplo
 - [docs/ai-chat-contract.md](docs/ai-chat-contract.md) is the October plan for four parallel agents. `sendMessage` has a different signature now. Read it as history.
 - Nothing writes `users/{uid}/aiLogs`, so the Home AI activity section always shows its empty state.
 - Due-soon reminders only appear while a member has the app open. There is no scheduled job.
-- One household is hard-coded (`AuCoHouseholdId`). `initHousehold`, `createHousehold`, `deleteHousehold` and `getAllTasks` are exported but not used.
-- `AddTaskDialog` does not pass a `householdId`, so tasks added from the Tasks page always go to the hard-coded household. The chat passes the user's own `householdId`.
-- `clearTasks` sets `loading` to true, so a signed-in user with no household sees the Tasks page skeleton forever. Home works around this.
-- The register page tells a new user to ask an admin to add them, but registration already adds them to the household.
+- `initHousehold`, `createHousehold`, `deleteHousehold` and `getAllTasks` are exported but not used.
+- `clearTasks` sets `loading` to true. A user with no household cannot open the Tasks page, so no screen shows it today.
+- There is no way to join a household from the app yet. The invitation code card on the no-household screen checks nothing.
 - `users.myTasks` is written on every assignment change and never read. A Take that lands after someone else's assignment leaves the task on two lists. See [The task lifecycle, checked](#the-task-lifecycle-checked).
 - An admin can mark an unassigned task done from the chat, and then the task page offers Reopen to nobody.
 - Deleting a task's payment on Finance leaves `task.expenseId` pointing at it, and the task page never asks for the cost again.

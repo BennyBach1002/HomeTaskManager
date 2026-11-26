@@ -1,7 +1,7 @@
 // Dev-only Vite middleware: /api/ChatBot for the AI chat page.
 // Same handler as the Vercel function in api/ChatBot/index.js (see _chat-api.mjs).
 import { loadEnv } from "vite";
-import { createChatApi } from "./_chat-api.mjs";
+import { createChatApi, SERVER_ENV } from "./_chat-api.mjs";
 
 export function readJson(req, maxLength = 200_000) {
   return new Promise((resolve, reject) => {
@@ -24,10 +24,7 @@ export function chatDevPlugin() {
   return {
     name: "chat-dev-api",
     configureServer(server) {
-      const env = loadEnv(server.config.mode, server.config.root, [
-        "ANTHROPIC_API_KEY",
-        "VITE_FIREBASE_API_KEY",
-      ]);
+      const env = loadEnv(server.config.mode, server.config.root, SERVER_ENV);
       const handle = createChatApi(env, (message) =>
         server.config.logger.error(message),
       );

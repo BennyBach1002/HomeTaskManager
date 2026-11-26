@@ -73,18 +73,22 @@ function ProfilePage() {
     user?.displayName || user?.email?.split("@")[0] || t("Home member");
   const initials = displayName.charAt(0).toUpperCase();
 
+  // householdOnly rows lead to routes that HouseholdGate in App.jsx closes to a
+  // user without a household.
   const profileSettings = [
     {
       id: "family",
       label: t("Household members"),
       meta: t("Roles and access"),
       destination: "/household-members",
+      householdOnly: true,
     },
     {
       id: "notifications",
       label: t("Notifications"),
       meta: t("Task, bill, and home alerts"),
       destination: "/notifications",
+      householdOnly: true,
     },
     {
       id: "password",
@@ -92,7 +96,7 @@ function ProfilePage() {
       meta: t("Get a link by email"),
       destination: "/reset-password",
     },
-  ];
+  ].filter((item) => user?.householdId || !item.householdOnly);
 
   const header = (
     <div className="flex items-center justify-between gap-3 py-2">

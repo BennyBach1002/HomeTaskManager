@@ -6,7 +6,8 @@ import { DOCUMENT_CATEGORIES } from "../../src/services/documents/categories.js"
 import {
   BILLING_CYCLE_VALUES,
   ChatApiError,
-  requireFirebaseUser,
+  requireHouseholdMember,
+  SERVER_ENV,
 } from "../ChatBot/_chat-api.mjs";
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
@@ -165,7 +166,7 @@ async function askClaude(images, apiKey) {
   }
 }
 
-// env: ANTHROPIC_API_KEY, VITE_FIREBASE_API_KEY
+// env: SERVER_ENV in _chat-api.mjs
 export function createScanApi(env, log = console.error) {
   // request: { method, authorization, readBody: () => Promise<object> }
   return async function handle({ method, authorization, readBody }) {
@@ -173,9 +174,7 @@ export function createScanApi(env, log = console.error) {
       if (method !== "POST") {
         throw new ChatApiError("not-found", "Use POST /api/ScanDocument.", 404);
       }
-      const missing = ["ANTHROPIC_API_KEY", "VITE_FIREBASE_API_KEY"].filter(
-        (name) => !env[name],
-      );
+      const missing = SERVER_ENV.filter((name) => !env[name]);
       if (missing.length) {
         throw new ChatApiError(
           "not-configured",
@@ -183,7 +182,7 @@ export function createScanApi(env, log = console.error) {
           503,
         );
       }
-      await requireFirebaseUser(authorization, env.VITE_FIREBASE_API_KEY);
+      await requireHouseholdMember(authorization, env);
 
       const body = await readBody();
       if (JSON.stringify(body).length > MAX_BODY_CHARS) {
