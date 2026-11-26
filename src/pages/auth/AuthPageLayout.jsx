@@ -24,7 +24,7 @@ function AuthPageLayout({ title, description, children, footer }) {
               id="login-welcome-title"
               className="text-3xl font-bold tracking-tight text-base-content"
             >{t("Welcome home")}</h1>
-            <p className="mt-2 text-sm leading-relaxed text-base-content/65">{t("Sign in to manage 150-152, your family, utilities and documents.")}</p>
+            <p className="mt-2 text-sm leading-relaxed text-base-content/65">{t("Sign in to manage your home, family, utilities and documents.")}</p>
           </section>
 
           <section

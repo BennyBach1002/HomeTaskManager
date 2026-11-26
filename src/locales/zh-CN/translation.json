@@ -1,5 +1,6 @@
 {
-  "150-152 is calm, affluent, and on track today.": "150-152 今天平静、富足，一切顺利。",
+  "{{name}} is calm, affluent, and on track today.": "{{name}} 今天平静、富足，一切顺利。",
+  "Your home is calm, affluent, and on track today.": "您的家今天平静、富足，一切顺利。",
   "Account and app settings": "账户和应用设置",
   "Account, policy or reference number": "账户、保单或参考编号",
   "Add bills, warranties, insurance and other important household records.": "添加账单、保修单、保险及其他重要的家庭记录。",
@@ -138,7 +139,7 @@
   "Selected": "已选择",
   "Selected images": "已选择的图片",
   "Share": "分享",
-  "Sign in to manage 150-152, your family, utilities and documents.": "登录以管理 150-152、家庭成员、公用事业和文档。",
+  "Sign in to manage your home, family, utilities and documents.": "登录以管理您的家、家庭成员、公用事业和文档。",
   "Sign in to take or complete tasks.": "登录后即可领取或完成任务。",
   "Sort tasks": "排序任务",
   "Status": "状态",
