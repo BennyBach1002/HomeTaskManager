@@ -73,6 +73,7 @@ import {
   setNotificationsLoading,
 } from "./store/notificationsSlice";
 import { clearAqara, loadAqaraSwitches } from "./store/aqaraSlice";
+import { clearChat } from "./store/chatSlice";
 
 const LoginPage = lazy(() =>
   import("./pages/auth/LoginPage").then((module) => ({ default: module.LoginPage })),
@@ -264,6 +265,11 @@ function AppContent() {
       (err) => dispatch(setMeterReadingsError(err.message)),
     );
   }, [householdId, dispatch]);
+
+  // The chat belongs to one account in one household.
+  useEffect(() => {
+    dispatch(clearChat());
+  }, [userId, householdId, dispatch]);
 
   // Aqara switches are fetched once per sign-in, so Home can count them. After
   // that only the Smart home reload buttons fetch again. A user without a

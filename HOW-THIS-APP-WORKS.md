@@ -464,7 +464,6 @@ This section describes the rule files in the repo. I did not check what is deplo
 - Due-soon reminders only appear while a member has the app open. There is no scheduled job.
 - One household is hard-coded (`AuCoHouseholdId`). `initHousehold`, `createHousehold`, `deleteHousehold` and `getAllTasks` are exported but not used.
 - `AddTaskDialog` does not pass a `householdId`, so tasks added from the Tasks page always go to the hard-coded household. The chat passes the user's own `householdId`.
-- Sign-out clears the six listener slices and `aqara` but not `chat`, so the next account in the same tab starts with the previous conversation.
 - `clearTasks` sets `loading` to true, so a signed-in user with no household sees the Tasks page skeleton forever. Home works around this.
 - The register page tells a new user to ask an admin to add them, but registration already adds them to the household.
 - `users.myTasks` is written on every assignment change and never read. A Take that lands after someone else's assignment leaves the task on two lists. See [The task lifecycle, checked](#the-task-lifecycle-checked).

@@ -110,12 +110,15 @@ export function useChatScan() {
 
   // Throws when the save fails, so the edit form can show its own message.
   async function save(values) {
+    const run = runRef.current;
     setSaving(true);
     try {
       await dispatch(saveScannedDocument(values)).unwrap();
     } finally {
       setSaving(false);
     }
+    // The chat page closed (for example on sign-out) while the save ran.
+    if (run !== runRef.current) return;
     dispatch(addAssistantMessage(t("scan.chat.saved", { title: values.title.trim() })));
     reset();
   }
