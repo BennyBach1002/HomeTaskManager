@@ -1,5 +1,6 @@
 {
-  "150-152 is calm, affluent, and on track today.": "150-152 hôm nay yên bình, sung túc và mọi việc đều ổn.",
+  "{{name}} is calm, affluent, and on track today.": "{{name}} hôm nay yên bình, sung túc và mọi việc đều ổn.",
+  "Your home is calm, affluent, and on track today.": "Ngôi nhà của bạn hôm nay yên bình, sung túc và mọi việc đều ổn.",
   "Account and app settings": "Tài khoản và cài đặt ứng dụng",
   "Account, policy or reference number": "Số tài khoản, hợp đồng hoặc mã tham chiếu",
   "Add bills, warranties, insurance and other important household records.": "Thêm hóa đơn, bảo hành, bảo hiểm và các giấy tờ quan trọng khác của gia đình.",
@@ -129,7 +130,7 @@
   "Selected": "Đã chọn",
   "Selected images": "Hình ảnh đã chọn",
   "Share": "Chia sẻ",
-  "Sign in to manage 150-152, your family, utilities and documents.": "Đăng nhập để quản lý 150-152, gia đình, tiện ích và tài liệu của bạn.",
+  "Sign in to manage your home, family, utilities and documents.": "Đăng nhập để quản lý ngôi nhà, gia đình, tiện ích và tài liệu của bạn.",
   "Sign in to take or complete tasks.": "Đăng nhập để nhận hoặc hoàn thành công việc.",
   "Sort tasks": "Sắp xếp công việc",
   "Status": "Trạng thái",

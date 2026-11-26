@@ -54,6 +54,31 @@ export async function deleteHousehold(householdId) {
   }
 }
 
+// Sends { id, name } for households/{householdId}, or null when the record does
+// not exist. name is null when the record has no usable name.
+export function observeHousehold(householdId, onChange, onError) {
+  try {
+    return onSnapshot(
+      doc(db, "households", householdId),
+      (snap) => {
+        if (!snap.exists()) return onChange(null);
+        const name = snap.data().name;
+        onChange({
+          id: snap.id,
+          name: typeof name === "string" && name.trim() ? name.trim() : null,
+        });
+      },
+      (err) => {
+        logError("observeHousehold", err);
+        onError?.(err);
+      },
+    );
+  } catch (err) {
+    logError("observeHousehold", err);
+    throw err;
+  }
+}
+
 /* ------------------------------ Online household data sharing ------------------------------ */
 
 export function observeHouseholdMembers(householdId, onChange, onError) {

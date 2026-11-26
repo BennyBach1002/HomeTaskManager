@@ -159,6 +159,8 @@ Each effect returns the unsubscribe function and clears its slice when the key g
 
 Three slices are not fed by listeners. `aqara` is filled by async thunks that call `/api/aqara`. `chat` is filled by thunks that call `/api/ChatBot` and lives in memory only, so a reload clears the conversation. `theme` reads and writes local storage.
 
+Home reads the household's `name` itself, through `useHouseholdName` and `observeHousehold`, because no other page shows it. Until a name arrives, and when the record has none or cannot be read, Home says "Your home" instead. No screen has the household name or address written in the code.
+
 Every list slice has the shape `{ items, loading, error }`. The `members` slice keeps `byId` instead of `items`. Pages turn the shape into the three states that workflow rule 9 requires: `SkeletonScreen` while loading, an error with a retry, and an empty state that offers the next action. Retry reloads the whole page, because the listeners live in `App`, not in the page.
 
 The Firestore data looks like this:

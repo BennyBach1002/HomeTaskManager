@@ -14,6 +14,7 @@ import { overviewCards } from "../../data/dummyData.js";
 import { CompactTaskRow } from "../../components/CompactTaskRow.jsx";
 import { NotificationBell } from "../../components/NotificationBell.jsx";
 import { AiLogsSection } from "./AiLogsSection.jsx";
+import { useHouseholdName } from "../../hooks/useHouseholdName.js";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
 import { METER_TYPES } from "../../services/meters/meterTypes.js";
@@ -66,6 +67,7 @@ function HomePage() {
   const metersLoading = useSelector((state) => state.meters.loading);
   const metersError = useSelector((state) => state.meters.error);
   const user = useSelector((state) => state.auth.user);
+  const householdName = useHouseholdName(user?.householdId);
   // Without a household nothing loads, so there is nothing to wait for.
   const loading =
     Boolean(user?.householdId) && (tasksLoading || expensesLoading);
@@ -199,7 +201,11 @@ function HomePage() {
               {t("Hi, {{name}}", { name: displayName.split(/\s+/)[0] })}
             </h1>
             <p className="text-sm text-base-content/60">
-              {t("150-152 is calm, affluent, and on track today.")}
+              {householdName
+                ? t("{{name}} is calm, affluent, and on track today.", {
+                    name: householdName,
+                  })
+                : t("Your home is calm, affluent, and on track today.")}
             </p>
           </section>
 
