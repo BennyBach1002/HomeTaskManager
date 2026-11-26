@@ -20,6 +20,7 @@ Two facts change how you review this code:
 | Area | Route | State | Data |
 | --- | --- | --- | --- |
 | Sign in, register, reset password | `/login`, `/register`, `/reset-password` | Working | Firebase Auth and `users/{uid}` |
+| Email links (new password, verify email) | `/auth/action` | Built. Firebase links reach it only after the console's custom action URL points to it | Firebase Auth |
 | Home dashboard | `/` | Working | tasks, expenses, meter readings, Aqara switches |
 | Tasks | `/tasks`, `/tasks/:taskId` | Working | `tasks` |
 | Documents | `/documents`, `/document/:id` | Working, including photo scan | `documents` and Storage |

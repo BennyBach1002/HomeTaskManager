@@ -84,6 +84,9 @@ const RegisterPage = lazy(() =>
 const ResetPasswordPage = lazy(() =>
   import("./pages/auth/ResetPasswordPage").then((module) => ({ default: module.ResetPasswordPage })),
 );
+const AuthActionPage = lazy(() =>
+  import("./pages/auth/AuthActionPage").then((module) => ({ default: module.AuthActionPage })),
+);
 
 function AuthLoading() {
   const { t } = useTranslation();
@@ -360,7 +363,17 @@ function AppContent() {
         <Route element={<AuthGate guest />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+        </Route>
+        {/* Used signed in (from Profile) or out, so they sit outside both gates. */}
+        <Route
+          element={
+            <Suspense fallback={<AuthLoading />}>
+              <Outlet />
+            </Suspense>
+          }
+        >
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/auth/action" element={<AuthActionPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -1,14 +1,19 @@
 import {
+  applyActionCode,
   browserLocalPersistence,
   browserSessionPersistence,
+  confirmPasswordReset,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
+  verifyPasswordResetCode,
 } from "firebase/auth";
+import { i18n } from "../../i18n.js";
 import { auth } from "./client";
 import { AuCoHouseholdId } from "./constants";
 import { logError } from "./utils";
@@ -70,11 +75,71 @@ export async function registerWithEmail({
   }
 }
 
+// Firebase writes its emails in auth.languageCode, so they match the app.
+function setEmailLanguage() {
+  auth.languageCode = i18n.resolvedLanguage || "en";
+}
+
 export async function resetPassword(email) {
   try {
+    setEmailLanguage();
     return await sendPasswordResetEmail(auth, email);
   } catch (err) {
     logError("resetPassword", err);
+    throw err;
+  }
+}
+
+export async function sendVerificationEmail() {
+  try {
+    setEmailLanguage();
+    return await sendEmailVerification(auth.currentUser);
+  } catch (err) {
+    logError("sendVerificationEmail", err);
+    throw err;
+  }
+}
+
+// reload() does not fire onAuthStateChanged, so the caller updates the store
+// with the returned flag. The forced token refresh lets security rules see it.
+export async function refreshEmailVerified() {
+  try {
+    const user = auth.currentUser;
+    if (!user) return false;
+    await user.reload();
+    if (user.emailVerified) await user.getIdToken(true);
+    return user.emailVerified;
+  } catch (err) {
+    logError("refreshEmailVerified", err);
+    throw err;
+  }
+}
+
+// Resolves to the email address of the account the reset link belongs to.
+export async function verifyResetCode(code) {
+  try {
+    return await verifyPasswordResetCode(auth, code);
+  } catch (err) {
+    logError("verifyResetCode", err);
+    throw err;
+  }
+}
+
+export async function confirmNewPassword(code, password) {
+  try {
+    return await confirmPasswordReset(auth, code, password);
+  } catch (err) {
+    logError("confirmNewPassword", err);
+    throw err;
+  }
+}
+
+// Applies a verifyEmail or recoverEmail link.
+export async function applyEmailActionCode(code) {
+  try {
+    return await applyActionCode(auth, code);
+  } catch (err) {
+    logError("applyEmailActionCode", err);
     throw err;
   }
 }

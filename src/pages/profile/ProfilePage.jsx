@@ -10,6 +10,7 @@ import { TablerIcon } from "../../components/TablerIcon.jsx";
 import { setTheme } from "../../store/themeSlice.js";
 import { setAuthUser } from "../../store/authSlice.js";
 import { signOutUser, uploadProfilePicture } from "../../services/firebase/index.js";
+import { EmailVerificationPanel } from "./EmailVerificationPanel.jsx";
 
 const themeOptions = [
   {
@@ -84,6 +85,12 @@ function ProfilePage() {
       label: t("Notifications"),
       meta: t("Task, bill, and home alerts"),
       destination: "/notifications",
+    },
+    {
+      id: "password",
+      label: t("Reset password"),
+      meta: t("Get a link by email"),
+      destination: "/reset-password",
     },
   ];
 
@@ -170,7 +177,7 @@ function ProfilePage() {
                 {user?.email || t("No email address")}
               </p>
               <span
-                className={`badge badge-soft badge-sm mt-2 ${user?.emailVerified ? "badge-success" : "badge-warning"}`}
+                className={`badge badge-soft badge-sm mt-2 h-auto text-center ${user?.emailVerified ? "badge-success" : "badge-warning"}`}
               >
                 {user?.emailVerified
                   ? t("Email verified")
@@ -199,6 +206,7 @@ function ProfilePage() {
               {pictureError}
             </p>
           )}
+          <EmailVerificationPanel />
         </section>
 
         <section className="card bg-base-100 shadow-sm">
