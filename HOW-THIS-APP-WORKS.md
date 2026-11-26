@@ -267,7 +267,7 @@ stateDiagram-v2
 The checker found the path for each break. I replayed each path against the real write code (`tasks.js`, `expenses.js` and `chatSlice.js`) over an in-memory Firestore, and all three reproduced.
 
 - **`DoneHasAssignee` breaks in "Done, nobody assigned".** An admin adds a task, then asks the chat to mark it done. `taskUpdateDenial` lets an admin change anything, so the task is saved as completed with no assignee. The task page offers Reopen only to the assignee, so from then on only the chat can reopen it. Unassigning a done task in the chat reaches the same state.
-- **`PaymentLinkHolds` breaks in "Points at a deleted payment".** The assignee marks the task done and enters the cost, then someone deletes that payment on Finance. `deleteExpense` deletes only the expense, so `task.expenseId` still points at it. The task page asks for the cost only while `expenseId` is empty, so if the task is reopened and done again, it never asks again.
+- **`PaymentLinkHolds` breaks in "Points at a deleted payment".** The assignee marks the task done and enters the cost, then someone deletes that payment on Finance. `deleteExpense` does not touch the task, so `task.expenseId` still points at it. The task page asks for the cost only while `expenseId` is empty, so if the task is reopened and done again, it never asks again.
 - **`ListsMatch` breaks in "On a task list it should not be on".** Someone presses Take while the task is open, and before that write commits, an admin assigns the task to someone else. `updateTask` reads the task and then writes a separate batch, with no transaction. The late Take sets the assignee but removes nobody from their list, so the task sits on two people's lists. Two people pressing Take at nearly the same moment does the same. Nothing reads `myTasks` today, so the stale entry has no visible effect yet.
 
 The model leaves out the task's other fields, notifications, the due-soon reminder and more than two people. Only Take is modeled as a read followed by a later write; release, delete and assign do the same read-then-write and are modeled as one step. Deleting the payment together with the task is left out, because no rule looks at a deleted task's payment. The chart does not draw steps that stay in one state, such as a Take that finds the task already deleted.
@@ -292,7 +292,7 @@ A document is a household record: a bill, insurance policy, warranty or property
 
 In the UI, only admins add and delete documents. Any member can mark a bill paid.
 
-"Mark as paid" calls `markDocumentPaid` ([expenses.js:139](src/services/firebase/expenses.js#L139)). One batch creates an expense with `source = { type: "document", id }` and moves the document forward. A recurring bill gets its next due date and billing period from `getBillUpdatesAfterPayment` in [bills.js](src/services/finance/bills.js). A one-time bill becomes `isPaid`.
+"Mark as paid" calls `markDocumentPaid` ([expenses.js:158](src/services/firebase/expenses.js#L158)). One batch creates an expense with `source = { type: "document", id }` and moves the document forward. A recurring bill gets its next due date and billing period from `getBillUpdatesAfterPayment` in [bills.js](src/services/finance/bills.js). A recurring due date moves past every whole cycle paid. A one-time bill becomes `isPaid`. Deleting a bill's latest payment puts the bill back as it was. Deleting an older one, or one recorded before this was added, leaves the bill alone.
 
 ### Photo scan
 
@@ -391,7 +391,7 @@ sequenceDiagram
   S-->>P: assistant message
 ```
 
-Each request carries a household snapshot from `buildChatContext` ([src/services/ai/chatContext.js](src/services/ai/chatContext.js)): members, up to 50 open and 10 completed tasks, 40 recent expenses, 40 documents, 12 meter readings and the switch list, with only a few fields each. The route puts it in the system prompt next to today's date.
+Each request carries a household snapshot from `buildChatContext` ([src/services/ai/chatContext.js](src/services/ai/chatContext.js)): members, up to 50 open and 10 completed tasks, 40 recent expenses, 40 documents, 12 meter readings and the switch list, with only a few fields each. Dates in it are local calendar days. The route puts it in the system prompt next to today's date, which the browser sends and the route accepts only within a day of its own.
 
 The snapshot is capped, so the model can also search. Four read tools (`search_tasks`, `search_documents`, `search_expenses`, `summarize_spending`) run in the browser over the full Redux data ([src/services/ai/queryTools.js](src/services/ai/queryTools.js)) without asking the user. `requestChatReply` ([chatSlice.js:25](src/store/chatSlice.js#L25)) sends the results back and asks again, for up to five search rounds per turn. A sixth search gets "Search limit reached", so the model has to answer.
 
@@ -464,7 +464,6 @@ This section describes the rule files in the repo. I did not check what is deplo
 - Due-soon reminders only appear while a member has the app open. There is no scheduled job.
 - One household is hard-coded (`AuCoHouseholdId`). `initHousehold`, `createHousehold`, `deleteHousehold` and `getAllTasks` are exported but not used.
 - `AddTaskDialog` does not pass a `householdId`, so tasks added from the Tasks page always go to the hard-coded household. The chat passes the user's own `householdId`.
-- Sign-out clears the six listener slices and `aqara` but not `chat`, so the next account in the same tab starts with the previous conversation.
 - `clearTasks` sets `loading` to true, so a signed-in user with no household sees the Tasks page skeleton forever. Home works around this.
 - The register page tells a new user to ask an admin to add them, but registration already adds them to the household.
 - `users.myTasks` is written on every assignment change and never read. A Take that lands after someone else's assignment leaves the task on two lists. See [The task lifecycle, checked](#the-task-lifecycle-checked).

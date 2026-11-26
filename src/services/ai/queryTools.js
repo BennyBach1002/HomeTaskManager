@@ -1,7 +1,8 @@
 // Read-only chat tools. They search the full Redux data in the browser, so the
 // assistant is not limited to the trimmed snapshot in chatContext.js.
 import { isBillSettled, isRecurringBill } from "../finance/bills";
-import { addMonths, monthKey, parseDateOnly, toDateOnly } from "../finance/dates";
+import { addMonths, monthKey, parseDateOnly, toLocalDay } from "../finance/dates";
+import { withLocalDays } from "./localDays";
 import { categoryTotals, monthlyTotals } from "../finance/summary";
 
 export const MAX_RESULTS = 30;
@@ -33,9 +34,6 @@ function matchesText(query, values) {
     .every((word) => haystack.includes(word));
 }
 
-// The local calendar day of a date-only or ISO value, or "" when there is none.
-const dayOf = (value) => toDateOnly(parseDateOnly(value));
-
 function dateRange(from, to) {
   for (const value of [from, to]) {
     if (value && !(DATE_ONLY.test(value) && parseDateOnly(value))) {
@@ -44,7 +42,7 @@ function dateRange(from, to) {
   }
   return (value) => {
     if (!from && !to) return true;
-    const day = dayOf(value);
+    const day = toLocalDay(value);
     return Boolean(day) && (!from || day >= from) && (!to || day <= to);
   };
 }
@@ -64,7 +62,7 @@ function pick(item, fields) {
       const value = item[key];
       return [key, typeof value === "string" ? value.slice(0, MAX_TEXT) : value];
     });
-  return Object.fromEntries(entries);
+  return withLocalDays(Object.fromEntries(entries));
 }
 
 const page = (matches, fields) => ({
@@ -75,7 +73,7 @@ const page = (matches, fields) => ({
 
 // Earliest due date first, items without one last.
 const byDueDate = (a, b) =>
-  (dayOf(a.dueDate) || "9999").localeCompare(dayOf(b.dueDate) || "9999");
+  (toLocalDay(a.dueDate) || "9999").localeCompare(toLocalDay(b.dueDate) || "9999");
 
 function searchTasks(state, { text, status, assigneeId, category, dueFrom, dueTo }) {
   const due = dateRange(dueFrom, dueTo);
@@ -118,9 +116,6 @@ function searchExpenses(state, { text, category, paidBy, paidFrom, paidTo }) {
       paid(expense.paidAt),
   );
   const result = page(matches, EXPENSE_FIELDS);
-  result.items.forEach((item) => {
-    if (item.paidAt) item.paidAt = dayOf(item.paidAt);
-  });
   // The total covers every match, including the ones not shown.
   return { ...result, totalAmount: matches.reduce((sum, item) => sum + (item.amount ?? 0), 0) };
 }

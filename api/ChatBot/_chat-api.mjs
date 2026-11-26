@@ -354,6 +354,17 @@ export function stripThinking(messages) {
     .filter((message) => message.content.length > 0);
 }
 
+// The browser's calendar day goes into the system prompt, so only a real date within a
+// day of the server's is used. No time zone is further than that from UTC.
+function promptDate(today, now = new Date()) {
+  const serverDay = now.toISOString().slice(0, 10);
+  if (typeof today !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return serverDay;
+  const time = Date.parse(`${today}T00:00:00Z`);
+  const isRealDay = !Number.isNaN(time) && new Date(time).toISOString().startsWith(today);
+  const daysApart = Math.abs(time - Date.parse(`${serverDay}T00:00:00Z`)) / 86_400_000;
+  return isRealDay && daysApart <= 1 ? today : serverDay;
+}
+
 // env: ANTHROPIC_API_KEY, VITE_FIREBASE_API_KEY
 export function createChatApi(env, log = console.error) {
   // request: { method, authorization, readBody: () => Promise<object> }
@@ -392,10 +403,7 @@ export function createChatApi(env, log = console.error) {
           body: JSON.stringify({
             model: MODEL,
             max_tokens: MAX_TOKENS,
-            system: buildSystemPrompt(
-              body.context,
-              new Date().toISOString().slice(0, 10),
-            ),
+            system: buildSystemPrompt(body.context, promptDate(body.today)),
             tools: CHAT_TOOLS,
             messages: stripThinking(body.messages),
           }),

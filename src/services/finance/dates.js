@@ -17,6 +17,9 @@ export const toDateOnly = (date) => {
 
 export const todayDateOnly = () => toDateOnly(new Date());
 
+// The local calendar day of a date-only or ISO value, or "" when there is none.
+export const toLocalDay = (value) => toDateOnly(parseDateOnly(value));
+
 // Adds whole months, clamping to the last day of shorter months (Jan 31 + 1 → Feb 28).
 export const addMonths = (date, months) => {
   const result = new Date(date.getFullYear(), date.getMonth() + months, 1);

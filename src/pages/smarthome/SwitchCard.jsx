@@ -1,15 +1,11 @@
 import { Alert } from "../../components/Alert";
 import { useTranslation } from "../../i18n.js";
 import { TablerIcon } from "../../components/TablerIcon";
+import { switchTitle } from "../../services/smarthome/rooms";
 
 export function SwitchCard({ item, pending, error, onToggle }) {
   const { t } = useTranslation();
-  // "Switch name - group": the channel's name from the Aqara app, then the device it belongs to.
-  // Without a name, a device with several channels falls back to "Channel N".
-  const channelName =
-    item.label ||
-    (item.channels > 1 ? t("Channel {{n}}", { n: item.channel }) : null);
-  const title = channelName ? `${channelName} - ${item.name}` : item.name;
+  const title = switchTitle(item, t);
   const unknown = item.on === null;
   const isActive = item.on === true && item.online;
   const disabled = !item.online || unknown || pending;

@@ -122,3 +122,23 @@ describe("getUpcomingBills", () => {
     expect(getUpcomingBills(recurring, 30, now)).toHaveLength(1);
   });
 });
+
+describe("paying several periods at once", () => {
+  const bill = { billingCycle: "monthly", dueDate: "2026-12-05" };
+  const dueAfter = (coverageStart, coverageEnd, document = bill) =>
+    getBillUpdatesAfterPayment(document, { coverageStart, coverageEnd }).dueDate;
+
+  it("moves the due date by every whole cycle paid", () => {
+    expect(dueAfter("2026-12-01", "2027-11-30")).toBe("2027-12-05");
+    expect(dueAfter("2026-12-01", "2027-05-31", { ...bill, billingCycle: "quarterly" })).toBe(
+      "2027-06-05",
+    );
+  });
+
+  it("moves it by one cycle for one period, a part period or none", () => {
+    expect(dueAfter("2026-12-01", "2026-12-31")).toBe("2027-01-05");
+    expect(dueAfter("2026-12-01", "2027-01-15")).toBe("2027-01-05");
+    expect(dueAfter("2026-12-01", "2026-12-10")).toBe("2027-01-05");
+    expect(dueAfter("", "")).toBe("2027-01-05");
+  });
+});

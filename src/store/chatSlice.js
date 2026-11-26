@@ -6,6 +6,7 @@ import { taskUpdateDenial } from "../services/ai/taskPermissions";
 import { DOCUMENT_CATEGORIES } from "../services/documents/categories";
 import { createDocument, deleteDocument } from "../services/firebase/documents";
 import { createTask, deleteTask, updateTask } from "../services/firebase/tasks";
+import { switchTitle } from "../services/smarthome/rooms";
 import { selectIsAdmin } from "./authSlice";
 import { i18n } from "../i18n.js";
 import { LANGUAGES, LANGUAGE_NAMES, THEMES } from "../data/appPreferences.js";
@@ -20,20 +21,36 @@ const searchLimitResult = {
   isError: true,
 };
 
+// Tells whether the chat was cleared (Clear button, sign-out, other account)
+// since this was called. Work started before that must not carry on.
+function watchForClear(getState) {
+  const { conversation } = getState().chat;
+  return () => getState().chat.conversation !== conversation;
+}
+
 // Ask the AI service to answer the current conversation. Searches run here at once;
 // the reply that is returned asks only for changes, or for nothing.
 export const requestChatReply = createAsyncThunk(
   "chat/requestReply",
   async (_, { getState, dispatch }) => {
+    const cleared = watchForClear(getState);
     // The assistant needs the switch list to know what it can toggle. App may
     // still be loading it, so wait for a load of our own in that case too.
     if (["idle", "loading"].includes(getState().aqara.status)) {
       await dispatch(loadAqaraSwitches());
     }
+    if (cleared()) return null;
     // One round past the limit gets an error back, so the assistant can still answer.
     for (let round = 1; round <= MAX_SEARCH_ROUNDS + 1; round += 1) {
       const state = getState();
-      const reply = await sendMessage(state.chat.messages, buildChatContext(state));
+      let reply;
+      try {
+        reply = await sendMessage(state.chat.messages, buildChatContext(state));
+      } catch (error) {
+        if (cleared()) return null;
+        throw error;
+      }
+      if (cleared()) return null;
       const toolUses = reply.toolUses ?? [];
       const searches = toolUses.filter((use) => isReadTool(use.name));
       if (searches.length === 0) return reply;
@@ -53,16 +70,18 @@ export const requestChatReply = createAsyncThunk(
   },
 );
 
-async function runSetSwitches({ changes = [] }, { getState, dispatch }) {
+async function runSetSwitches({ changes = [] }, { getState, dispatch, cleared }) {
   const lines = [];
   let failed = 0;
   for (const { id, on } of changes) {
+    if (cleared()) break;
     const target = getState().aqara.switches.find((item) => item.id === id);
     if (!target) {
       failed += 1;
       lines.push(`${id}: unknown switch`);
       continue;
     }
+    const name = switchTitle(target, i18n.t.bind(i18n));
     const result = await dispatch(
       toggleAqaraSwitch({
         id,
@@ -73,9 +92,9 @@ async function runSetSwitches({ changes = [] }, { getState, dispatch }) {
     );
     if (result.error) {
       failed += 1;
-      lines.push(`${target.name}: failed (${result.payload?.message ?? "error"})`);
+      lines.push(`${name}: failed (${result.payload?.message ?? "error"})`);
     } else {
-      lines.push(`${target.name}: turned ${on ? "on" : "off"}`);
+      lines.push(`${name}: turned ${on ? "on" : "off"}`);
     }
   }
   return { content: lines.join("\n"), isError: failed === changes.length };
@@ -279,8 +298,11 @@ export const resolveChatActions = createAsyncThunk(
   "chat/resolveActions",
   async (approved, thunkApi) => {
     const { dispatch, getState } = thunkApi;
+    const cleared = watchForClear(getState);
+    const { conversation, pendingActions } = getState().chat;
     const results = [];
-    for (const toolUse of getState().chat.pendingActions) {
+    for (const toolUse of pendingActions) {
+      if (cleared()) break;
       let result;
       if (!approved) {
         result = { content: "The user declined this action.", isError: true };
@@ -288,7 +310,7 @@ export const resolveChatActions = createAsyncThunk(
         try {
           const run = ACTION_RUNNERS[toolUse.name];
           result = run
-            ? await run(toolUse.input ?? {}, thunkApi)
+            ? await run(toolUse.input ?? {}, { ...thunkApi, cleared })
             : { content: `Unknown tool ${toolUse.name}.`, isError: true };
         } catch (err) {
           result = { content: err.message || "Action failed.", isError: true };
@@ -296,8 +318,11 @@ export const resolveChatActions = createAsyncThunk(
       }
       results.push({ toolUseId: toolUse.id, ...result });
     }
-    dispatch(addToolResults([...(getState().chat.readResults ?? []), ...results]));
-    await dispatch(requestChatReply());
+    if (!cleared()) {
+      dispatch(addToolResults([...(getState().chat.readResults ?? []), ...results]));
+      await dispatch(requestChatReply());
+    }
+    return conversation;
   },
 );
 
@@ -310,16 +335,19 @@ const createMessage = (role, content, extra) => ({
   ...extra,
 });
 
+const initialState = {
+  conversation: 0, // goes up on every clear
+  messages: [],
+  pendingActions: [], // tool calls waiting for the user's confirmation
+  readResults: [], // searches already run in the same turn as those
+  resolving: false,
+  status: "idle", // idle | sending | error
+  error: null,
+};
+
 const chatSlice = createSlice({
   name: "chat",
-  initialState: {
-    messages: [],
-    pendingActions: [], // tool calls waiting for the user's confirmation
-    readResults: [], // searches already run in the same turn as those
-    resolving: false,
-    status: "idle", // idle | sending | error
-    error: null,
-  },
+  initialState,
   reducers: {
     addUserMessage: (state, action) => {
       state.messages.push(createMessage("user", action.payload));
@@ -347,13 +375,10 @@ const chatSlice = createSlice({
         createMessage("user", "", { toolResults: results, hidden: true }),
       );
     },
-    clearChat: (state) => {
-      state.messages = [];
-      state.pendingActions = [];
-      state.readResults = [];
-      state.status = "idle";
-      state.error = null;
-    },
+    clearChat: (state) => ({
+      ...initialState,
+      conversation: state.conversation + 1,
+    }),
   },
   extraReducers: (builder) => {
     builder
@@ -362,6 +387,7 @@ const chatSlice = createSlice({
         state.error = null;
       })
       .addCase(requestChatReply.fulfilled, (state, action) => {
+        if (!action.payload) return; // the chat was cleared meanwhile
         const { role, content, blocks, toolUses } = action.payload;
         state.status = "idle";
         state.messages.push(createMessage(role, content, { blocks }));
@@ -375,7 +401,8 @@ const chatSlice = createSlice({
       .addCase(resolveChatActions.pending, (state) => {
         state.resolving = true;
       })
-      .addCase(resolveChatActions.fulfilled, (state) => {
+      .addCase(resolveChatActions.fulfilled, (state, action) => {
+        if (action.payload !== state.conversation) return;
         state.resolving = false;
       })
       .addCase(resolveChatActions.rejected, (state) => {

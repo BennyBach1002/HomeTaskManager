@@ -14,6 +14,7 @@ import { LANGUAGE_NAMES } from "../../data/appPreferences.js";
 import { DOCUMENT_CATEGORY_LABELS } from "../../services/documents/categories.js";
 import { useChatScan } from "../../hooks/useChatScan";
 import { useSpeechInput } from "../../hooks/useSpeechInput";
+import { switchTitle } from "../../services/smarthome/rooms";
 import { selectIsAdmin } from "../../store/authSlice.js";
 import {
   addUserMessage,
@@ -109,7 +110,8 @@ function describeAction(toolUse, { switches, members, tasks, documents, t }) {
   const input = toolUse.input ?? {};
   if (toolUse.name === "set_switches") {
     return (input.changes ?? []).map(({ id, on }) => {
-      const name = switches.find((item) => item.id === id)?.name ?? id;
+      const target = switches.find((item) => item.id === id);
+      const name = target ? switchTitle(target, t) : id;
       return t(on ? "chat.action.switchOn" : "chat.action.switchOff", { name });
     });
   }

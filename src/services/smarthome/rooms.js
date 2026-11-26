@@ -1,5 +1,14 @@
 export const NO_ROOM_ID = "no-room";
 
+// "Channel name - switch": the channel's name from the Aqara app, then the device it
+// belongs to. Without a name, a device with several channels falls back to "Channel N".
+export function switchTitle(item, t) {
+  const channelName =
+    item.label ||
+    (item.channels > 1 ? t("Channel {{n}}", { n: item.channel }) : null);
+  return channelName ? `${channelName} - ${item.name}` : item.name;
+}
+
 // Groups switches by the room set in the Aqara app, in the order Aqara lists
 // them. Switches with no room go in a last group whose name is null.
 export function groupSwitchesByRoom(switches) {

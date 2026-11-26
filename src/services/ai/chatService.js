@@ -2,6 +2,7 @@
 
 import { i18n } from "../../i18n.js";
 import { auth } from "../firebase/client";
+import { todayDateOnly } from "../finance/dates";
 
 // The slice keeps simple messages; this turns them into Claude API messages.
 // Assistant turns keep their raw `blocks` (text + tool_use), and the user turn that
@@ -89,6 +90,8 @@ export async function sendMessage(messages, context) {
   const { text, blocks, toolUses } = await post({
     messages: trimHistory(toApiMessages(messages)),
     context,
+    // The server runs on UTC and cannot know the household's calendar day.
+    today: todayDateOnly(),
   });
   return { role: "assistant", content: text, blocks, toolUses };
 }

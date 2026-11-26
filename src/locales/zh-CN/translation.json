@@ -354,6 +354,8 @@
   "No payments recorded yet": "还没有付款记录",
   "Save": "保存",
   "Delete this payment of {{amount}}? It will no longer count in Finance.": "删除这笔 {{amount}} 的付款？它将不再计入财务。",
+  "Delete this payment of {{amount}}? It will no longer count in Finance, and the bill goes back to how it was before.": "删除这笔 {{amount}} 的付款？它将不再计入财务，账单将恢复到付款前的状态。",
+  "Delete this payment of {{amount}}? It will no longer count in Finance. The bill will not change.": "删除这笔 {{amount}} 的付款？它将不再计入财务。账单不会改变。",
   "Could not delete this payment. Please try again.": "无法删除此笔付款，请重试。",
   "You saved 200.000 ₫ with less heat pump use. Evening cooling remains the largest load.": "减少热泵使用为您节省了 200.000 ₫。晚间制冷仍是最大的用电项。",
   "Could not load your spending": "无法加载支出数据",
