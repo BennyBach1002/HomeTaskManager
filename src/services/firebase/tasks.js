@@ -12,7 +12,6 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "./client";
-import { AuCoHouseholdId } from "./constants";
 import { logError, toISO, toTimestamp } from "./utils";
 import { addTaskNotification } from "./notifications";
 import { addExpenseToBatch } from "./expenses";
@@ -20,7 +19,7 @@ import { addExpenseToBatch } from "./expenses";
 /* ------------------------------ Tasks ------------------------------ */
 
 export async function createTask({
-  householdId = AuCoHouseholdId,
+  householdId,
   title,
   description = "",
   category = "",
@@ -194,7 +193,7 @@ const mapTask = (d) => {
   };
 };
 
-export async function getAllTasks(householdId = AuCoHouseholdId) {
+export async function getAllTasks(householdId) {
   try {
     const q = query(
       collection(db, "tasks"),

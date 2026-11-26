@@ -12,7 +12,7 @@ import { AddTaskDialog } from "../AddTaskDialog";
 
 const renderDialog = (onClose = vi.fn()) => {
   const store = configureStore({
-    reducer: { auth: () => ({ user: { uid: "admin1" } }) },
+    reducer: { auth: () => ({ user: { uid: "admin1", householdId: "home-1" } }) },
   });
   render(
     <Provider store={store}>
@@ -32,7 +32,7 @@ const fillRequired = async () => {
 describe("AddTaskDialog", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("creates the task from the form and closes", async () => {
+  it("creates the task in the admin's household and closes", async () => {
     createTask.mockResolvedValue("new-id");
     const onClose = renderDialog();
 
@@ -40,6 +40,7 @@ describe("AddTaskDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add task" }));
 
     expect(createTask).toHaveBeenCalledWith({
+      householdId: "home-1",
       title: "Take out trash",
       description: "Bins go out Tuesday",
       category: "Errands",
