@@ -20,6 +20,7 @@ import { HouseholdMembersPage } from "./pages/profile/HouseholdMembersPage.jsx";
 import { FinancePage } from "./pages/financial/FinancePage.jsx";
 import { SmartHomePage } from "./pages/smarthome/SmartHomePage.jsx";
 import { ChatPage } from "./pages/chat/ChatPage.jsx";
+import { NoHouseholdPage } from "./pages/household/NoHouseholdPage.jsx";
 import { ErrorScreen } from "./components/ErrorScreen";
 import { store } from "./store/store";
 import { SkeletonScreen } from "./components/SkeletonScreen";
@@ -133,6 +134,18 @@ function AuthGate({ guest = false }) {
   }
 
   return authState.user ? <Outlet /> : <Navigate to="/login" replace />;
+}
+
+// Inside AuthGate, so the profile has loaded and householdId is final. A signed-in user
+// with no household gets only Home (the no-household screen) and Profile.
+function HouseholdGate() {
+  const householdId = useSelector((state) => state.auth.user?.householdId);
+  return householdId ? <Outlet /> : <Navigate to="/" replace />;
+}
+
+function HomeRoute() {
+  const householdId = useSelector((state) => state.auth.user?.householdId);
+  return householdId ? <HomePage /> : <NoHouseholdPage />;
 }
 
 function AppContent() {
@@ -277,10 +290,10 @@ function AppContent() {
 
   // Aqara switches are fetched once per sign-in, so Home can count them. After
   // that only the Smart home reload buttons fetch again. A user without a
-  // household still asks, so the page shows the server's error.
+  // household cannot open Smart home, so nothing is fetched.
   useEffect(() => {
     dispatch(clearAqara());
-    if (userId) dispatch(loadAqaraSwitches());
+    if (userId && householdId) dispatch(loadAqaraSwitches());
   }, [userId, householdId, dispatch]);
 
   // Member obersver
@@ -346,19 +359,21 @@ function AppContent() {
     <BrowserRouter>
       <Routes>
         <Route element={<AuthGate />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/tasks" element={<MyTasksPage />} />
-          <Route path="/tasks/:taskId" element={<TaskDetailPage />} />
-          <Route path="/electricity" element={<MeterPage meter="electricity" />} />
-          <Route path="/water" element={<MeterPage meter="water" />} />
-          <Route path="/finance" element={<FinancePage />} />
-          <Route path="/smart-home" element={<SmartHomePage />} />
-          <Route path="/chat" element={<ChatPage />} />
-          <Route path="/documents" element={<DocumentsPage />} />
-          <Route path="/document/:id" element={<DocumentDetailPage />} />
+          <Route path="/" element={<HomeRoute />} />
           <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/notifications" element={<NotificationsPage />} />
-          <Route path="/household-members" element={<HouseholdMembersPage />} />
+          <Route element={<HouseholdGate />}>
+            <Route path="/tasks" element={<MyTasksPage />} />
+            <Route path="/tasks/:taskId" element={<TaskDetailPage />} />
+            <Route path="/electricity" element={<MeterPage meter="electricity" />} />
+            <Route path="/water" element={<MeterPage meter="water" />} />
+            <Route path="/finance" element={<FinancePage />} />
+            <Route path="/smart-home" element={<SmartHomePage />} />
+            <Route path="/chat" element={<ChatPage />} />
+            <Route path="/documents" element={<DocumentsPage />} />
+            <Route path="/document/:id" element={<DocumentDetailPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/household-members" element={<HouseholdMembersPage />} />
+          </Route>
         </Route>
         <Route element={<AuthGate guest />}>
           <Route path="/login" element={<LoginPage />} />
