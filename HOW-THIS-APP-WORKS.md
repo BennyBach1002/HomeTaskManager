@@ -350,7 +350,7 @@ sequenceDiagram
   participant R as /api/aqara/switches
   participant FS as Firestore REST API
   participant A as Aqara cloud
-  P->>T: loadAqaraSwitches
+  P->>T: loadAqaraSwitches (App at sign-in, or a reload button)
   T->>R: GET with ID token
   R->>R: verify token, get uid
   R->>FS: users/{uid}, then households/{id}/apis/aqara
@@ -369,7 +369,7 @@ A switch id is `did:endpointId`, one per channel of a device. The toggle route r
 
 The Aqara session is in Firestore so that stateless Vercel functions share refreshed tokens. It is seeded from `IoT/.aqara-session.json` in development or from `AQARA_*` env vars, which the one-off [IoT/aqara-setup.mjs](IoT/aqara-setup.mjs) script produces. [IoT/README.md](IoT/README.md) lists the read-only check scripts, and [IoT/docs/aqara-trait-calls.md](IoT/docs/aqara-trait-calls.md) explains the Aqara calls behind one page load.
 
-The Home "Smart home" card only shows a count after the Smart home page or the chat has loaded the switches. Home never calls Aqara itself, so after a reload it shows "Open Smart home".
+[App.jsx](src/App.jsx) loads the switches once when a user signs in or the app is reopened, so the Home "Smart home" card has its count right away. Opening the Smart home page does not fetch again. Only its reload buttons do, so a change made on a wall switch shows after a reload.
 
 ### AI chat
 
@@ -464,7 +464,7 @@ This section describes the rule files in the repo. I did not check what is deplo
 - Due-soon reminders only appear while a member has the app open. There is no scheduled job.
 - One household is hard-coded (`AuCoHouseholdId`). `initHousehold`, `createHousehold`, `deleteHousehold` and `getAllTasks` are exported but not used.
 - `AddTaskDialog` does not pass a `householdId`, so tasks added from the Tasks page always go to the hard-coded household. The chat passes the user's own `householdId`.
-- Sign-out clears the six listener slices but not `chat` or `aqara`, so the next account in the same tab starts with the previous conversation and switch list.
+- Sign-out clears the six listener slices and `aqara` but not `chat`, so the next account in the same tab starts with the previous conversation.
 - `clearTasks` sets `loading` to true, so a signed-in user with no household sees the Tasks page skeleton forever. Home works around this.
 - The register page tells a new user to ask an admin to add them, but registration already adds them to the household.
 - `users.myTasks` is written on every assignment change and never read. A Take that lands after someone else's assignment leaves the task on two lists. See [The task lifecycle, checked](#the-task-lifecycle-checked).

@@ -72,6 +72,7 @@ import {
   setNotificationsError,
   setNotificationsLoading,
 } from "./store/notificationsSlice";
+import { clearAqara, loadAqaraSwitches } from "./store/aqaraSlice";
 
 const LoginPage = lazy(() =>
   import("./pages/auth/LoginPage").then((module) => ({ default: module.LoginPage })),
@@ -263,6 +264,14 @@ function AppContent() {
       (err) => dispatch(setMeterReadingsError(err.message)),
     );
   }, [householdId, dispatch]);
+
+  // Aqara switches are fetched once per sign-in, so Home can count them. After
+  // that only the Smart home reload buttons fetch again. A user without a
+  // household still asks, so the page shows the server's error.
+  useEffect(() => {
+    dispatch(clearAqara());
+    if (userId) dispatch(loadAqaraSwitches());
+  }, [userId, householdId, dispatch]);
 
   // Member obersver
   useEffect(() => {

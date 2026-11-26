@@ -29,30 +29,40 @@ export const toggleAqaraSwitch = createAsyncThunk(
   },
 );
 
+const initialState = {
+  switches: [],
+  status: "idle",
+  error: null,
+  // The newest load. Answers from older loads are dropped, so one that started
+  // before a sign-out can't put the previous account's switches back.
+  requestId: null,
+  pending: {},
+  toggleErrors: {},
+};
+
 // Real Aqara switches, loaded from the server. `pending` holds ids being toggled and
 // `toggleErrors` the last failed toggle per id, so one bad switch never blanks the list.
 const aqaraSlice = createSlice({
   name: "aqara",
-  initialState: {
-    switches: [],
-    status: "idle",
-    error: null,
-    pending: {},
-    toggleErrors: {},
+  initialState,
+  reducers: {
+    clearAqara: () => initialState,
   },
-  reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(loadAqaraSwitches.pending, (state) => {
+      .addCase(loadAqaraSwitches.pending, (state, action) => {
         state.status = "loading";
         state.error = null;
+        state.requestId = action.meta.requestId;
       })
       .addCase(loadAqaraSwitches.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.requestId) return;
         state.status = "succeeded";
         state.switches = action.payload;
         state.toggleErrors = {};
       })
       .addCase(loadAqaraSwitches.rejected, (state, action) => {
+        if (action.meta.requestId !== state.requestId) return;
         state.status = "failed";
         state.error = action.payload ?? { code: "unknown" };
       })
@@ -75,4 +85,5 @@ const aqaraSlice = createSlice({
   },
 });
 
+export const { clearAqara } = aqaraSlice.actions;
 export const aqaraReducer = aqaraSlice.reducer;
