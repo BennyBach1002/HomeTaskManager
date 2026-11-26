@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createScanApi, parseScanReply } from "../_scan-api.mjs";
 
-const env = { ANTHROPIC_API_KEY: "test-key", VITE_FIREBASE_API_KEY: "test-fb" };
+const env = {
+  ANTHROPIC_API_KEY: "test-key",
+  VITE_FIREBASE_API_KEY: "test-fb",
+  VITE_FIREBASE_PROJECT_ID: "test-project",
+};
 const IMAGE = { mediaType: "image/jpeg", data: "aGVsbG8=" };
 
 const reply = (over = {}) => ({
@@ -21,16 +25,23 @@ const reply = (over = {}) => ({
   ...over,
 });
 
-function mockFetch(claude) {
+const memberProfile = { fields: { householdId: { stringValue: "home-1" } } };
+
+// Answers the sign-in check, the users/uid-1 read and Claude.
+function mockFetch(claude, profile = memberProfile) {
   const calls = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url, init) => {
-      calls.push({ url: String(url), body: JSON.parse(init.body) });
-      const json = String(url).includes("identitytoolkit")
-        ? { users: [{ localId: "uid-1" }] }
-        : claude;
-      return { ok: true, status: 200, json: async () => json };
+      const u = String(url);
+      calls.push({ url: u, body: init?.body ? JSON.parse(init.body) : null });
+      if (u.includes("identitytoolkit")) {
+        return { ok: true, status: 200, json: async () => ({ users: [{ localId: "uid-1" }] }) };
+      }
+      if (u.includes("firestore.googleapis.com")) {
+        return { ok: true, status: 200, json: async () => profile };
+      }
+      return { ok: true, status: 200, json: async () => claude };
     }),
   );
   return calls;
@@ -108,6 +119,14 @@ describe("/api/ScanDocument", () => {
     const { status } = await scan({ images: [IMAGE] }, "");
     expect(status).toBe(401);
     expect(calls).toHaveLength(0);
+  });
+
+  it("refuses a signed-in caller with no household before calling Claude", async () => {
+    const calls = mockFetch(answer(reply()), { fields: { householdId: { nullValue: null } } });
+    const { status, payload } = await scan({ images: [IMAGE] });
+    expect(status).toBe(403);
+    expect(payload.code).toBe("no-household");
+    expect(calls.some((call) => call.url.includes("anthropic.com"))).toBe(false);
   });
 
   it.each([
