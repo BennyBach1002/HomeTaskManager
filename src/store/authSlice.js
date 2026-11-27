@@ -30,6 +30,12 @@ const authSlice = createSlice({
       state.status = state.user ? "authenticated" : "unauthenticated";
       state.error = null;
     },
+    // After joinHouseholdWithInvite, so the app opens the household without a reload.
+    joinedHousehold: (state, action) => {
+      if (!state.user) return;
+      state.user.householdId = action.payload;
+      state.user.role = "member";
+    },
     setEmailVerified: (state, action) => {
       if (state.user) state.user.emailVerified = Boolean(action.payload);
     },
@@ -52,6 +58,7 @@ const authSlice = createSlice({
 export const {
   setAuthLoading,
   setAuthUser,
+  joinedHousehold,
   setEmailVerified,
   clearAuthUser,
   setAuthError,

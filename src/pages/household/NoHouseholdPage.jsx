@@ -1,24 +1,91 @@
 import { useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { Alert } from "../../components/Alert.jsx";
 import { AppLayout } from "../../components/AppLayout.jsx";
 import { TablerIcon } from "../../components/TablerIcon.jsx";
 import { useTranslation } from "../../i18n.js";
+import {
+  INVITE_ALREADY_IN_HOUSEHOLD,
+  INVITE_INVALID,
+  joinHouseholdWithInvite,
+} from "../../services/firebase/index.js";
+import { joinedHousehold } from "../../store/authSlice.js";
 
-// Home for a signed-in account that no household has added yet. Invite codes do not
-// exist yet, so a submitted code is never checked and nothing is written.
+// The join card is in exactly one phase:
+//   closed -> editing -> joining -> the household opens
+//                                -> invalid | already-member | denied | failed
+// Typing after a failure goes back to editing. A success never sets a phase,
+// because HomeRoute swaps this page for HomePage.
+function phaseForError(error) {
+  if (error?.code === INVITE_INVALID) return "invalid";
+  if (error?.code === INVITE_ALREADY_IN_HOUSEHOLD) return "already-member";
+  // The deployed Firestore rules are unknown, so they may refuse the join.
+  if (error?.code === "permission-denied") return "denied";
+  return "failed";
+}
+
+// Home for a signed-in account that no household has added yet.
 function NoHouseholdPage() {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
   const email = useSelector((state) => state.auth.user?.email);
-  const [cardOpen, setCardOpen] = useState(false);
+  const [phase, setPhase] = useState("closed");
   const [code, setCode] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const joining = phase === "joining";
 
   const closeCard = () => {
-    setCardOpen(false);
+    setPhase("closed");
     setCode("");
-    setSubmitted(false);
   };
+
+  const join = async () => {
+    setPhase("joining");
+    try {
+      const householdId = await joinHouseholdWithInvite(code);
+      // App.jsx starts the household listeners when householdId changes.
+      dispatch(joinedHousehold(householdId));
+    } catch (error) {
+      setPhase(phaseForError(error));
+    }
+  };
+
+  const alerts = {
+    invalid: {
+      type: "error",
+      message: t(
+        "This code does not work. It may be mistyped, expired or already used. Ask your admin for a new one.",
+      ),
+    },
+    "already-member": {
+      type: "info",
+      message: t("This account is already in a household. Refresh to open it."),
+      action: (
+        <button
+          type="button"
+          className="btn btn-sm btn-info"
+          onClick={() => window.location.reload()}
+        >
+          {t("Refresh")}
+        </button>
+      ),
+    },
+    denied: {
+      type: "error",
+      message: t(
+        "Firebase denied joining. The Firestore security rules may not allow invitation codes yet. Ask your admin.",
+      ),
+    },
+    failed: {
+      type: "error",
+      message: t("Could not join. Check your connection and try again."),
+      action: (
+        <button type="button" className="btn btn-sm btn-error" onClick={join}>
+          {t("Retry")}
+        </button>
+      ),
+    },
+  };
+  const alert = alerts[phase];
 
   return (
     // m-auto centers the content without clipping it when it is taller than the screen.
@@ -41,18 +108,18 @@ function NoHouseholdPage() {
               {t("Signed in as {{email}}", { email })}
             </p>
           )}
-          {!cardOpen && (
+          {phase === "closed" && (
             <button
               type="button"
               className="btn btn-primary mt-2"
-              onClick={() => setCardOpen(true)}
+              onClick={() => setPhase("editing")}
             >
               {t("Enter invitation code")}
             </button>
           )}
         </section>
 
-        {cardOpen && (
+        {phase !== "closed" && (
           <section
             className="card border border-base-content/10 bg-base-100 shadow-sm"
             aria-labelledby="invitation-code-title"
@@ -61,7 +128,7 @@ function NoHouseholdPage() {
               className="card-body gap-4 p-4"
               onSubmit={(event) => {
                 event.preventDefault();
-                setSubmitted(true);
+                if (!joining) join();
               }}
             >
               <h2 id="invitation-code-title" className="card-title text-base">
@@ -78,32 +145,34 @@ function NoHouseholdPage() {
                   spellCheck={false}
                   maxLength={32}
                   value={code}
+                  readOnly={joining}
                   onChange={(event) => {
                     setCode(event.target.value);
-                    setSubmitted(false);
+                    setPhase("editing");
                   }}
                   autoFocus
                   required
                 />
               </label>
-              {submitted && (
-                <Alert
-                  type="info"
-                  message={t(
-                    "Invitation codes are not available yet. Ask your admin to add you to the household.",
-                  )}
-                />
+              {alert && (
+                <Alert type={alert.type} message={alert.message} action={alert.action} />
               )}
               <div className="flex justify-end gap-2">
-                <button type="button" className="btn btn-ghost" onClick={closeCard}>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={closeCard}
+                  disabled={joining}
+                >
                   {t("Cancel")}
                 </button>
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={!code.trim()}
+                  disabled={joining || !code.trim()}
                 >
-                  {t("Join")}
+                  {joining && <TablerIcon icon="loader-2" className="size-4 animate-spin" />}
+                  {joining ? t("Joining…") : t("Join")}
                 </button>
               </div>
             </form>

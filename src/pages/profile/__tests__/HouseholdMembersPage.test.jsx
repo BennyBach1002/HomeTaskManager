@@ -9,6 +9,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../../services/firebase/index.js", () => ({
   removeHouseholdMember: vi.fn(),
   updateHouseholdMemberRole: vi.fn(),
+  observeHouseholdInvites: vi.fn(() => () => {}),
+  createInvite: vi.fn(),
+  cancelInvite: vi.fn(),
+  formatInviteCode: (code) => code,
 }));
 vi.mock("../../../components/BottomNav", () => ({ BottomNav: () => null }));
 

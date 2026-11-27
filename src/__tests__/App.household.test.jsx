@@ -28,6 +28,9 @@ vi.mock("../services/firebase", () => ({
   confirmNewPassword: vi.fn(),
   applyEmailActionCode: vi.fn(),
   uploadProfilePicture: vi.fn(),
+  INVITE_INVALID: "invite/invalid",
+  INVITE_ALREADY_IN_HOUSEHOLD: "invite/already-in-household",
+  joinHouseholdWithInvite: vi.fn(),
 }));
 vi.mock("../services/firebase/aiLogs.js", () => ({ observeAiLogs: vi.fn(() => () => {}) }));
 vi.mock("../services/smarthome/aqara", () => ({
@@ -41,7 +44,13 @@ vi.mock("../services/images/heic.js", () => ({
 }));
 
 import { App } from "../App";
-import { observeTasks } from "../services/firebase";
+import {
+  joinHouseholdWithInvite,
+  observeDocuments,
+  observeExpenses,
+  observeHouseholdMembers,
+  observeTasks,
+} from "../services/firebase";
 import { fetchAqaraSwitches } from "../services/smarthome/aqara";
 
 const NO_HOUSEHOLD = "You are not in a household yet";
@@ -113,22 +122,25 @@ describe("a signed-in user with no household", () => {
     expect(screen.queryByRole("link", { name: /Notifications/ })).not.toBeInTheDocument();
   });
 
-  it("is told that codes are not available yet after entering one", async () => {
+  it("gets the full Home, navigation and household listeners after joining, without a reload", async () => {
     const user = userEvent.setup();
+    joinHouseholdWithInvite.mockResolvedValue("home-7");
     await openAs("/", null);
 
     await user.click(await screen.findByRole("button", { name: "Enter invitation code" }));
     const join = screen.getByRole("button", { name: "Join" });
     expect(join).toBeDisabled();
-    await user.type(screen.getByRole("textbox", { name: "Invitation code" }), "ABCD234567");
+    await user.type(screen.getByRole("textbox", { name: "Invitation code" }), "ABCDE23456");
     await user.click(join);
 
-    expect(
-      screen.getByText(
-        "Invitation codes are not available yet. Ask your admin to add you to the household.",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: NO_HOUSEHOLD })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(navLinks()).toEqual(["Home", "Tasks", "Documents", "Chat", "Profile"]),
+    );
+    expect(screen.queryByRole("heading", { name: NO_HOUSEHOLD })).not.toBeInTheDocument();
+    for (const observe of [observeTasks, observeDocuments, observeExpenses, observeHouseholdMembers]) {
+      expect(observe).toHaveBeenCalledWith("home-7", expect.any(Function), expect.any(Function));
+    }
+    expect(fetchAqaraSwitches).toHaveBeenCalled();
   });
 
   it("can close the code card", async () => {

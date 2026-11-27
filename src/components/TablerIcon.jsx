@@ -22,6 +22,7 @@ const iconClasses = {
   "circle-check": "icon-[tabler--circle-check]",
   "circle-minus": "icon-[tabler--circle-minus]",
   check: "icon-[tabler--check]",
+  copy: "icon-[tabler--copy]",
   "chevron-down": "icon-[tabler--chevron-down]",
   "chevron-right": "icon-[tabler--chevron-right]",
   clock: "icon-[tabler--clock]",

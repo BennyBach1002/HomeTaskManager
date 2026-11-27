@@ -5,6 +5,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
+  cancelLabel,
   onConfirm,
   onCancel,
   className = "max-w-md",
@@ -19,7 +20,7 @@ export function ConfirmDialog({
         {children}
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" className="btn btn-ghost" onClick={onCancel}>
-            {t("Cancel")}
+            {cancelLabel ?? t("Cancel")}
           </button>
           <button type="button" className="btn btn-error" onClick={onConfirm}>
             {confirmLabel ?? t("Delete")}
