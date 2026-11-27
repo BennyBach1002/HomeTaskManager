@@ -1,5 +1,6 @@
 import {
   addDoc,
+  arrayRemove,
   collection,
   deleteDoc,
   doc,
@@ -9,8 +10,9 @@ import {
   query,
   serverTimestamp,
   where,
+  writeBatch,
 } from "firebase/firestore";
-import { db } from "./client";
+import { auth, db } from "./client";
 import { logError } from "./utils";
 
 /* --------------------------- Households --------------------------- */
@@ -75,6 +77,30 @@ export function observeHousehold(householdId, onChange, onError) {
     );
   } catch (err) {
     logError("observeHousehold", err);
+    throw err;
+  }
+}
+
+// One batch, so users/{memberId} and households/{householdId} never disagree. The
+// checks below run only in the browser. They enforce nothing against a direct Firestore write.
+export async function removeHouseholdMember(householdId, memberId) {
+  if (!householdId) throw new Error("A household is required.");
+  if (!memberId) throw new Error("A household member is required.");
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error("You must be signed in to remove a member.");
+  if (memberId === uid) throw new Error("You cannot remove yourself.");
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "users", memberId), {
+      householdId: null,
+      role: "member",
+    });
+    batch.update(doc(db, "households", householdId), {
+      memberIds: arrayRemove(memberId),
+    });
+    await batch.commit();
+  } catch (err) {
+    logError("removeHouseholdMember", err);
     throw err;
   }
 }

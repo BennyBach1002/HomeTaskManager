@@ -26,6 +26,7 @@ export {
   createHousehold,
   initHousehold,
   deleteHousehold,
+  removeHouseholdMember,
   observeHouseholdMembers,
 } from "./households";
 
