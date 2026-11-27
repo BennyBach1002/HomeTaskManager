@@ -8,6 +8,7 @@ import { AppLayout } from "../../components/AppLayout.jsx";
 import { TablerIcon } from "../../components/TablerIcon.jsx";
 import { ErrorScreen } from "../../components/ErrorScreen.jsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.jsx";
+import { HouseholdInvites } from "./HouseholdInvites.jsx";
 import {
   removeHouseholdMember,
   updateHouseholdMemberRole,
@@ -212,6 +213,7 @@ function HouseholdMembersPage() {
           )}
         </div>
       </section>
+      {canManageRoles && <HouseholdInvites householdId={user.householdId} />}
       {removeTarget && (
         <ConfirmDialog
           title={t("Remove member?")}
