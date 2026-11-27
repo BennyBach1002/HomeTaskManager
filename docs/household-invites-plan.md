@@ -84,6 +84,8 @@ Until PR 4, you add a person by setting `householdId` in the Firebase console.
 
 Their old tasks keep the assignee ID. Decide in review whether to unassign them.
 
+The operator skipped PR 2 on 2026-11-27, so PR 3's rule changes and rule tests were not done.
+
 ## PR 4: invite codes
 
 - [ ] Depends on: PR 3.
