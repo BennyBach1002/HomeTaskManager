@@ -33,7 +33,6 @@ export {
 export {
   INVITE_INVALID,
   INVITE_ALREADY_IN_HOUSEHOLD,
-  normalizeInviteCode,
   formatInviteCode,
   createInvite,
   observeHouseholdInvites,

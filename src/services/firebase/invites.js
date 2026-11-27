@@ -51,7 +51,7 @@ function generateInviteCode() {
 }
 
 // "abcde-fghjk", "ABCDE FGHJK" and "ABCDEFGHJK" are the same code.
-export const normalizeInviteCode = (input) =>
+const normalizeInviteCode = (input) =>
   String(input ?? "").toUpperCase().replace(/[\s-]/g, "");
 
 // Shown in two groups of five so it is easier to read out.
