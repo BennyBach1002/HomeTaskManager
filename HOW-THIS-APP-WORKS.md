@@ -30,7 +30,7 @@ Two facts change how you review this code:
 | Smart home | `/smart-home` | Working against real Aqara switches | `/api/aqara/*` |
 | AI chat | `/chat` | Working. Changes wait for the user to confirm | `/api/ChatBot`, `/api/ScanDocument` |
 | Notifications | bell on Home, `/notifications` | Working, but reminders only run while the app is open | `users/{uid}/notifications` |
-| Profile and members | `/profile`, `/household-members` | Working | `users` |
+| Profile and members | `/profile`, `/household-members` | Working. Admins change roles and remove other members | `users`, `households` |
 | AI activity on Home | section on `/` | Read side only. Nothing writes the logs, so it always shows the empty state | `users/{uid}/aiLogs` |
 | Aqara push | `/api/aqara/push` | Logs incoming pushes and stores nothing | none |
 
@@ -124,6 +124,14 @@ Login sets Firebase persistence to local storage or session storage, depending o
 Registration has a likely race that I did not test. Creating the Auth user fires the auth observer straight away, and the observer reads `users/{uid}` before the profile batch has committed. If the read wins, the observer finds no profile and signs the new user out.
 
 The profile is read once, at sign-in. A role or household change made later shows only after a reload. `ProfilePage` patches `auth.user` by hand after a new profile picture.
+
+An admin removes another member on `/household-members`. The remove button opens a confirm step that names the person. `removeHouseholdMember` ([src/services/firebase/households.js:86](src/services/firebase/households.js#L86)) then commits one batch: `users/{memberId}` gets `householdId: null` and `role: "member"`, and `households/{householdId}.memberIds` loses the uid. It refuses a missing id and the signed-in user's own uid. The page runs one role change or removal at a time. Members see no remove button. All of these checks are in the browser. The Firestore rules do not enforce any of them, so anyone can write the same fields directly, including the removed person putting their own `householdId` back.
+
+What removal leaves behind:
+
+- Their tasks keep `assignedTo`. A task they had taken still shows as taken, with "Assigned member" in place of a name. On the task page nobody can release or complete it. An admin can unassign it in the chat or delete it.
+- Finance leaves out the payer name and Documents hides the responsible member when the id is not in the member list. Notifications show no member names.
+- The removed person's open tab keeps the old `householdId` and role until a reload. Its listeners stay on the old household. Under the repo's open rules they keep receiving its data, and the tab can still write to it. Chat and scan answer 403, because they read `users/{uid}` on every request. The Aqara routes answer 503 `no-household` for the same reason. After a reload they see the no-household screen.
 
 ## The data loop
 
@@ -459,7 +467,7 @@ This section describes the rule files in the repo. I did not check what is deplo
 | Layer | What the repo has | What it means |
 | --- | --- | --- |
 | Firestore rules | [src/firebase.rule:11](src/firebase.rule#L11) is `match /{document=**} { allow read, write: if true; }`. Commit `f6c2998` added it "temporarily" while smart home and IoT were built | Anyone with the web config, which ships in the JavaScript bundle, can read and write every collection without signing in. That includes `households/{id}/apis/aqara`, which holds the Aqara access and refresh tokens |
-| Roles | `role` on `users/{uid}`, checked with `selectIsAdmin` in pages and in the chat runners | UI only. A member can do anything an admin can by calling Firestore directly, including changing their own role |
+| Roles | `role` on `users/{uid}`, checked with `selectIsAdmin` in pages and in the chat runners | UI only. A member can do anything an admin can by calling Firestore directly, including changing their own role, removing a member or rejoining after removal |
 | Storage rules | Two versions that disagree. The storage part of `src/firebase.rule` lets any signed-in user write document images. [storage.rules](storage.rules) lets only admins create files and has no rule that allows deleting document images | The README says to publish `storage.rules`. Under that file, deleting a document leaves its images in Storage, and the failure is only logged |
 | Server routes | Require a valid Firebase ID token. Chat and scan also require a `householdId` on `users/{uid}`, and the Aqara routes need one to find the session | An account with no household is refused. Any member can spend Claude credit and switch devices. The open Firestore rules let anyone write their own `householdId`, so this check holds only once real rules are published |
 | Data sent to Anthropic | Each chat request includes member names, tasks, expenses, documents, meter readings and switch states | Needed for the feature. Worth knowing for a privacy review |
@@ -473,6 +481,7 @@ This section describes the rule files in the repo. I did not check what is deplo
 - `initHousehold`, `createHousehold`, `deleteHousehold` and `getAllTasks` are exported but not used.
 - `clearTasks` sets `loading` to true. A user with no household cannot open the Tasks page, so no screen shows it today.
 - There is no way to join a household from the app yet. The invitation code card on the no-household screen checks nothing.
+- A removed member's taken tasks stay assigned to them. Whether to unassign them is not decided. A removed member's open tab sees household data until it reloads.
 - `users.myTasks` is written on every assignment change and never read. A Take that lands after someone else's assignment leaves the task on two lists. See [The task lifecycle, checked](#the-task-lifecycle-checked).
 - An admin can mark an unassigned task done from the chat, and then the task page offers Reopen to nobody.
 - Deleting a task's payment on Finance leaves `task.expenseId` pointing at it, and the task page never asks for the cost again.
