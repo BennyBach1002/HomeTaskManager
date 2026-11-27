@@ -22,7 +22,7 @@ Two facts change how you review this code:
 | Sign in, register, reset password | `/login`, `/register`, `/reset-password` | Working | Firebase Auth and `users/{uid}` |
 | Email links (new password, verify email) | `/auth/action` | Built. Firebase links reach it only after the console's custom action URL points to it | Firebase Auth |
 | Home dashboard | `/` | Working | tasks, expenses, meter readings, Aqara switches |
-| No-household screen | `/` for a signed-in user with no household | Built. The invitation code card checks nothing yet | `users/{uid}` |
+| No-household screen | `/` for a signed-in user with no household | Working. A person joins with an invitation code | `users/{uid}`, `invites`, `households` |
 | Tasks | `/tasks`, `/tasks/:taskId` | Working | `tasks` |
 | Documents | `/documents`, `/document/:id` | Working, including photo scan | `documents` and Storage |
 | Finance | `/finance` | Working | `expenses` |
@@ -30,7 +30,7 @@ Two facts change how you review this code:
 | Smart home | `/smart-home` | Working against real Aqara switches | `/api/aqara/*` |
 | AI chat | `/chat` | Working. Changes wait for the user to confirm | `/api/ChatBot`, `/api/ScanDocument` |
 | Notifications | bell on Home, `/notifications` | Working, but reminders only run while the app is open | `users/{uid}/notifications` |
-| Profile and members | `/profile`, `/household-members` | Working. Admins change roles and remove other members | `users`, `households` |
+| Profile and members | `/profile`, `/household-members` | Working. Admins change roles, remove other members and manage invitation codes | `users`, `households`, `invites` |
 | AI activity on Home | section on `/` | Read side only. Nothing writes the logs, so it always shows the empty state | `users/{uid}/aiLogs` |
 | Aqara push | `/api/aqara/push` | Logs incoming pushes and stores nothing | none |
 
@@ -117,13 +117,13 @@ sequenceDiagram
 
 `AuthGate` ([src/App.jsx:108](src/App.jsx#L108)) shows a skeleton while the status is loading and an error screen on error. It sends guests to `/login` and sends signed-in users away from the auth pages. The auth pages are lazy-loaded.
 
-A signed-in user with no `householdId` gets only Home and Profile. `HouseholdGate` ([src/App.jsx:141](src/App.jsx#L141)) sends them from every other private route to `/`, where `HomeRoute` shows [NoHouseholdPage](src/pages/household/NoHouseholdPage.jsx) instead of `HomePage`. That page asks them to get an invitation code from an admin and has a card with a code field. Invite codes do not exist yet, so submitting only says that codes are not available and writes nothing. `BottomNav` shows only Home and Profile, and Profile hides Household members and Notifications. No household listener starts and the Aqara switches are not fetched. Both gates sit inside `AuthGate`, which waits for the profile, so a member never sees the no-household screen while it loads.
+A signed-in user with no `householdId` gets only Home and Profile. `HouseholdGate` ([src/App.jsx:141](src/App.jsx#L141)) sends them from every other private route to `/`, where `HomeRoute` shows [NoHouseholdPage](src/pages/household/NoHouseholdPage.jsx) instead of `HomePage`. That page asks them to get an invitation code from an admin and has a card with a code field. Submitting the code joins the household, as described in [Invitation codes](#invitation-codes). `BottomNav` shows only Home and Profile, and Profile hides Household members and Notifications. No household listener starts and the Aqara switches are not fetched. Both gates sit inside `AuthGate`, which waits for the profile, so a member never sees the no-household screen while it loads.
 
-Login sets Firebase persistence to local storage or session storage, depending on "Remember me". Registration (`registerWithEmail` in [src/services/firebase/auth.js](src/services/firebase/auth.js)) creates the Auth user, then writes `users/{uid}` with role `member` and `householdId: null`. It does not touch `households.memberIds`, and a caller cannot pass another household or role. Until invite codes exist, an admin adds a person by setting `householdId` on their `users/{uid}` document in the Firebase console.
+Login sets Firebase persistence to local storage or session storage, depending on "Remember me". Registration (`registerWithEmail` in [src/services/firebase/auth.js](src/services/firebase/auth.js)) creates the Auth user, then writes `users/{uid}` with role `member` and `householdId: null`. It does not touch `households.memberIds`, and a caller cannot pass another household or role. An admin adds the new person with an invitation code.
 
 Registration has a likely race that I did not test. Creating the Auth user fires the auth observer straight away, and the observer reads `users/{uid}` before the profile batch has committed. If the read wins, the observer finds no profile and signs the new user out.
 
-The profile is read once, at sign-in. A role or household change made later shows only after a reload. `ProfilePage` patches `auth.user` by hand after a new profile picture.
+The profile is read once, at sign-in. A role or household change made later shows only after a reload. Two places patch `auth.user` by hand. `ProfilePage` does it after a new profile picture, and `NoHouseholdPage` dispatches `joinedHousehold` after a join.
 
 An admin removes another member on `/household-members`. The remove button opens a confirm step that names the person. `removeHouseholdMember` ([src/services/firebase/households.js:86](src/services/firebase/households.js#L86)) then commits one batch: `users/{memberId}` gets `householdId: null` and `role: "member"`, and `households/{householdId}.memberIds` loses the uid. It refuses a missing id and the signed-in user's own uid. The page runs one role change or removal at a time. Members see no remove button. All of these checks are in the browser. The Firestore rules do not enforce any of them, so anyone can write the same fields directly, including the removed person putting their own `householdId` back.
 
@@ -186,6 +186,7 @@ erDiagram
   households ||--o{ expenses : "householdId"
   households ||--o{ meterReadings : "householdId"
   households ||--o| aqaraSession : "apis/aqara"
+  households ||--o{ invites : "householdId"
   users ||--o{ notifications : "subcollection"
   users ||--o{ aiLogs : "subcollection"
   tasks |o--o| expenses : "expenseId and source"
@@ -451,6 +452,45 @@ The commit history (`eae5e7c`, `b4a9d77`) names rules a change must keep:
 
 Voice input ([src/hooks/useSpeechInput.js](src/hooks/useSpeechInput.js)) uses the browser's `SpeechRecognition` and only fills the text box.
 
+### Invitation codes
+
+An admin invites a person with a code that works once and lasts 48 hours. The person types it on the no-household screen and joins as a member. Nobody opens the Firebase console.
+
+Every check below runs in the browser. PR 2 of [docs/household-invites-plan.md](docs/household-invites-plan.md), the security rules, was skipped. Firestore enforces none of single use, expiry, admin-only creation or the member role. Anyone who calls Firestore directly can create an invite for any household, reuse or extend a code, or set their own `householdId` and `role` without a code.
+
+An invite is `invites/{code}`: `{ householdId, createdBy, createdAt, expiresAt, usedBy }`. The code is the document ID. It has 10 characters from `crypto.getRandomValues`, drawn without bias from `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, so `0`, `O`, `1`, `I` and `L` never appear. The app shows it as two groups of five, such as `ABCDE-FGHJK`. A code works while `usedBy` is `null` and `expiresAt` is later than the joining browser's clock. There is no status field. All of it is in [src/services/firebase/invites.js](src/services/firebase/invites.js).
+
+On `/household-members`, admins see an **Invitations** section ([HouseholdInvites.jsx](src/pages/profile/HouseholdInvites.jsx)). Members do not.
+
+- **Invite someone** calls `createInvite`, which writes the document with `createdAt` from the server and `expiresAt` 48 hours after the admin's browser clock. The new code shows with **Copy**, and with **Share** where the browser has `navigator.share`. Copy fails on plain `http` outside `localhost`, because the browser gives no clipboard there, and the section says so.
+- The list comes from `observeHouseholdInvites`, through [useHouseholdInvites](src/hooks/useHouseholdInvites.js). It queries `householdId == X` and `usedBy == null`. Equality filters need no composite index. The browser drops expired codes and sorts the rest. A code that expires while the page is open stays listed until the next snapshot. **Retry** after a load error starts a new listener.
+- **Cancel** opens a confirm step, then `cancelInvite` deletes the document.
+
+On the no-household screen, **Join** calls `joinHouseholdWithInvite`. It upper-cases the typed code and drops spaces and hyphens. A code that is not 10 characters from the alphabet is refused before any read. Then one transaction runs:
+
+1. It reads `invites/{code}` and `users/{uid}`.
+2. It refuses a user whose `householdId` is already set.
+3. It refuses a missing, used or expired code. All three give the same error, so the screen shows one message and a guesser learns nothing about which codes exist.
+4. It sets `invites/{code}.usedBy` to the uid, sets `householdId`, `inviteCode` and `role: "member"` on `users/{uid}`, and adds the uid to `households/{id}.memberIds`.
+
+The plan asked for a batch. A transaction is used instead, because without rules a batch lets two people use one code at the same time. The transaction makes Firestore retry the later join, which then reads `usedBy` and is refused. After a success the page dispatches `joinedHousehold`. `HomeRoute` then shows `HomePage`, `BottomNav` shows every tab, and the `householdId` effects in `App.jsx` start the household listeners and fetch the Aqara switches.
+
+The screen's card is in one phase at a time: `closed`, `editing`, `joining`, `invalid`, `already-member`, `denied` or `failed`. `denied` is `permission-denied`, which the deployed rules may return because nobody knows what they allow. `failed` is any other error, such as no network, and offers **Retry** with the same code.
+
+Expiry uses two browser clocks. The admin's clock sets `expiresAt`, and the joining person's clock decides whether it has passed. A clock that is an hour wrong accepts or refuses a code an hour early or late. Only a security rule that compares `expiresAt` with `request.time` checks server time.
+
+What each flow reads and writes, for whoever writes the rules:
+
+| Flow | Reads | Writes |
+| --- | --- | --- |
+| Create | none | set `invites/{code}` |
+| List | query `invites` where `householdId == X` and `usedBy == null` | none |
+| Cancel | none | delete `invites/{code}` |
+| Join | `invites/{code}` and `users/{uid}`, inside the transaction | update `invites/{code}.usedBy`, update `users/{uid}` (`householdId`, `inviteCode`, `role`), update `households/{id}.memberIds` |
+| After a join | the household listeners in [The data loop](#the-data-loop), `households/{id}` for the name | none |
+
+Used and expired invites are never deleted. A used one keeps `usedBy`, and the member's `users/{uid}.inviteCode` names the code they used.
+
 ## Cross-cutting pieces
 
 - **Languages.** i18next bundles `en`, `vi` and `zh-CN` ([src/i18n.js](src/i18n.js)). Most keys are the English text itself, such as `t("Retry")`. Newer features use namespaced keys such as `chat.*` and `scan.*`. The choice is saved in local storage, and a first visit follows the browser language. The English file is small, because a missing English key falls back to the key itself. [src/__tests__/locales.test.js](src/__tests__/locales.test.js) finds every literal `t("...")` call in `src/` and checks that its key exists in `vi` and `zh-CN`, and that those two files have the same keys. It does not check `en`. `getLocale()` gives the `Intl` locale for money and dates.
@@ -468,6 +508,7 @@ This section describes the rule files in the repo. I did not check what is deplo
 | --- | --- | --- |
 | Firestore rules | [src/firebase.rule:11](src/firebase.rule#L11) is `match /{document=**} { allow read, write: if true; }`. Commit `f6c2998` added it "temporarily" while smart home and IoT were built | Anyone with the web config, which ships in the JavaScript bundle, can read and write every collection without signing in. That includes `households/{id}/apis/aqara`, which holds the Aqara access and refresh tokens |
 | Roles | `role` on `users/{uid}`, checked with `selectIsAdmin` in pages and in the chat runners | UI only. A member can do anything an admin can by calling Firestore directly, including changing their own role, removing a member or rejoining after removal |
+| Invitation codes | Single use, expiry, admin-only creation and the member role are checked in [invites.js](src/services/firebase/invites.js) and the pages | UI only. Anyone can create, read, reuse or delete `invites` documents, or join a household without a code, by calling Firestore directly |
 | Storage rules | Two versions that disagree. The storage part of `src/firebase.rule` lets any signed-in user write document images. [storage.rules](storage.rules) lets only admins create files and has no rule that allows deleting document images | The README says to publish `storage.rules`. Under that file, deleting a document leaves its images in Storage, and the failure is only logged |
 | Server routes | Require a valid Firebase ID token. Chat and scan also require a `householdId` on `users/{uid}`, and the Aqara routes need one to find the session | An account with no household is refused. Any member can spend Claude credit and switch devices. The open Firestore rules let anyone write their own `householdId`, so this check holds only once real rules are published |
 | Data sent to Anthropic | Each chat request includes member names, tasks, expenses, documents, meter readings and switch states | Needed for the feature. Worth knowing for a privacy review |
@@ -480,7 +521,8 @@ This section describes the rule files in the repo. I did not check what is deplo
 - Due-soon reminders only appear while a member has the app open. There is no scheduled job.
 - `initHousehold`, `createHousehold`, `deleteHousehold` and `getAllTasks` are exported but not used.
 - `clearTasks` sets `loading` to true. A user with no household cannot open the Tasks page, so no screen shows it today.
-- There is no way to join a household from the app yet. The invitation code card on the no-household screen checks nothing.
+- Invitation codes are checked only in the browser, and expiry uses the browser clock. See [Invitation codes](#invitation-codes).
+- Used and expired `invites` documents are never deleted.
 - A removed member's taken tasks stay assigned to them. Whether to unassign them is not decided. A removed member's open tab sees household data until it reloads.
 - `users.myTasks` is written on every assignment change and never read. A Take that lands after someone else's assignment leaves the task on two lists. See [The task lifecycle, checked](#the-task-lifecycle-checked).
 - An admin can mark an unassigned task done from the chat, and then the task page offers Reopen to nobody.

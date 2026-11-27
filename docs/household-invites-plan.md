@@ -100,6 +100,8 @@ The operator skipped PR 2 on 2026-11-27, so PR 3's rule changes and rule tests w
 
 A share link (`/join?code=`) can follow later.
 
+The operator skipped PR 2 on 2026-11-27, so PR 4's rule changes and emulator tests were not done.
+
 ## PR 5: household name
 
 - [ ] Depends on: nothing.
