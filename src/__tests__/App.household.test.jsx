@@ -32,7 +32,6 @@ vi.mock("../services/firebase", () => ({
   INVITE_ALREADY_IN_HOUSEHOLD: "invite/already-in-household",
   joinHouseholdWithInvite: vi.fn(),
 }));
-vi.mock("../services/firebase/aiLogs.js", () => ({ observeAiLogs: vi.fn(() => () => {}) }));
 vi.mock("../services/smarthome/aqara", () => ({
   fetchAqaraSwitches: vi.fn(async () => []),
   setAqaraSwitch: vi.fn(),
@@ -134,7 +133,7 @@ describe("a signed-in user with no household", () => {
     await user.click(join);
 
     await waitFor(() =>
-      expect(navLinks()).toEqual(["Home", "Tasks", "Documents", "Chat", "Profile"]),
+      expect(navLinks()).toEqual(["Home", "IoT", "Documents", "Chat", "Profile"]),
     );
     expect(screen.queryByRole("heading", { name: NO_HOUSEHOLD })).not.toBeInTheDocument();
     for (const observe of [observeTasks, observeDocuments, observeExpenses, observeHouseholdMembers]) {
@@ -178,7 +177,7 @@ describe("a household member", () => {
     await openAs("/documents", "home-1");
 
     await waitFor(() => expect(window.location.pathname).toBe("/documents"));
-    expect(navLinks()).toEqual(["Home", "Tasks", "Documents", "Chat", "Profile"]);
+    expect(navLinks()).toEqual(["Home", "IoT", "Documents", "Chat", "Profile"]);
     expect(observeTasks).toHaveBeenCalledWith("home-1", expect.any(Function), expect.any(Function));
   });
 

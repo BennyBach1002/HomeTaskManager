@@ -10,7 +10,7 @@ Household tasks: a list of available and assigned tasks with progress, and a tas
 
 ## How to get to it (user POV)
 
-- Navigate to `/tasks`, or open it from the home page / bottom navigation.
+- Navigate to `/tasks`, or use "View all" on the home page. Tasks is not in the bottom navigation.
 - Task detail: click a task row on `/tasks`.
 
 ## Driving it with the built-in browser
