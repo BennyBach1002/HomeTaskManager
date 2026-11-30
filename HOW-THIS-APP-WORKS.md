@@ -32,6 +32,7 @@ Two facts change how you review this code:
 | Notifications | bell on Home, `/notifications` | Working, but reminders only run while the app is open | `users/{uid}/notifications` |
 | Profile and members | `/profile`, `/household-members` | Working. Admins change roles, remove other members and manage invitation codes | `users`, `households`, `invites` |
 | Family card on Home | section on `/` | Working. Lists the household members with the status each one sets | `users` |
+| Quick actions on Home | section on `/` | Working. One tap sets your status. It does not switch lights yet | `users` |
 | Aqara push | `/api/aqara/push` | Logs incoming pushes and stores nothing | none |
 
 Checked on 2026-11-25: `npm test` passed 302 tests in 40 files. In the running app, Home, Documents, Finance, Smart home and Chat loaded with no console errors. A read-only chat question made the round trip described in [AI chat](#ai-chat).
@@ -201,6 +202,10 @@ erDiagram
 Tapping your own tile opens [StatusDialog](src/pages/home/StatusDialog.jsx). `updateMyStatus` writes `users/{uid}.status = { key, note, updatedAt }` for the signed-in user only. [status.js](src/services/members/status.js) holds the four keys, the 60-character note limit and the parsing. The dialog does not wait for the write, because a Firestore write does not settle while offline. A tile whose `updatedAt` is still empty says "Not synced yet", and a rejected write shows an error. Removing a member deletes their status. A status cannot be cleared from the app, only changed.
 
 The "only your own status" limit is enforced by this app, not by Firestore. `src/firebase.rule` lets anyone read and write it. The household owner accepted that risk on 2026-11-30.
+
+### Quick actions
+
+[QuickActionsCard.jsx](src/pages/home/QuickActionsCard.jsx) sits below the family card. Its three buttons come from the table in [routines.js](src/services/routines/routines.js): "I'm home", "Heading out" and "Going to sleep". A tap calls `updateMyStatus` with no note, so it clears the earlier note. It does not wait for the write, and a rejected write shows an error. The card loads no data, so it has no loading or empty state. Switching lights is planned in [quick-actions-plan.md](docs/quick-actions-plan.md) and not built.
 
 ### Tasks
 

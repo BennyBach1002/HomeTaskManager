@@ -73,5 +73,10 @@
   "status.home": "Home",
   "status.away": "Away",
   "status.busy": "Busy",
-  "status.sleeping": "Sleeping"
+  "status.sleeping": "Sleeping",
+  "Quick actions": "Quick actions",
+  "Tap to set your status": "Tap to set your status",
+  "routine.arrive": "I'm home",
+  "routine.leave": "Heading out",
+  "routine.sleep": "Going to sleep"
 }
