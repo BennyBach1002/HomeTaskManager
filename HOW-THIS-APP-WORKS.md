@@ -21,6 +21,7 @@ Two facts change how you review this code:
 | --- | --- | --- | --- |
 | Sign in, register, reset password | `/login`, `/register`, `/reset-password` | Working | Firebase Auth and `users/{uid}` |
 | Email links (new password, verify email) | `/auth/action` | Built. Firebase links reach it only after the console's custom action URL points to it | Firebase Auth |
+| Install page | `/install` | Built. Checked in tests, not yet on a real phone | none |
 | Home dashboard | `/` | Working | tasks, expenses, meter readings, Aqara switches |
 | No-household screen | `/` for a signed-in user with no household | Working. A person joins with an invitation code | `users/{uid}`, `invites`, `households` |
 | Tasks | `/tasks`, `/tasks/:taskId` | Working | `tasks` |
@@ -95,7 +96,7 @@ Node and the browser share a few constant files: [src/data/appPreferences.js](sr
 
 ## Boot and sign-in
 
-[src/main.jsx](src/main.jsx) imports [src/i18n.js](src/i18n.js), which picks the language before the first render. It then renders `App`, which wraps everything in the Redux `Provider`. `AppContent` applies the theme to `<html>` and starts the listeners.
+[src/main.jsx](src/main.jsx) imports [src/i18n.js](src/i18n.js), which picks the language before the first render, and [installPrompt.js](src/pages/install/installPrompt.js), which keeps Chrome's install offer for the [install page](#install-page). It then renders `App`, which wraps everything in the Redux `Provider`. `AppContent` applies the theme to `<html>` and starts the listeners.
 
 Sign-in has two steps. Firebase Auth says who you are. Then the `users/{uid}` document says which household you belong to and whether you are an admin. A user with no profile document is signed out again.
 
@@ -503,10 +504,30 @@ What each flow reads and writes, for whoever writes the rules:
 
 Used and expired invites are never deleted. A used one keeps `usedBy`, and the member's `users/{uid}.inviteCode` names the code they used.
 
+### Install page
+
+`/install` is one link to share. It shows how to add the app's icon to a phone, and it sits outside both gates, so it works signed in or out. It loads no data.
+
+[detectInstallContext](src/pages/install/installContext.js) reads the user agent, the touch points and standalone mode, and returns one of `installed`, `inApp`, `ios`, `android` or `other`, checked in that order. iPadOS reports a Mac user agent, so a Mac with touch points counts as iOS. Zalo, Facebook, Messenger, Instagram, Line and WeChat count as `inApp`, because their own browsers cannot add an icon. [InstallPage](src/pages/install/InstallPage.jsx) maps the context to one entry in its `views` table:
+
+| Context | Shows |
+| --- | --- |
+| `installed` | Redirects to `/` |
+| `inApp` | Open the page in Safari or Chrome, the link and "Copy link" |
+| `ios` | Share, Add to Home Screen, Add, and a hint to use Safari if the option is missing |
+| `android` | "Install" when Chrome made an offer, else the menu steps. After an install it says to open the app from the icon |
+| `other` | Open this link on your phone, the link and "Copy link" |
+
+Every view links to `/` with "Continue in the browser". A failed copy shows an error, and the link stays on screen to copy by hand.
+
+Chrome can fire `beforeinstallprompt` before the lazy page loads. [installPrompt.js](src/pages/install/installPrompt.js) is imported by `main.jsx`, keeps the event and `appinstalled` for the page load, and the page reads them with `useSyncExternalStore`, so a late offer still shows "Install". It does not call `preventDefault`, so Chrome's own install banner behaves as before. An offer can be shown once. After a cancel the page falls back to the menu steps. The app has no service worker. A browser that wants one before it offers an install never fires the event, and the page shows the menu steps.
+
+The sign-in screens have small "Language" and "App theme" selects above the card, from [PreferenceSelects.jsx](src/components/PreferenceSelects.jsx), which Profile also uses. On an iPhone the installed app keeps its storage apart from Safari, so it opens signed out, on the sign-in screen, and this is where its language and theme get set. Invitation codes are unchanged. The person still types the code on the no-household screen.
+
 ## Cross-cutting pieces
 
 - **Languages.** i18next bundles `en`, `vi` and `zh-CN` ([src/i18n.js](src/i18n.js)). Most keys are the English text itself, such as `t("Retry")`. Newer features use namespaced keys such as `chat.*` and `scan.*`. The choice is saved in local storage, and a first visit follows the browser language. The English file is small, because a missing English key falls back to the key itself. [src/__tests__/locales.test.js](src/__tests__/locales.test.js) finds every literal `t("...")` call in `src/` and checks that its key exists in `vi` and `zh-CN`, and that those two files have the same keys. It does not check `en`. `getLocale()` gives the `Intl` locale for money and dates.
-- **Themes.** Six FlyonUI themes are listed in [src/data/appPreferences.js](src/data/appPreferences.js). `App.jsx` applies the chosen one as `data-theme` on `<html>` and saves it in local storage.
+- **Themes.** Six FlyonUI themes are listed in [src/data/appPreferences.js](src/data/appPreferences.js), and their labels and colors in [src/data/themeOptions.js](src/data/themeOptions.js). Profile and the sign-in screens pick the language and theme with [PreferenceSelects.jsx](src/components/PreferenceSelects.jsx). `App.jsx` applies the chosen one as `data-theme` on `<html>` and saves it in local storage.
 - **Styling.** Tailwind 4 and FlyonUI classes, with icons through `TablerIcon`. The conventions ask for no new custom CSS.
 - **React Compiler.** It is on ([vite.config.js](vite.config.js)), so components are memoized automatically. The compiler reads property paths inside closures during render. That is why handlers in `FinancePage` take their target as an argument instead of reading state that can be null (see the comment near [FinancePage.jsx:141](src/pages/financial/FinancePage.jsx#L141)).
 - **Tests.** Vitest, Testing Library and jsdom, configured in the `test` block of `vite.config.js` with [src/test/setup.js](src/test/setup.js). Tests sit in `__tests__` folders next to the code, including `api/` and `IoT/`. Firebase and `fetch` are mocked, so no test touches the live project. There is no CI workflow: `.github/` holds only the PR template, so tests and lint run only when someone runs them.
