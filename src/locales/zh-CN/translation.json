@@ -613,5 +613,10 @@
   "Note (optional)": "备注（选填）",
   "No status yet": "暂无状态",
   "Not synced yet": "尚未同步",
-  "Could not save your status. Please try again.": "无法保存你的状态。请重试。"
+  "Could not save your status. Please try again.": "无法保存你的状态。请重试。",
+  "Quick actions": "快捷操作",
+  "Tap to set your status": "点按即可设置你的状态",
+  "routine.arrive": "我到家了",
+  "routine.leave": "我出门了",
+  "routine.sleep": "去睡觉"
 }

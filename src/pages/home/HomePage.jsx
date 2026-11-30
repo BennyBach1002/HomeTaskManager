@@ -14,6 +14,7 @@ import { overviewCards } from "../../data/dummyData.js";
 import { CompactTaskRow } from "../../components/CompactTaskRow.jsx";
 import { NotificationBell } from "../../components/NotificationBell.jsx";
 import { FamilyStatusCard } from "./FamilyStatusCard.jsx";
+import { QuickActionsCard } from "./QuickActionsCard.jsx";
 // Used by the greeting, which is commented out below.
 // import { useHouseholdName } from "../../hooks/useHouseholdName.js";
 import { getLocale, useTranslation } from "../../i18n.js";
@@ -213,6 +214,7 @@ function HomePage() {
           */}
 
           <FamilyStatusCard />
+          <QuickActionsCard />
 
           <section className="mt-4">
             {expensesError && (

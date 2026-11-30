@@ -1,11 +1,12 @@
 # Home
 
-The signed-in landing page: the family status card, overview cards and tasks. Source: `src/pages/home/HomePage.jsx`, `FamilyStatusCard.jsx`, `StatusDialog.jsx`.
+The signed-in landing page: the family status card, quick actions, overview cards and tasks. Source: `src/pages/home/HomePage.jsx`, `FamilyStatusCard.jsx`, `StatusDialog.jsx`, `QuickActionsCard.jsx`.
 
 ## Sub-features
 
 - `home.family`: one card per household member in a horizontal row, the signed-in member first.
 - `home.status`: set your own status (Home, Away, Busy, Sleeping) and an optional note.
+- `home.quick`: three buttons that set your status and clear its note.
 - `home.overview`: Finance, Electricity, Water and Smart home cards.
 - `home.tasks`: "My tasks" and "Available tasks", with "View all".
 
@@ -21,6 +22,7 @@ Preconditions: signed in; baseline from `README.md`.
 - Family: the list labelled "Family status" has one item per member. At phone width the row scrolls sideways and the page does not.
 - Picker: only your own card is a button. `find` "Set your status", click it, and expect a dialog with four statuses and a note field. "Save" is disabled until a status is chosen.
 - Save (ask the user first): note your current status and note, save a `verify-` note, reload, and expect it to persist. Then restore what was there.
+- Quick actions (ask the user first, same as Save): tap one, expect your family card to change, then restore your status and note with the picker.
 - Navigation: "View all" opens `/tasks`; "IoT" in the bottom bar opens `/smart-home`.
 - Empty and error: a household with one member shows "Only you so far". A failed members load shows a message with "Retry". Confirm in the tests when the account cannot reach these states.
 
