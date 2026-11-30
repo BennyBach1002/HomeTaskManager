@@ -1,6 +1,6 @@
 # Plan: animated family status card
 
-Status: proposed on 2026-11-26, rechecked against `origin/main` at `a1e98ea` on 2026-11-30. PR 1 is built on `feat/family-status-card`. PR 2 and PR 3 are not.
+Status: proposed on 2026-11-26, rechecked against `origin/main` at `a1e98ea` on 2026-11-30. PR 1 is on `feat/family-status-card`. PR 2 is built on `feat/family-status-picker`. PR 3 is not built.
 
 ## What changes
 
@@ -46,7 +46,7 @@ The three PRs run one after another. All of them edit `FamilyStatusCard.jsx` and
 
 - [ ] Depends on: nothing.
 - [ ] Files: `src/pages/home/FamilyStatusCard.jsx` (new), `src/pages/home/HomePage.jsx`, `src/locales/{en,vi,zh-CN}/translation.json`, `HOW-THIS-APP-WORKS.md`, `src/pages/home/__tests__/FamilyStatusCard.test.jsx` (new).
-- [ ] Change: one tile per member with avatar or initial and name. The card replaces the AI activity section at the bottom of Home, which is deleted. The bottom navigation swaps Tasks for IoT. Tiles fade and rise in once, one after another, using Tailwind `starting:` and `motion-safe:` classes. No new CSS or library.
+- [ ] Change: one tile per member with avatar or initial and name. The card replaces the AI activity section, which is deleted. It later moved to the top of Home, in place of the greeting, which is commented out. The bottom navigation swaps Tasks for IoT. Tiles fade and rise in once, one after another, using Tailwind `starting:` and `motion-safe:` classes. No new CSS or library.
 - [ ] Result: Home lists the real household members.
 - [ ] States: skeleton while members load, error with retry, and "only you so far" with a link to `/household-members`. An admin's link says to invite someone, because only admins can create codes. A user with no household never sees this card, because Home shows the no-household screen instead.
 - [ ] Unit: the tests cover loading, error, only you (admin and member), and 5 members. The existing `HomePage` tests still pass.
@@ -90,6 +90,8 @@ The three PRs run one after another. All of them edit `FamilyStatusCard.jsx` and
 
 ## Risks
 
+- Accepted on 2026-11-30: PR 2 goes ahead before the rules change. Until the rules are published, anyone can read each member's status.
+- A status can be changed but not cleared from the app.
 - `src/firebase.rule` lets anyone read and write the whole database. "Only your own status" would hold only on screen, and Home or Away tells a stranger whether the house is empty. Recommended: publish the new rules before PR 2. The other path is to accept the risk in writing.
 - The rules draft in `firebase.md` (branch `docs/firebase-rules-draft`) lets a member change only their own name and picture. It must also allow their own `status`, or PR 2 breaks when the rules go live.
 - The deployed rules have not been compared with the file.

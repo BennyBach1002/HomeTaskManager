@@ -69,5 +69,9 @@
   "scan.chat.check": "AI read these from your photo. Check them before saving.",
   "scan.chat.edit": "Edit",
   "scan.chat.saved": "Document \"{{title}}\" was saved.",
-  "scan.chat.cancelled": "Okay, nothing was saved."
+  "scan.chat.cancelled": "Okay, nothing was saved.",
+  "status.home": "Home",
+  "status.away": "Away",
+  "status.busy": "Busy",
+  "status.sleeping": "Sleeping"
 }

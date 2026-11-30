@@ -12,6 +12,7 @@ import {
   ref,
   uploadBytes,
 } from "firebase/storage";
+import { validateStatus } from "../members/status.js";
 import { auth, db, storage } from "./client";
 import { createImageObjectId, logError } from "./utils";
 
@@ -98,6 +99,22 @@ export async function uploadProfilePicture(file) {
         );
       }
     }
+    throw err;
+  }
+}
+
+// Takes the uid from Auth, so a caller cannot name another member. The promise
+// does not settle while offline, so the UI must not wait for it.
+export async function updateMyStatus(input) {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error("You must be signed in to set a status.");
+  const status = validateStatus(input);
+  try {
+    await updateDoc(doc(db, "users", uid), {
+      status: { ...status, updatedAt: serverTimestamp() },
+    });
+  } catch (err) {
+    logError("updateMyStatus", err);
     throw err;
   }
 }

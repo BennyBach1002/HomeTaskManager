@@ -10,6 +10,7 @@ vi.mock("firebase/firestore", () => ({
   arrayRemove: vi.fn((value) => ({ arrayRemove: value })),
   collection: vi.fn(),
   deleteDoc: vi.fn(),
+  deleteField: vi.fn(() => "deleted"),
   doc: vi.fn((db, ...path) => path.join("/")),
   getDocs: vi.fn(),
   limit: vi.fn(),
@@ -84,13 +85,13 @@ describe("removeHouseholdMember", () => {
     client.auth.currentUser = { uid: "admin-1" };
   });
 
-  it("clears the member's household and role and drops them from memberIds in one commit", async () => {
+  it("clears the member's household, role and status and drops them from memberIds in one commit", async () => {
     await removeHouseholdMember("h1", "member-2");
 
     expect(batches).toHaveLength(1);
     expect(batches[0].committed).toBe(true);
     expect(batches[0].updates).toEqual([
-      ["users/member-2", { householdId: null, role: "member" }],
+      ["users/member-2", { householdId: null, role: "member", status: "deleted" }],
       ["households/h1", { memberIds: { arrayRemove: "member-2" } }],
     ]);
   });
