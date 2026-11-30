@@ -159,7 +159,7 @@ Rounded, soft and tappable, built from FlyonUI parts.
 - **Header card:** the signed-in user, with a circular avatar (`bg-primary/15`, `text-primary` initials) and the notification bell.
 
 ### Buttons
-- **Primary:** FlyonUI `btn btn-primary`; the Home AI card uses `btn-sm` (about 2rem tall).
+- **Primary:** FlyonUI `btn btn-primary`; buttons inside cards use `btn-sm` (about 2rem tall).
 - **Text links:** primary-colored, semibold ("View all", "Open chat").
 - **Touch target note:** several controls measured below 44px (bell 30×30, "View all" 63×24).
 
@@ -172,17 +172,17 @@ Rounded, soft and tappable, built from FlyonUI parts.
 - Rows are keyboard-operable (`role="button"`, Enter and Space) with a primary focus outline.
 
 ### Navigation
-Bottom bar, five equal items (icon over a 0.58rem label): Home, Tasks, Documents, Chat, Profile. Inactive items use `text-base-content/60`; the active item uses `text-primary` with the filled icon variant where one exists. Icons come from Tabler via `TablerIcon`.
+Bottom bar, five equal items (icon over a 0.58rem label): Home, IoT, Documents, Chat, Profile. Inactive items use `text-base-content/60`; the active item uses `text-primary` with the filled icon variant where one exists. Icons come from Tabler via `TablerIcon`.
 
 ### Empty, loading and error states
-Empty states are centered muted text with a next action (the AI card is the model: icon, explanation, button). Loading uses `SkeletonScreen`. Errors show a message and a retry control.
+Empty states are centered muted text with a next action (an explanation and a button, as in the Home family card). Loading uses `SkeletonScreen`. Errors show a message and a retry control.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** use semantic tokens for every color and keep violet `primary` as the only interactive accent.
 - **Do** keep text on `base-100` at 4.5:1 or better: use `base-content` or a lighter primary tint for small primary text.
-- **Do** give every data section loading, error and empty states, following the AI card.
+- **Do** give every data section loading, error and empty states, following the Home family card.
 - **Do** keep touch targets at least 44px where possible and input text at 16px.
 - **Do** make every layout work equally in English, Vietnamese and Simplified Chinese.
 

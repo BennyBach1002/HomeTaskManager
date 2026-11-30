@@ -526,20 +526,6 @@
   "chat": {
     "nav": "聊天"
   },
-  "home": {
-    "aiLogs": {
-      "title": "AI 动态",
-      "subtitle": "最近的 AI 聊天消息和错误",
-      "typeChat": "聊天",
-      "typeError": "错误",
-      "errorTitle": "无法加载 AI 动态",
-      "retry": "重试",
-      "emptyTitle": "暂无 AI 动态",
-      "emptyBody": "开始与 AI 助手对话后，聊天消息和错误会显示在这里。",
-      "openChat": "打开 AI 聊天",
-      "openChatShort": "打开聊天"
-    }
-  },
   "Could not process selected images. Please try again.": "无法处理所选图片。请重试。",
   "Open image preview": "打开图片预览",
   "Search by name": "按名称搜索",
@@ -612,5 +598,9 @@
   "I've verified, check again": "我已验证，重新检查",
   "We sent a verification link to {{email}}. Check your spam folder if it does not arrive.": "我们已向 {{email}} 发送验证链接。如果没有收到，请检查垃圾邮件文件夹。",
   "Your email is not verified yet. Open the link in the email, then check again.": "你的邮箱尚未验证。请先打开邮件中的链接，然后重新检查。",
-  "Get a link by email": "通过邮件获取链接"
+  "Get a link by email": "通过邮件获取链接",
+  "Only you so far": "目前只有你",
+  "View members": "查看成员",
+  "Could not load your family": "无法加载家庭成员",
+  "IoT": "IoT"
 }

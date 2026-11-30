@@ -13,7 +13,7 @@ import { SkeletonScreen } from "../../components/SkeletonScreen.jsx";
 import { overviewCards } from "../../data/dummyData.js";
 import { CompactTaskRow } from "../../components/CompactTaskRow.jsx";
 import { NotificationBell } from "../../components/NotificationBell.jsx";
-import { AiLogsSection } from "./AiLogsSection.jsx";
+import { FamilyStatusCard } from "./FamilyStatusCard.jsx";
 import { useHouseholdName } from "../../hooks/useHouseholdName.js";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
@@ -75,7 +75,6 @@ function HomePage() {
   const displayName =
     user?.displayName || user?.email?.split("@")[0] || t("Home member");
   const initials = displayName.charAt(0).toUpperCase();
-  const uid = user?.uid;
 
   // Task rules live in tasksSlice so Home and the tasks page always agree.
   const myAssigned = useSelector(selectMyAssignedTasks);
@@ -341,7 +340,7 @@ function HomePage() {
             </div>
           </section>
 
-          <AiLogsSection userId={uid} />
+          <FamilyStatusCard />
         </>
       )}
     </AppLayout>

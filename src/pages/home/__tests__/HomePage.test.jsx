@@ -14,9 +14,6 @@ vi.mock("../../../services/firebase/households.js", () => ({
   }),
 }));
 vi.mock("../../../services/firebase", () => ({ markNotificationRead: vi.fn() }));
-vi.mock("../../../services/firebase/aiLogs.js", () => ({
-  observeAiLogs: vi.fn(() => () => {}),
-}));
 vi.mock("../../../components/BottomNav", () => ({ BottomNav: () => null }));
 
 import { observeHousehold } from "../../../services/firebase/households.js";

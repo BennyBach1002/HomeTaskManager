@@ -27,7 +27,6 @@ vi.mock("../services/firebase", () => ({
   confirmNewPassword: vi.fn(),
   applyEmailActionCode: vi.fn(),
 }));
-vi.mock("../services/firebase/aiLogs.js", () => ({ observeAiLogs: vi.fn(() => () => {}) }));
 vi.mock("../services/firebase/households.js", () => ({ observeHousehold: vi.fn(() => () => {}) }));
 vi.mock("../services/smarthome/aqara", () => ({
   fetchAqaraSwitches: vi.fn(async () => []),
