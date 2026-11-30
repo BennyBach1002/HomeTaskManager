@@ -22,11 +22,10 @@ import {
   verifyResetCode,
 } from "../../../services/firebase";
 import { authReducer, setAuthUser } from "../../../store/authSlice";
-import { themeReducer } from "../../../store/themeSlice";
 import { AuthActionPage } from "../AuthActionPage";
 
 function openLink(query, signedInUser = null) {
-  const store = configureStore({ reducer: { auth: authReducer, theme: themeReducer } });
+  const store = configureStore({ reducer: { auth: authReducer } });
   store.dispatch(setAuthUser(signedInUser));
   render(
     <Provider store={store}>

@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Never touch real Firebase. Nobody is signed in.
@@ -56,24 +55,6 @@ describe("App for a signed-out visitor", () => {
   it("loads the lazy reset password page", async () => {
     openAt("/reset-password");
     expect(await screen.findByRole("button", { name: "Send reset link" })).toBeInTheDocument();
-  });
-
-  it("loads the lazy install page without sign-in", async () => {
-    openAt("/install");
-    expect(
-      await screen.findByRole("link", { name: "Continue in the browser" }),
-    ).toBeInTheDocument();
-    expect(window.location.pathname).toBe("/install");
-  });
-
-  it("applies a theme chosen on the login page to the whole page", async () => {
-    const user = userEvent.setup();
-    openAt("/login");
-
-    await user.selectOptions(await screen.findByRole("combobox", { name: "App theme" }), "Ghibli");
-
-    expect(document.documentElement.dataset.theme).toBe("ghibli");
-    expect(window.localStorage.getItem("app-theme")).toBe("ghibli");
   });
 
   it("sends a signed-out visitor from a private page to the login page", async () => {

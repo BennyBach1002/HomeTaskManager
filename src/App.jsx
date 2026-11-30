@@ -88,9 +88,6 @@ const ResetPasswordPage = lazy(() =>
 const AuthActionPage = lazy(() =>
   import("./pages/auth/AuthActionPage").then((module) => ({ default: module.AuthActionPage })),
 );
-const InstallPage = lazy(() =>
-  import("./pages/install/InstallPage").then((module) => ({ default: module.InstallPage })),
-);
 
 function AuthLoading() {
   const { t } = useTranslation();
@@ -382,7 +379,7 @@ function AppContent() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>
-        {/* Used signed in or out, so they sit outside both gates. */}
+        {/* Used signed in (from Profile) or out, so they sit outside both gates. */}
         <Route
           element={
             <Suspense fallback={<AuthLoading />}>
@@ -392,7 +389,6 @@ function AppContent() {
         >
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/auth/action" element={<AuthActionPage />} />
-          <Route path="/install" element={<InstallPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

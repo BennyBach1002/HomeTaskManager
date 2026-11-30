@@ -31,6 +31,5 @@ Maintained source for verifying user-facing behavior. Read this index, then open
 | tasks | `/tasks`, `/tasks/:taskId` | [tasks.md](tasks.md) |
 | finance | `/finance` | [finance.md](finance.md) |
 | documents | `/documents`, `/document/:id` | [documents.md](documents.md) |
-| install | `/install`, pickers on `/login` and the other sign-in pages | [install.md](install.md) |
 
 Other routes not yet mapped: `/electricity`, `/water`, `/smart-home`, `/chat`, `/profile`, `/notifications`, `/household-members`. Add a feature file when you change one.

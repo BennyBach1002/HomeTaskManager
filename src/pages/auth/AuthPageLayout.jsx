@@ -1,6 +1,5 @@
 import { useTranslation } from "../../i18n.js";
 import { TablerIcon } from "../../components/TablerIcon";
-import { LanguageSelect, ThemeSelect } from "../../components/PreferenceSelects.jsx";
 
 function AuthPageLayout({ title, description, children, footer }) {
   const { t } = useTranslation();
@@ -14,12 +13,6 @@ function AuthPageLayout({ title, description, children, footer }) {
     >
       <div className="flex min-h-full w-full justify-center px-3 py-6 sm:px-6">
         <main className="my-auto w-full max-w-lg">
-          {/* Optional. The installed app opens here, and on an iPhone it keeps its own
-              settings, apart from Safari's. */}
-          <div className="mb-3 flex justify-end gap-2">
-            <LanguageSelect className="select-sm w-auto" />
-            <ThemeSelect className="select-sm w-auto" />
-          </div>
           <section
             className="mb-5 text-center"
             aria-labelledby="login-welcome-title"

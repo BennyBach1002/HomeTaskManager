@@ -7,11 +7,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../../services/firebase", () => ({ resetPassword: vi.fn() }));
 
 import { authReducer, setAuthUser } from "../../../store/authSlice";
-import { themeReducer } from "../../../store/themeSlice";
 import { ResetPasswordPage } from "../ResetPasswordPage";
 
 function renderAs(user) {
-  const store = configureStore({ reducer: { auth: authReducer, theme: themeReducer } });
+  const store = configureStore({ reducer: { auth: authReducer } });
   store.dispatch(setAuthUser(user));
   render(
     <Provider store={store}>

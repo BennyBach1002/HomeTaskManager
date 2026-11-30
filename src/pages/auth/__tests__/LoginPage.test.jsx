@@ -1,7 +1,5 @@
-import { configureStore } from "@reduxjs/toolkit";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,19 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../../services/firebase", () => ({ loginWithEmail: vi.fn() }));
 
 import { loginWithEmail } from "../../../services/firebase";
-import { themeReducer } from "../../../store/themeSlice";
 import { LoginPage } from "../LoginPage";
 
 function renderLogin() {
   render(
-    <Provider store={configureStore({ reducer: { theme: themeReducer } })}>
-      <MemoryRouter initialEntries={["/login"]}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/" element={<div>home page</div>} />
-        </Routes>
-      </MemoryRouter>
-    </Provider>,
+    <MemoryRouter initialEntries={["/login"]}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<div>home page</div>} />
+      </Routes>
+    </MemoryRouter>,
   );
 }
 

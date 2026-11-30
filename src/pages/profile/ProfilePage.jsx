@@ -4,17 +4,64 @@ import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { convertHeicToJpeg, isHeicFile } from "../../services/images/heic.js";
+import { i18n } from "../../i18n.js";
 import { AppLayout } from "../../components/AppLayout.jsx";
 import { TablerIcon } from "../../components/TablerIcon.jsx";
 import { setTheme } from "../../store/themeSlice.js";
-import { themeOptions } from "../../data/themeOptions.js";
-import { LanguageSelect, ThemeSelect } from "../../components/PreferenceSelects.jsx";
 import { setAuthUser } from "../../store/authSlice.js";
 import { signOutUser, uploadProfilePicture } from "../../services/firebase/index.js";
 import { EmailVerificationPanel } from "./EmailVerificationPanel.jsx";
 
+const themeOptions = [
+  {
+    id: "light",
+    label: "Light",
+    description: "Bright and clear",
+    icon: "sun",
+    colors: ["bg-white", "bg-slate-100", "bg-violet-500"],
+  },
+  {
+    id: "black",
+    label: "Black",
+    description: "Dark and focused",
+    icon: "moon",
+    colors: ["bg-neutral-950", "bg-neutral-800", "bg-violet-500"],
+  },
+  {
+    id: "dark",
+    label: "Dark",
+    description: "Classic clean dark mode",
+    icon: "moon-stars",
+    colors: ["bg-gray-900", "bg-gray-800", "bg-indigo-500"],
+  },
+  {
+    id: "ghibli",
+    label: "Ghibli",
+    description: "Soft, storybook colors",
+    icon: "sparkles",
+    colors: ["bg-[#f7f3e8]", "bg-[#dce9da]", "bg-[#669477]"],
+  },
+  {
+    id: "spotify",
+    label: "Spotify",
+    description: "Vibrant dark with green accents",
+    icon: "headphones",
+    colors: ["bg-[#121212]", "bg-[#181818]", "bg-[#1db954]"],
+  },
+  {
+    id: "valorant",
+    label: "Valorant",
+    description: "Tactical dark with red highlights",
+    icon: "sword",
+    colors: ["bg-[#0f1923]", "bg-[#1b2733]", "bg-[#ff4655]"],
+  },
+];
+
 function ProfilePage() {
   const { t } = useTranslation();
+  const language = ["vi", "zh-CN"].includes(i18n.resolvedLanguage)
+    ? i18n.resolvedLanguage
+    : "en";
   const dispatch = useDispatch();
   const theme = useSelector((state) => state.theme.mode);
   const user = useSelector((state) => state.auth.user);
@@ -185,7 +232,18 @@ function ProfilePage() {
 
             {/* Mobile View: Dropdown Selection */}
             <div className="block sm:hidden">
-              <ThemeSelect className="select-bordered w-full" />
+              <select
+                className="select select-bordered w-full"
+                value={theme}
+                onChange={(event) => dispatch(setTheme(event.target.value))}
+                aria-label={t("App theme")}
+              >
+                {themeOptions.map(({ id, label }) => (
+                  <option key={id} value={id}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* Tablet & Desktop View: Grid Selection Cards */}
@@ -248,7 +306,17 @@ function ProfilePage() {
           <div className="card-body gap-3 p-4">
             <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
               <span>{t("Language")}</span>
-              <LanguageSelect className="select-bordered w-full" />
+              <select
+                className="select select-bordered w-full"
+                value={language}
+                onChange={(event) => {
+                  i18n.changeLanguage(event.target.value);
+                }}
+              >
+                <option value="en">English</option>
+                <option value="vi">Tiếng Việt</option>
+                <option value="zh-CN">简体中文</option>
+              </select>
             </label>
           </div>
         </section>
