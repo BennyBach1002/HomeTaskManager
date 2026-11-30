@@ -7,7 +7,7 @@ import { TablerIcon } from "./TablerIcon";
 // without a household.
 const navItems = [
   { label: "Home", path: "/", outlineIcon: "home", filledIcon: "home-2" },
-  { label: "Tasks", path: "/tasks", outlineIcon: "list-details", filledIcon: "list-details", householdOnly: true },
+  { label: "IoT", path: "/smart-home", outlineIcon: "smart-home", filledIcon: "smart-home", householdOnly: true },
   { label: "Documents", path: "/documents", outlineIcon: "file", filledIcon: "file", householdOnly: true },
   { label: "Chat", labelKey: "chat.nav", path: "/chat", outlineIcon: "sparkles", filledIcon: "sparkles", householdOnly: true },
   { label: "Profile", path: "/profile", outlineIcon: "user-circle", filledIcon: "user-circle" },

@@ -40,8 +40,6 @@ export {
   joinHouseholdWithInvite,
 } from "./invites";
 
-export { observeAiLogs } from "./aiLogs";
-
 export {
   createTask,
   updateTask,

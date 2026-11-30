@@ -535,20 +535,6 @@
   "chat": {
     "nav": "Trò chuyện"
   },
-  "home": {
-    "aiLogs": {
-      "title": "Hoạt động AI",
-      "subtitle": "Tin nhắn và lỗi AI gần đây",
-      "typeChat": "Trò chuyện",
-      "typeError": "Lỗi",
-      "errorTitle": "Không thể tải hoạt động AI",
-      "retry": "Thử lại",
-      "emptyTitle": "Chưa có hoạt động AI",
-      "emptyBody": "Tin nhắn và lỗi của trợ lý AI sẽ hiển thị tại đây khi bạn bắt đầu trò chuyện.",
-      "openChat": "Mở trò chuyện AI",
-      "openChatShort": "Mở trò chuyện"
-    }
-  },
   "Could not process selected images. Please try again.": "Không thể xử lý các ảnh đã chọn. Vui lòng thử lại.",
   "Open image preview": "Mở xem trước ảnh",
   "Search by name": "Tìm theo tên",
@@ -612,5 +598,9 @@
   "I've verified, check again": "Tôi đã xác minh, kiểm tra lại",
   "We sent a verification link to {{email}}. Check your spam folder if it does not arrive.": "Chúng tôi đã gửi liên kết xác minh đến {{email}}. Hãy kiểm tra thư mục thư rác nếu không thấy email.",
   "Your email is not verified yet. Open the link in the email, then check again.": "Email của bạn chưa được xác minh. Hãy mở liên kết trong email rồi kiểm tra lại.",
-  "Get a link by email": "Nhận liên kết qua email"
+  "Get a link by email": "Nhận liên kết qua email",
+  "Only you so far": "Hiện chỉ có bạn",
+  "View members": "Xem thành viên",
+  "Could not load your family": "Không thể tải danh sách gia đình",
+  "IoT": "IoT"
 }

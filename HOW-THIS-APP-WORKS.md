@@ -31,7 +31,7 @@ Two facts change how you review this code:
 | AI chat | `/chat` | Working. Changes wait for the user to confirm | `/api/ChatBot`, `/api/ScanDocument` |
 | Notifications | bell on Home, `/notifications` | Working, but reminders only run while the app is open | `users/{uid}/notifications` |
 | Profile and members | `/profile`, `/household-members` | Working. Admins change roles, remove other members and manage invitation codes | `users`, `households`, `invites` |
-| AI activity on Home | section on `/` | Read side only. Nothing writes the logs, so it always shows the empty state | `users/{uid}/aiLogs` |
+| Family card on Home | section on `/` | Working. Lists the household members. No status yet | `users` |
 | Aqara push | `/api/aqara/push` | Logs incoming pushes and stores nothing | none |
 
 Checked on 2026-11-25: `npm test` passed 302 tests in 40 files. In the running app, Home, Documents, Finance, Smart home and Chat loaded with no console errors. A read-only chat question made the round trip described in [AI chat](#ai-chat).
@@ -188,12 +188,15 @@ erDiagram
   households ||--o| aqaraSession : "apis/aqara"
   households ||--o{ invites : "householdId"
   users ||--o{ notifications : "subcollection"
-  users ||--o{ aiLogs : "subcollection"
   tasks |o--o| expenses : "expenseId and source"
   documents ||--o{ expenses : "source"
 ```
 
 ## Features
+
+### Family card
+
+[FamilyStatusCard.jsx](src/pages/home/FamilyStatusCard.jsx) sits at the bottom of Home. It reads `state.members`, which `App.jsx` already observes, and lists the signed-in member first and the rest by name. It shows loading and error states, and a person who is alone gets a link to `/household-members`. Tiles fade in once, and stay still under reduced motion. The bottom navigation holds Home, IoT, Documents, Chat and Profile, so Tasks is reached from the "View all" link on Home.
 
 ### Tasks
 
@@ -517,7 +520,7 @@ This section describes the rule files in the repo. I did not check what is deplo
 
 - [README.md](README.md) and [PRODUCT.md](PRODUCT.md) call the chat a stub and Smart Home a demo. Both are live.
 - [docs/ai-chat-contract.md](docs/ai-chat-contract.md) is the October plan for four parallel agents. `sendMessage` has a different signature now. Read it as history.
-- Nothing writes `users/{uid}/aiLogs`, so the Home AI activity section always shows its empty state.
+- The AI activity section was removed from Home. `src/firebase.rule` still has a rule for `users/{uid}/aiLogs`.
 - Due-soon reminders only appear while a member has the app open. There is no scheduled job.
 - `initHousehold`, `createHousehold`, `deleteHousehold` and `getAllTasks` are exported but not used.
 - `clearTasks` sets `loading` to true. A user with no household cannot open the Tasks page, so no screen shows it today.
