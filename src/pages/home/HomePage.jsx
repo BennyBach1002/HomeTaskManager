@@ -14,7 +14,8 @@ import { overviewCards } from "../../data/dummyData.js";
 import { CompactTaskRow } from "../../components/CompactTaskRow.jsx";
 import { NotificationBell } from "../../components/NotificationBell.jsx";
 import { FamilyStatusCard } from "./FamilyStatusCard.jsx";
-import { useHouseholdName } from "../../hooks/useHouseholdName.js";
+// Used by the greeting, which is commented out below.
+// import { useHouseholdName } from "../../hooks/useHouseholdName.js";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
 import { METER_TYPES } from "../../services/meters/meterTypes.js";
@@ -67,7 +68,7 @@ function HomePage() {
   const metersLoading = useSelector((state) => state.meters.loading);
   const metersError = useSelector((state) => state.meters.error);
   const user = useSelector((state) => state.auth.user);
-  const householdName = useHouseholdName(user?.householdId);
+  // const householdName = useHouseholdName(user?.householdId);
   // Without a household nothing loads, so there is nothing to wait for.
   const loading =
     Boolean(user?.householdId) && (tasksLoading || expensesLoading);
@@ -195,6 +196,8 @@ function HomePage() {
         <SkeletonScreen />
       ) : (
         <>
+          {/* The greeting is hidden for now. To bring it back, also restore
+              useHouseholdName above and un-skip its tests.
           <section className="space-y-1 py-5">
             <h1 className="text-3xl font-bold tracking-tight text-base-content">
               {t("Hi, {{name}}", { name: displayName.split(/\s+/)[0] })}
@@ -207,6 +210,9 @@ function HomePage() {
                 : t("Your home is calm, affluent, and on track today.")}
             </p>
           </section>
+          */}
+
+          <FamilyStatusCard />
 
           <section className="mt-4">
             {expensesError && (
@@ -339,8 +345,6 @@ function HomePage() {
               )}
             </div>
           </section>
-
-          <FamilyStatusCard />
         </>
       )}
     </AppLayout>

@@ -602,5 +602,16 @@
   "Only you so far": "Hiện chỉ có bạn",
   "View members": "Xem thành viên",
   "Could not load your family": "Không thể tải danh sách gia đình",
-  "IoT": "IoT"
+  "IoT": "IoT",
+  "status.home": "Ở nhà",
+  "status.away": "Đi vắng",
+  "status.busy": "Đang bận",
+  "status.sleeping": "Đang ngủ",
+  "Family status": "Tình trạng gia đình",
+  "Set your status": "Đặt trạng thái",
+  "Your status": "Trạng thái của bạn",
+  "Note (optional)": "Ghi chú (không bắt buộc)",
+  "No status yet": "Chưa có trạng thái",
+  "Not synced yet": "Chưa đồng bộ",
+  "Could not save your status. Please try again.": "Không thể lưu trạng thái. Vui lòng thử lại."
 }

@@ -125,7 +125,7 @@ The earlier hand-written styles in `src/App.css` define a light palette: screen 
 **Character:** One neutral sans with a CJK fallback so Simplified Chinese renders cleanly. Hierarchy comes from size and weight.
 
 ### Hierarchy
-- **Display** (700, 1.875rem / `text-3xl`, tight tracking): the Home greeting only.
+- **Display** (700, 1.875rem / `text-3xl`, tight tracking): not used at present. Its one use, the Home greeting, is commented out in `HomePage.jsx`.
 - **Title** (600, 1rem): card and section titles (`card-title text-base`).
 - **Body** (400, 0.875rem, line-height 1.5): list content and descriptions.
 - **Label** (500, 0.75rem): stat labels, meta lines, chips. The bottom-nav labels are 0.58rem (9.28px), which is below readable size.

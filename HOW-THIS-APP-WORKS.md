@@ -31,7 +31,7 @@ Two facts change how you review this code:
 | AI chat | `/chat` | Working. Changes wait for the user to confirm | `/api/ChatBot`, `/api/ScanDocument` |
 | Notifications | bell on Home, `/notifications` | Working, but reminders only run while the app is open | `users/{uid}/notifications` |
 | Profile and members | `/profile`, `/household-members` | Working. Admins change roles, remove other members and manage invitation codes | `users`, `households`, `invites` |
-| Family card on Home | section on `/` | Working. Lists the household members. No status yet | `users` |
+| Family card on Home | section on `/` | Working. Lists the household members with the status each one sets | `users` |
 | Aqara push | `/api/aqara/push` | Logs incoming pushes and stores nothing | none |
 
 Checked on 2026-11-25: `npm test` passed 302 tests in 40 files. In the running app, Home, Documents, Finance, Smart home and Chat loaded with no console errors. A read-only chat question made the round trip described in [AI chat](#ai-chat).
@@ -194,9 +194,13 @@ erDiagram
 
 ## Features
 
-### Family card
+### Family status card
 
-[FamilyStatusCard.jsx](src/pages/home/FamilyStatusCard.jsx) sits at the bottom of Home. It reads `state.members`, which `App.jsx` already observes, and lists the signed-in member first and the rest by name. It shows loading and error states, and a person who is alone gets a link to `/household-members`. Tiles fade in once, and stay still under reduced motion. The bottom navigation holds Home, IoT, Documents, Chat and Profile, so Tasks is reached from the "View all" link on Home.
+[FamilyStatusCard.jsx](src/pages/home/FamilyStatusCard.jsx) sits at the top of Home, in place of the greeting, which is commented out in `HomePage.jsx`. The household name is not shown on Home while it is. It reads `state.members`, which `App.jsx` already observes, and lists the signed-in member first and the rest by name. It shows loading and error states, and a person who is alone gets a link to `/household-members`. Each member has a card in a horizontal row that snaps card by card, with a slim scrollbar. Cards fade in once, and stay still under reduced motion. The bottom navigation holds Home, IoT, Documents, Chat and Profile, so Tasks is reached from the "View all" link on Home.
+
+Tapping your own tile opens [StatusDialog](src/pages/home/StatusDialog.jsx). `updateMyStatus` writes `users/{uid}.status = { key, note, updatedAt }` for the signed-in user only. [status.js](src/services/members/status.js) holds the four keys, the 60-character note limit and the parsing. The dialog does not wait for the write, because a Firestore write does not settle while offline. A tile whose `updatedAt` is still empty says "Not synced yet", and a rejected write shows an error. Removing a member deletes their status. A status cannot be cleared from the app, only changed.
+
+The "only your own status" limit is enforced by this app, not by Firestore. `src/firebase.rule` lets anyone read and write it. The household owner accepted that risk on 2026-11-30.
 
 ### Tasks
 

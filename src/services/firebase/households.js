@@ -3,6 +3,7 @@ import {
   arrayRemove,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   limit,
@@ -12,6 +13,7 @@ import {
   where,
   writeBatch,
 } from "firebase/firestore";
+import { parseStatus } from "../members/status.js";
 import { auth, db } from "./client";
 import { logError } from "./utils";
 
@@ -94,6 +96,8 @@ export async function removeHouseholdMember(householdId, memberId) {
     batch.update(doc(db, "users", memberId), {
       householdId: null,
       role: "member",
+      // Presence must not follow the person into another household.
+      status: deleteField(),
     });
     batch.update(doc(db, "households", householdId), {
       memberIds: arrayRemove(memberId),
@@ -123,6 +127,7 @@ export function observeHouseholdMembers(householdId, onChange, onError) {
             email: d.data().email ?? "",
             role: d.data().role ?? "member",
             profilePicture: d.data().profilePicture ?? null,
+            status: parseStatus(d.data().status),
           })),
         ),
       (err) => {

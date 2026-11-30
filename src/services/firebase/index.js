@@ -20,6 +20,7 @@ export {
   getUserProfile,
   uploadProfilePicture,
   updateHouseholdMemberRole,
+  updateMyStatus,
 } from "./users";
 
 export {

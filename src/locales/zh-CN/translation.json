@@ -602,5 +602,16 @@
   "Only you so far": "目前只有你",
   "View members": "查看成员",
   "Could not load your family": "无法加载家庭成员",
-  "IoT": "IoT"
+  "IoT": "IoT",
+  "status.home": "在家",
+  "status.away": "外出",
+  "status.busy": "忙碌",
+  "status.sleeping": "睡觉中",
+  "Family status": "家人状态",
+  "Set your status": "设置状态",
+  "Your status": "你的状态",
+  "Note (optional)": "备注（选填）",
+  "No status yet": "暂无状态",
+  "Not synced yet": "尚未同步",
+  "Could not save your status. Please try again.": "无法保存你的状态。请重试。"
 }
