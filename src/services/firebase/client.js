@@ -25,7 +25,7 @@ export const firebaseConfig = {
     "YOUR_FIREBASE_MEASUREMENT_ID",
 };
 
-const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const analytics = getAnalytics(firebaseApp);
 export const auth = getAuth(firebaseApp);
 export const db = getFirestore(firebaseApp);

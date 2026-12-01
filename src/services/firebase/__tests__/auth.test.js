@@ -23,11 +23,34 @@ vi.mock("firebase/auth", () => ({
     user: { uid: "new-user", email },
   })),
   updateProfile: vi.fn(),
+  signOut: vi.fn(),
 }));
 vi.mock("firebase/storage", () => ({}));
-vi.mock("../client", () => ({ auth: {}, db: {}, storage: {} }));
+vi.mock("../client", () => ({ auth: { currentUser: { uid: "u1" } }, db: {}, storage: {} }));
+const disablePush = vi.hoisted(() => vi.fn());
+vi.mock("../push", () => ({ disablePush }));
 
-import { registerWithEmail } from "../auth";
+import { signOut } from "firebase/auth";
+import { registerWithEmail, signOutUser } from "../auth";
+
+describe("signOutUser", () => {
+  it("removes this device's alerts before signing out", async () => {
+    disablePush.mockResolvedValueOnce();
+    await signOutUser();
+    expect(disablePush).toHaveBeenCalledWith("u1");
+    expect(disablePush.mock.invocationCallOrder[0]).toBeLessThan(
+      signOut.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("still signs out when removing the alerts fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    signOut.mockClear();
+    disablePush.mockRejectedValueOnce(new Error("offline"));
+    await signOutUser();
+    expect(signOut).toHaveBeenCalled();
+  });
+});
 
 describe("registerWithEmail", () => {
   beforeEach(() => writes.splice(0));

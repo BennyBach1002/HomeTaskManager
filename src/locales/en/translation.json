@@ -91,5 +91,12 @@
   "lights.loadFailed": "Could not load your lights.",
   "lights.saveFailed": "Could not save your lights. Please try again.",
   "lights.none": "No switches found.",
-  "lights.openSmartHome": "Open Smart home"
+  "lights.openSmartHome": "Open Smart home",
+  "Alerts on this phone": "Alerts on this phone",
+  "Allow this device to receive household alerts": "Allow this device to receive household alerts",
+  "On iPhone, add the app to your Home Screen first. In Safari, tap Share, then Add to Home Screen, and open the app from the new icon.": "On iPhone, add the app to your Home Screen first. In Safari, tap Share, then Add to Home Screen, and open the app from the new icon.",
+  "This browser cannot receive alerts.": "This browser cannot receive alerts.",
+  "Alerts are not set up yet.": "Alerts are not set up yet.",
+  "Alerts are blocked. Allow notifications for this app in your phone settings.": "Alerts are blocked. Allow notifications for this app in your phone settings.",
+  "Could not change alerts. Please try again.": "Could not change alerts. Please try again."
 }
