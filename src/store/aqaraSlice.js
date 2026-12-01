@@ -29,6 +29,35 @@ export const toggleAqaraSwitch = createAsyncThunk(
   },
 );
 
+// Sets several switches one at a time, so one failure never stops the rest.
+// Returns one { id, on, item, ok, reason, message } per switch it got to. It stops
+// when the signed-in account changes, or when `shouldStop` says so.
+export const setSwitches = createAsyncThunk(
+  "aqara/setSwitches",
+  async ({ changes, shouldStop }, { getState, dispatch }) => {
+    const uid = getState().auth?.user?.uid;
+    const results = [];
+    for (const { id, on } of changes) {
+      if (getState().auth?.user?.uid !== uid || shouldStop?.()) break;
+      const item = getState().aqara.switches.find((entry) => entry.id === id);
+      if (!item) {
+        results.push({ id, on, item: null, ok: false, reason: "unknown" });
+        continue;
+      }
+      const { did, endpointId } = item;
+      const result = await dispatch(toggleAqaraSwitch({ id, did, endpointId, on }));
+      results.push({
+        id,
+        on,
+        item,
+        ok: !result.error,
+        ...(result.error && { reason: "failed", message: result.payload?.message }),
+      });
+    }
+    return results;
+  },
+);
+
 const initialState = {
   switches: [],
   status: "idle",
@@ -38,6 +67,8 @@ const initialState = {
   requestId: null,
   pending: {},
   toggleErrors: {},
+  // The running setSwitches call, kept here so it outlives the page that began it.
+  batchId: null,
 };
 
 // Real Aqara switches, loaded from the server. `pending` holds ids being toggled and
@@ -65,6 +96,15 @@ const aqaraSlice = createSlice({
         if (action.meta.requestId !== state.requestId) return;
         state.status = "failed";
         state.error = action.payload ?? { code: "unknown" };
+      })
+      .addCase(setSwitches.pending, (state, action) => {
+        state.batchId = action.meta.requestId;
+      })
+      .addCase(setSwitches.fulfilled, (state, action) => {
+        if (action.meta.requestId === state.batchId) state.batchId = null;
+      })
+      .addCase(setSwitches.rejected, (state, action) => {
+        if (action.meta.requestId === state.batchId) state.batchId = null;
       })
       .addCase(toggleAqaraSwitch.pending, (state, action) => {
         const { id } = action.meta.arg;

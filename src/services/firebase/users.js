@@ -13,6 +13,7 @@ import {
   uploadBytes,
 } from "firebase/storage";
 import { validateStatus } from "../members/status.js";
+import { parseLights } from "../routines/routines.js";
 import { auth, db, storage } from "./client";
 import { createImageObjectId, logError } from "./utils";
 
@@ -115,6 +116,19 @@ export async function updateMyStatus(input) {
     });
   } catch (err) {
     logError("updateMyStatus", err);
+    throw err;
+  }
+}
+
+// Replaces the signed-in member's own list of lights. Like updateMyStatus, the
+// promise does not settle while offline.
+export async function updateMyLights(ids) {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error("You must be signed in to choose lights.");
+  try {
+    await updateDoc(doc(db, "users", uid), { lights: parseLights(ids) });
+  } catch (err) {
+    logError("updateMyLights", err);
     throw err;
   }
 }

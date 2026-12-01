@@ -615,8 +615,21 @@
   "Not synced yet": "Chưa đồng bộ",
   "Could not save your status. Please try again.": "Không thể lưu trạng thái. Vui lòng thử lại.",
   "Quick actions": "Thao tác nhanh",
-  "Tap to set your status": "Chạm để đặt trạng thái của bạn",
   "routine.arrive": "Tôi về rồi",
   "routine.leave": "Tôi ra ngoài",
-  "routine.sleep": "Đi ngủ"
+  "routine.sleep": "Đi ngủ",
+  "Tap to set your status and lights": "Chạm để đặt trạng thái và bật/tắt đèn",
+  "lights.choose": "Chọn đèn của tôi",
+  "lights.mine": "Đèn của tôi ({{n}})",
+  "lights.title": "Đèn của tôi",
+  "lights.help": "Thao tác nhanh chỉ bật/tắt những đèn bạn chọn ở đây.",
+  "lights.working": "Đang bật/tắt đèn của bạn…",
+  "lights.waiting": "Đang tải đèn của bạn…",
+  "lights.resultOn": "Đã bật {{done}}/{{total}} đèn",
+  "lights.resultOff": "Đã tắt {{done}}/{{total}} đèn",
+  "lights.unchanged": "Đèn của bạn chưa thay đổi.",
+  "lights.loadFailed": "Không thể tải đèn của bạn.",
+  "lights.saveFailed": "Không thể lưu đèn của bạn. Hãy thử lại.",
+  "lights.none": "Không tìm thấy công tắc nào.",
+  "lights.openSmartHome": "Mở Nhà thông minh"
 }

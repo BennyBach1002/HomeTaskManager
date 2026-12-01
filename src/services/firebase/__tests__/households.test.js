@@ -91,7 +91,7 @@ describe("removeHouseholdMember", () => {
     expect(batches).toHaveLength(1);
     expect(batches[0].committed).toBe(true);
     expect(batches[0].updates).toEqual([
-      ["users/member-2", { householdId: null, role: "member", status: "deleted" }],
+      ["users/member-2", { householdId: null, role: "member", status: "deleted", lights: "deleted" }],
       ["households/h1", { memberIds: { arrayRemove: "member-2" } }],
     ]);
   });

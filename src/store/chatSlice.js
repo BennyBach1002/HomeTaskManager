@@ -10,7 +10,7 @@ import { switchTitle } from "../services/smarthome/rooms";
 import { selectIsAdmin } from "./authSlice";
 import { i18n } from "../i18n.js";
 import { LANGUAGES, LANGUAGE_NAMES, THEMES } from "../data/appPreferences.js";
-import { loadAqaraSwitches, toggleAqaraSwitch } from "./aqaraSlice";
+import { loadAqaraSwitches, setSwitches } from "./aqaraSlice";
 import { setTheme } from "./themeSlice";
 
 // How many times in a row the assistant may search before it has to answer.
@@ -70,33 +70,21 @@ export const requestChatReply = createAsyncThunk(
   },
 );
 
-async function runSetSwitches({ changes = [] }, { getState, dispatch, cleared }) {
-  const lines = [];
-  let failed = 0;
-  for (const { id, on } of changes) {
-    if (cleared()) break;
-    const target = getState().aqara.switches.find((item) => item.id === id);
-    if (!target) {
-      failed += 1;
-      lines.push(`${id}: unknown switch`);
-      continue;
-    }
-    const name = switchTitle(target, i18n.t.bind(i18n));
-    const result = await dispatch(
-      toggleAqaraSwitch({
-        id,
-        did: target.did,
-        endpointId: target.endpointId,
-        on: Boolean(on),
-      }),
-    );
-    if (result.error) {
-      failed += 1;
-      lines.push(`${name}: failed (${result.payload?.message ?? "error"})`);
-    } else {
-      lines.push(`${name}: turned ${on ? "on" : "off"}`);
-    }
-  }
+async function runSetSwitches({ changes = [] }, { dispatch, cleared }) {
+  const results = await dispatch(
+    setSwitches({
+      changes: changes.map(({ id, on }) => ({ id, on: Boolean(on) })),
+      shouldStop: cleared,
+    }),
+  ).unwrap();
+  const lines = results.map(({ id, on, item, ok, reason, message }) => {
+    if (reason === "unknown") return `${id}: unknown switch`;
+    const name = switchTitle(item, i18n.t.bind(i18n));
+    return ok
+      ? `${name}: turned ${on ? "on" : "off"}`
+      : `${name}: failed (${message ?? "error"})`;
+  });
+  const failed = results.filter((result) => !result.ok).length;
   return { content: lines.join("\n"), isError: failed === changes.length };
 }
 

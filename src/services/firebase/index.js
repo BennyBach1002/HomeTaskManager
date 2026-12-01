@@ -21,6 +21,7 @@ export {
   uploadProfilePicture,
   updateHouseholdMemberRole,
   updateMyStatus,
+  updateMyLights,
 } from "./users";
 
 export {

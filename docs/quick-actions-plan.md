@@ -1,6 +1,6 @@
 # Plan: quick actions (routines)
 
-Status: proposed on 2026-11-30, revised the same day after the status picker reached `main`. PR A is built. PR B and PR C are not.
+Status: proposed on 2026-11-30, revised the same day after the status picker reached `main`. PR A is merged. PR B and PR C are built together on `feat/quick-actions-lights` (2026-12-01), checked on 2026-12-01 with one real light (on then off, as reported by Aqara) and not yet merged. The database rules were not published first.
 
 ## What changes
 
