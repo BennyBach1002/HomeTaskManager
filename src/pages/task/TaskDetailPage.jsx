@@ -18,7 +18,7 @@ import {
   taskUsuallyCostsMoney,
 } from "../../services/finance/categories.js";
 import { formatMoney } from "../../services/finance/currency.js";
-import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
+import { STATUS_META, getTaskStatus } from "../../components/TaskStatus.jsx";
 import { TablerIcon } from "../../components/TablerIcon.jsx";
 import { ErrorScreen } from "../../components/ErrorScreen.jsx";
 import { getLocale } from "../../i18n.js";

@@ -111,7 +111,7 @@ Semantic FlyonUI tokens, shown here for the `black` theme. Approximate hex in pa
 - `success`, `info`, `warning` and `error` map to task state through FlyonUI badges (Done = success, Taken = info, Overdue = error, Pending = neutral).
 
 ### Light theme (reference only)
-The earlier hand-written styles in `src/App.css` define a light palette: screen #fdfefe, aqua teal #4cc4c4 and stronger teal #2ea7ae. These apply only when the light theme is chosen.
+The earlier hand-written stylesheet (`src/App.css`, removed because nothing imported it) defined a light palette: screen #fdfefe, aqua teal #4cc4c4 and stronger teal #2ea7ae. It is not applied today. The file is in git history.
 
 ### Named Rules
 **The Semantic Token Rule.** Style with theme tokens (`bg-base-100`, `text-primary`, `border-base-content/10`). Never hard-code a hex that a theme could change.

@@ -2,7 +2,7 @@ import { useTranslation } from "../../i18n.js";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { TablerIcon } from "../../components/TablerIcon.jsx";
-import { STATUS_META, getTaskStatus } from "../../components/Taskstatus.jsx";
+import { STATUS_META, getTaskStatus } from "../../components/TaskStatus.jsx";
 import { getLocale } from "../../i18n.js";
 import { formatDate } from "../../services/finance/dates.js";
 

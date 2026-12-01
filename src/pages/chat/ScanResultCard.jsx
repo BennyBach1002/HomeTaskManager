@@ -3,7 +3,7 @@ import { DOCUMENT_CATEGORY_LABELS } from "../../services/documents/categories.js
 import { BILLING_CYCLES } from "../../services/finance/bills.js";
 import { formatMoney } from "../../services/finance/currency.js";
 import { formatDate } from "../../services/finance/dates.js";
-import { Alert } from "../Alert";
+import { Alert } from "../../components/Alert";
 import { PhotoStrip } from "./ChatScanPanel.jsx";
 
 // What the scan read, waiting for the user to save, correct or drop it.
