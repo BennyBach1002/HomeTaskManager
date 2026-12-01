@@ -1,7 +1,7 @@
 import { getLocale, useTranslation } from "../../i18n.js";
-import { Alert } from "../Alert";
-import { DocumentPhotoPicker } from "../form/DocumentPhotoPicker.jsx";
-import { TablerIcon } from "../TablerIcon";
+import { Alert } from "../../components/Alert";
+import { DocumentPhotoPicker } from "../../components/form/DocumentPhotoPicker.jsx";
+import { TablerIcon } from "../../components/TablerIcon";
 
 export function PhotoStrip({ photos }) {
   const { t } = useTranslation();

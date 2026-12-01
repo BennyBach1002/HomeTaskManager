@@ -9,7 +9,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "../../services/firebase/index.js";
-import { getNotificationMessage, getNotificationTitle } from "../../notificationText.js";
+import { getNotificationMessage, getNotificationTitle } from "../../services/notifications/notificationText.js";
 
 function NotificationsPage() {
   const { t } = useTranslation();

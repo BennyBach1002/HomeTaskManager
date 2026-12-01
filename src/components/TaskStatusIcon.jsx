@@ -1,5 +1,5 @@
 import { useTranslation } from "../i18n.js";
-import { STATUS_META, getTaskStatus } from "./Taskstatus.jsx";
+import { STATUS_META, getTaskStatus } from "./TaskStatus.jsx";
 
 // Small status icon (Done / Overdue / Taken / Pending) for the compact rows.
 export function TaskStatusIcon({ task }) {

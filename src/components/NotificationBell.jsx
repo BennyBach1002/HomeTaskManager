@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { TablerIcon } from "./TablerIcon";
 import { markNotificationRead } from "../services/firebase";
-import { getNotificationMessage, getNotificationTitle } from "../notificationText";
+import { getNotificationMessage, getNotificationTitle } from "../services/notifications/notificationText";
 
 function NotificationBell() {
   const { t } = useTranslation();

@@ -10,7 +10,7 @@ import {
 } from "../../store/tasksSlice.js";
 import { AppLayout } from "../../components/AppLayout.jsx";
 import { SkeletonScreen } from "../../components/SkeletonScreen.jsx";
-import { overviewCards } from "../../data/dummyData.js";
+import { overviewCards } from "./overviewCards.js";
 import { CompactTaskRow } from "../../components/CompactTaskRow.jsx";
 import { NotificationBell } from "../../components/NotificationBell.jsx";
 import { FamilyStatusCard } from "./FamilyStatusCard.jsx";

@@ -20,7 +20,7 @@ import { updateTask } from "../../services/firebase/index.js";
 import { AddTaskDialog } from "./AddTaskDialog.jsx";
 import { TaskRow } from "./TaskRow.jsx";
 import { CompactTaskRow } from "../../components/CompactTaskRow.jsx";
-import { getTaskStatus } from "../../components/Taskstatus.jsx";
+import { getTaskStatus } from "../../components/TaskStatus.jsx";
 
 // ---- Sorting ----------------------------------------------------------
 const STATUS_ORDER = { overdue: 0, pending: 1, taken: 2, done: 3 };

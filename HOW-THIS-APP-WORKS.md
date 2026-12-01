@@ -211,7 +211,7 @@ A tap then switches your lights: on for "I'm home", off for the other two. "Choo
 
 ### Tasks
 
-A task's stored `status` is `pending` or `completed`. The four badges on screen (Pending, Taken, Overdue, Done) come from `getTaskStatus` in [src/components/Taskstatus.jsx](src/components/Taskstatus.jsx), which combines `status`, `assignedTo` and `dueDate`. `createTask` defaults `status` to `todo`, but every caller passes `pending`, and `selectAvailableTasks` only matches `pending`.
+A task's stored `status` is `pending` or `completed`. The four badges on screen (Pending, Taken, Overdue, Done) come from `getTaskStatus` in [src/components/TaskStatus.jsx](src/components/TaskStatus.jsx), which combines `status`, `assignedTo` and `dueDate`. `createTask` defaults `status` to `todo`, but every caller passes `pending`, and `selectAvailableTasks` only matches `pending`.
 
 ```mermaid
 stateDiagram-v2
@@ -360,11 +360,11 @@ In the chat, the photo goes only to the scan route and never into the chat histo
 
 ### Finance
 
-The `expenses` collection is a ledger: one document per real payment. Three things create expenses: completing a task with a cost, marking a document paid, and the Add expense button on [FinancePage.jsx](src/pages/financial/FinancePage.jsx). Each expense records its `source`, so the Finance list links back to the task or document it came from.
+The `expenses` collection is a ledger: one document per real payment. Three things create expenses: completing a task with a cost, marking a document paid, and the Add expense button on [FinancePage.jsx](src/pages/finance/FinancePage.jsx). Each expense records its `source`, so the Finance list links back to the task or document it came from.
 
 [src/services/finance/summary.js](src/services/finance/summary.js) gives two views of the same expenses. The cash view counts the whole amount in the month it was paid. The spread view ("Monthly cost") splits an expense with a coverage period into equal monthly shares, so a year of wifi paid in January counts as one twelfth in each month.
 
-Upcoming bills come from documents, not expenses: `getUpcomingBills` returns unpaid documents due in the next 30 days. All money is VND and is rounded to whole numbers on write. An admin or the person who created an expense can edit or delete it ([FinancePage.jsx:127](src/pages/financial/FinancePage.jsx#L127)).
+Upcoming bills come from documents, not expenses: `getUpcomingBills` returns unpaid documents due in the next 30 days. All money is VND and is rounded to whole numbers on write. An admin or the person who created an expense can edit or delete it ([FinancePage.jsx:127](src/pages/finance/FinancePage.jsx#L127)).
 
 ### Electricity and water
 
@@ -510,7 +510,7 @@ Used and expired invites are never deleted. A used one keeps `usedBy`, and the m
 - **Languages.** i18next bundles `en`, `vi` and `zh-CN` ([src/i18n.js](src/i18n.js)). Most keys are the English text itself, such as `t("Retry")`. Newer features use namespaced keys such as `chat.*` and `scan.*`. The choice is saved in local storage, and a first visit follows the browser language. The English file is small, because a missing English key falls back to the key itself. [src/__tests__/locales.test.js](src/__tests__/locales.test.js) finds every literal `t("...")` call in `src/` and checks that its key exists in `vi` and `zh-CN`, and that those two files have the same keys. It does not check `en`. `getLocale()` gives the `Intl` locale for money and dates.
 - **Themes.** Six FlyonUI themes are listed in [src/data/appPreferences.js](src/data/appPreferences.js). `App.jsx` applies the chosen one as `data-theme` on `<html>` and saves it in local storage.
 - **Styling.** Tailwind 4 and FlyonUI classes, with icons through `TablerIcon`. The conventions ask for no new custom CSS.
-- **React Compiler.** It is on ([vite.config.js](vite.config.js)), so components are memoized automatically. The compiler reads property paths inside closures during render. That is why handlers in `FinancePage` take their target as an argument instead of reading state that can be null (see the comment near [FinancePage.jsx:141](src/pages/financial/FinancePage.jsx#L141)).
+- **React Compiler.** It is on ([vite.config.js](vite.config.js)), so components are memoized automatically. The compiler reads property paths inside closures during render. That is why handlers in `FinancePage` take their target as an argument instead of reading state that can be null (see the comment near [FinancePage.jsx:141](src/pages/finance/FinancePage.jsx#L141)).
 - **Tests.** Vitest, Testing Library and jsdom, configured in the `test` block of `vite.config.js` with [src/test/setup.js](src/test/setup.js). Tests sit in `__tests__` folders next to the code, including `api/` and `IoT/`. Firebase and `fetch` are mocked, so no test touches the live project. There is no CI workflow: `.github/` holds only the PR template, so tests and lint run only when someone runs them.
 - **Conventions.** [CLAUDE.md](CLAUDE.md) and [src/conventions/](src/conventions/) set the rules: named exports, no hard-coded UI strings, Firebase calls only in `src/services/`, the three data states on every page, and the commit and PR format. [.claude/skills/verify-homemanager/](.claude/skills/verify-homemanager/SKILL.md) describes how a change is checked in the browser.
 

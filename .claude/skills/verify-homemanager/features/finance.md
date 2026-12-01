@@ -1,6 +1,6 @@
 # Finance
 
-Household expenses with a spending chart, category totals and a payments list. Source: `src/pages/financial/FinancePage.jsx`.
+Household expenses with a spending chart, category totals and a payments list. Source: `src/pages/finance/FinancePage.jsx`.
 
 ## Sub-features
 
