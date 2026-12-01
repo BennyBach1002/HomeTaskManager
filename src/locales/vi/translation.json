@@ -631,5 +631,12 @@
   "lights.loadFailed": "Không thể tải đèn của bạn.",
   "lights.saveFailed": "Không thể lưu đèn của bạn. Hãy thử lại.",
   "lights.none": "Không tìm thấy công tắc nào.",
-  "lights.openSmartHome": "Mở Nhà thông minh"
+  "lights.openSmartHome": "Mở Nhà thông minh",
+  "Alerts on this phone": "Thông báo trên điện thoại này",
+  "Allow this device to receive household alerts": "Cho phép thiết bị này nhận thông báo của gia đình",
+  "On iPhone, add the app to your Home Screen first. In Safari, tap Share, then Add to Home Screen, and open the app from the new icon.": "Trên iPhone, hãy thêm ứng dụng vào Màn hình chính trước. Trong Safari, nhấn Chia sẻ, chọn Thêm vào MH chính, rồi mở ứng dụng từ biểu tượng mới.",
+  "This browser cannot receive alerts.": "Trình duyệt này không thể nhận thông báo.",
+  "Alerts are not set up yet.": "Thông báo chưa được thiết lập.",
+  "Alerts are blocked. Allow notifications for this app in your phone settings.": "Thông báo đang bị chặn. Hãy cho phép thông báo cho ứng dụng này trong phần cài đặt điện thoại.",
+  "Could not change alerts. Please try again.": "Không thể thay đổi thông báo. Vui lòng thử lại."
 }

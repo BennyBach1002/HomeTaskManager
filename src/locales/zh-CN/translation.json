@@ -631,5 +631,12 @@
   "lights.loadFailed": "无法加载你的灯。",
   "lights.saveFailed": "无法保存你的灯，请重试。",
   "lights.none": "未找到任何开关。",
-  "lights.openSmartHome": "打开智能家居"
+  "lights.openSmartHome": "打开智能家居",
+  "Alerts on this phone": "在此手机上接收提醒",
+  "Allow this device to receive household alerts": "允许此设备接收家庭提醒",
+  "On iPhone, add the app to your Home Screen first. In Safari, tap Share, then Add to Home Screen, and open the app from the new icon.": "在 iPhone 上，请先将应用添加到主屏幕。在 Safari 中轻点“分享”，选择“添加到主屏幕”，然后从新图标打开应用。",
+  "This browser cannot receive alerts.": "此浏览器无法接收提醒。",
+  "Alerts are not set up yet.": "提醒功能尚未设置。",
+  "Alerts are blocked. Allow notifications for this app in your phone settings.": "提醒已被屏蔽。请在手机设置中允许此应用发送通知。",
+  "Could not change alerts. Please try again.": "无法更改提醒设置，请重试。"
 }

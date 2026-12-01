@@ -315,6 +315,8 @@ A due-soon reminder comes from the browser. Every 15 minutes, while the app is o
 
 `observeNotifications` shows the newest 15 and deletes older ones from the browser. The `task_completed` type has an icon and a text, but nothing creates it.
 
+Phone alerts can be turned on per device, under Profile, once the account is in a household. [push.js](src/services/firebase/push.js) asks for permission, registers [firebase-messaging-sw.js](public/firebase-messaging-sw.js), gets a web push token with `VITE_FIREBASE_VAPID_KEY`, and saves it at `users/{uid}/pushTokens/{hash}`. Turning the switch off or signing out unsubscribes the device and deletes that document. An iPhone must open the app from the Home Screen first. **Nothing in the app sends an alert yet.** Only a test message from the Firebase console arrives. The rest is planned in [docs/notifications-plan.md](docs/notifications-plan.md).
+
 ### Documents
 
 A document is a household record: a bill, insurance policy, warranty or property paper. It has a category, an amount in VND, a billing cycle, due and renewal dates, and image attachments.

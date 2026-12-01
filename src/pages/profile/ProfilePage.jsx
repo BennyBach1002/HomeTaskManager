@@ -11,6 +11,7 @@ import { setTheme } from "../../store/themeSlice.js";
 import { setAuthUser } from "../../store/authSlice.js";
 import { signOutUser, uploadProfilePicture } from "../../services/firebase/index.js";
 import { EmailVerificationPanel } from "./EmailVerificationPanel.jsx";
+import { PushAlertsCard } from "./PushAlertsCard.jsx";
 
 const themeOptions = [
   {
@@ -320,6 +321,8 @@ function ProfilePage() {
             </label>
           </div>
         </section>
+
+        {user?.householdId && <PushAlertsCard />}
 
         <section className="card bg-base-100 shadow-sm">
           <div className="card-body gap-0 p-2">

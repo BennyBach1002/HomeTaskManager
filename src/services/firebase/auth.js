@@ -17,6 +17,7 @@ import { i18n } from "../../i18n.js";
 import { auth } from "./client";
 import { logError } from "./utils";
 import { createUserProfile } from "./users";
+import { disablePush } from "./push";
 
 /* ------------------------------ Auth ------------------------------ */
 
@@ -139,6 +140,9 @@ export async function applyEmailActionCode(code) {
 }
 
 export async function signOutUser() {
+  // Must run while still signed in. A failure here must not block sign-out.
+  const uid = auth.currentUser?.uid;
+  if (uid) await disablePush(uid).catch((err) => logError("signOutUser", err));
   try {
     return await signOut(auth);
   } catch (err) {
