@@ -75,8 +75,21 @@
   "status.busy": "Busy",
   "status.sleeping": "Sleeping",
   "Quick actions": "Quick actions",
-  "Tap to set your status": "Tap to set your status",
   "routine.arrive": "I'm home",
   "routine.leave": "Heading out",
-  "routine.sleep": "Going to sleep"
+  "routine.sleep": "Going to sleep",
+  "Tap to set your status and lights": "Tap to set your status and lights",
+  "lights.choose": "Choose my lights",
+  "lights.mine": "My lights ({{n}})",
+  "lights.title": "My lights",
+  "lights.help": "Actions switch only the lights you tick here.",
+  "lights.working": "Switching your lights…",
+  "lights.waiting": "Loading your lights…",
+  "lights.resultOn": "{{done}} of {{total}} lights on",
+  "lights.resultOff": "{{done}} of {{total}} lights off",
+  "lights.unchanged": "Your lights did not change.",
+  "lights.loadFailed": "Could not load your lights.",
+  "lights.saveFailed": "Could not save your lights. Please try again.",
+  "lights.none": "No switches found.",
+  "lights.openSmartHome": "Open Smart home"
 }

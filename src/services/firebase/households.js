@@ -14,6 +14,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { parseStatus } from "../members/status.js";
+import { parseLights } from "../routines/routines.js";
 import { auth, db } from "./client";
 import { logError } from "./utils";
 
@@ -96,8 +97,9 @@ export async function removeHouseholdMember(householdId, memberId) {
     batch.update(doc(db, "users", memberId), {
       householdId: null,
       role: "member",
-      // Presence must not follow the person into another household.
+      // Presence and light picks must not follow the person into another household.
       status: deleteField(),
+      lights: deleteField(),
     });
     batch.update(doc(db, "households", householdId), {
       memberIds: arrayRemove(memberId),
@@ -128,6 +130,7 @@ export function observeHouseholdMembers(householdId, onChange, onError) {
             role: d.data().role ?? "member",
             profilePicture: d.data().profilePicture ?? null,
             status: parseStatus(d.data().status),
+            lights: parseLights(d.data().lights),
           })),
         ),
       (err) => {

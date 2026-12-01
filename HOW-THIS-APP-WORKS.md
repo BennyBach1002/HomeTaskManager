@@ -32,7 +32,7 @@ Two facts change how you review this code:
 | Notifications | bell on Home, `/notifications` | Working, but reminders only run while the app is open | `users/{uid}/notifications` |
 | Profile and members | `/profile`, `/household-members` | Working. Admins change roles, remove other members and manage invitation codes | `users`, `households`, `invites` |
 | Family card on Home | section on `/` | Working. Lists the household members with the status each one sets | `users` |
-| Quick actions on Home | section on `/` | Working. One tap sets your status. It does not switch lights yet | `users` |
+| Quick actions on Home | section on `/` | Working. One tap sets your status and switches the lights you picked | `users`, `/api/aqara/*` |
 | Aqara push | `/api/aqara/push` | Logs incoming pushes and stores nothing | none |
 
 Checked on 2026-11-25: `npm test` passed 302 tests in 40 files. In the running app, Home, Documents, Finance, Smart home and Chat loaded with no console errors. A read-only chat question made the round trip described in [AI chat](#ai-chat).
@@ -205,7 +205,9 @@ The "only your own status" limit is enforced by this app, not by Firestore. `src
 
 ### Quick actions
 
-[QuickActionsCard.jsx](src/pages/home/QuickActionsCard.jsx) sits below the family card. Its three buttons come from the table in [routines.js](src/services/routines/routines.js): "I'm home", "Heading out" and "Going to sleep". A tap calls `updateMyStatus` with no note, so it clears the earlier note. It does not wait for the write, and a rejected write shows an error. The card loads no data, so it has no loading or empty state. Switching lights is planned in [quick-actions-plan.md](docs/quick-actions-plan.md) and not built.
+[QuickActionsCard.jsx](src/pages/home/QuickActionsCard.jsx) sits below the family card. Its three buttons come from the table in [routines.js](src/services/routines/routines.js): "I'm home", "Heading out" and "Going to sleep". A tap calls `updateMyStatus` with no note, so it clears the earlier note. It does not wait for the write, and a rejected write shows an error.
+
+A tap then switches your lights: on for "I'm home", off for the other two. "Choose my lights" opens [MyLightsDialog](src/pages/home/MyLightsDialog.jsx), which lists switches by Aqara room. The ticked ids are saved to `users/{uid}.lights`, and removing a member deletes them. The `setSwitches` thunk in [aqaraSlice.js](src/store/aqaraSlice.js), also used by chat, sets them one at a time. The card then shows how many were done. A failed, offline or missing switch does not count and does not stop the others. With no lights picked, a tap sets the status only. The buttons wait while members or switches load. If Aqara failed to load, the status still saves and the card offers Retry for the lights.
 
 ### Tasks
 

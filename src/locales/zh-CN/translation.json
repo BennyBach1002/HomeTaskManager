@@ -615,8 +615,21 @@
   "Not synced yet": "尚未同步",
   "Could not save your status. Please try again.": "无法保存你的状态。请重试。",
   "Quick actions": "快捷操作",
-  "Tap to set your status": "点按即可设置你的状态",
   "routine.arrive": "我到家了",
   "routine.leave": "我出门了",
-  "routine.sleep": "去睡觉"
+  "routine.sleep": "去睡觉",
+  "Tap to set your status and lights": "点按即可设置状态和灯光",
+  "lights.choose": "选择我的灯",
+  "lights.mine": "我的灯（{{n}}）",
+  "lights.title": "我的灯",
+  "lights.help": "快捷操作只会开关你在这里勾选的灯。",
+  "lights.working": "正在开关你的灯…",
+  "lights.waiting": "正在加载你的灯…",
+  "lights.resultOn": "已打开 {{done}}/{{total}} 盏灯",
+  "lights.resultOff": "已关闭 {{done}}/{{total}} 盏灯",
+  "lights.unchanged": "你的灯没有变化。",
+  "lights.loadFailed": "无法加载你的灯。",
+  "lights.saveFailed": "无法保存你的灯，请重试。",
+  "lights.none": "未找到任何开关。",
+  "lights.openSmartHome": "打开智能家居"
 }
