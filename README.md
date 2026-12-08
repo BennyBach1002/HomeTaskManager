@@ -68,8 +68,14 @@ VITE_FIREBASE_MEASUREMENT_ID=
 
 In the Firebase console (or with the Firebase CLI), publish:
 
-- `src/firebase.rule` as the **Firestore** rules
-- `storage.rules` as the **Storage** rules
+`src/firebase.rule` holds both. Publish the block under `//// firestore` as the **Firestore** rules and the block under `//// storage` as the **Storage** rules.
+
+Before publishing, create these in Firestore, or adding and deleting will fail:
+
+- `usage/{householdId}` with number fields `tasks` and `documents` set to the current counts.
+- `households/{householdId}.memberIds` listing the id of every current member.
+
+`npm run test:rules` runs the rule tests in the Firebase emulators (needs the Firebase CLI and Java).
 
 ### 4. Run
 
@@ -93,7 +99,6 @@ Then open http://localhost:5173.
 ```
 HomeTaskManager/
 ├── public/              # PWA manifest and icons
-├── storage.rules        # Firebase Storage security rules
 └── src/
     ├── App.jsx          # Routes and app bootstrap
     ├── i18n.js          # i18next setup

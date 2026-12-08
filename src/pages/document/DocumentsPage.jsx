@@ -15,6 +15,8 @@ import { getLocale } from "../../i18n.js";
 import { formatMoney } from "../../services/finance/currency.js";
 import { formatDate } from "../../services/finance/dates.js";
 import { DOCUMENT_CATEGORY_LABELS } from "../../services/documents/categories.js";
+import { Alert } from "../../components/Alert.jsx";
+import { MAX_DOCUMENTS } from "../../services/firebase/constants.js";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -73,6 +75,7 @@ function DocumentsPage() {
   const members = useSelector(selectHouseholdMembers);
   const user = useSelector((state) => state.auth.user);
   const canAddDocuments = useSelector(selectIsAdmin);
+  const isFull = documents.length >= MAX_DOCUMENTS;
 
   const sortedDocuments = useMemo(
     () =>
@@ -140,6 +143,7 @@ function DocumentsPage() {
       </div>
       {canAddDocuments && (
         <button
+          disabled={isFull}
           className="btn btn-primary btn-circle btn-sm"
           type="button"
           aria-label={t("Add document")}
@@ -153,6 +157,13 @@ function DocumentsPage() {
 
   return (
     <AppLayout header={header} contentClassName="documents-screen">
+      {canAddDocuments && isFull && (
+        <Alert
+          type="warning"
+          message={t("limit.documents", { max: MAX_DOCUMENTS })}
+          className="mt-3"
+        />
+      )}
       {!documentsLoading && sortedDocuments.length > 0 && (
         <input
           type="text"

@@ -17,6 +17,7 @@ export default defineConfig({
     scanDevPlugin(),
   ],
   test: {
+    include: ["{src,api,IoT}/**/*.test.{js,jsx,mjs}"],
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.js"],

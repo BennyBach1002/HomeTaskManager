@@ -1,12 +1,12 @@
 import {
   collection,
-  deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   query,
   serverTimestamp,
-  setDoc,
   where,
+  writeBatch,
 } from "firebase/firestore";
 import {
   deleteObject,
@@ -18,6 +18,8 @@ import { db, storage } from "./client";
 import { createImageObjectId, logError } from "./utils";
 import { HOUSEHOLD_CURRENCY } from "../finance/currency";
 import { isRecurringBill } from "../finance/bills";
+import { MAX_DOCUMENT_IMAGE_BYTES, MAX_DOCUMENT_IMAGES } from "./constants";
+import { countRecord, requireRoom } from "./usage";
 
 /* ------------------------------ Documents ------------------------------ */
 
@@ -78,6 +80,13 @@ export async function createDocument({
     if (images.some((image) => !image.type.startsWith("image/"))) {
       throw new Error("Documents can only include image attachments.");
     }
+    if (images.length > MAX_DOCUMENT_IMAGES) {
+      throw new Error(`A document can have at most ${MAX_DOCUMENT_IMAGES} photos.`);
+    }
+    if (images.some((image) => image.size >= MAX_DOCUMENT_IMAGE_BYTES)) {
+      throw new Error("Each photo must be smaller than 10 MB.");
+    }
+    await requireRoom(householdId, "documents");
 
     const documentRef = doc(collection(db, "documents"));
     const uploadedImages = [];
@@ -104,7 +113,8 @@ export async function createDocument({
         });
       }
 
-      await setDoc(documentRef, {
+      const batch = writeBatch(db);
+      batch.set(documentRef, {
         householdId,
         title: title.trim(),
         category,
@@ -125,6 +135,8 @@ export async function createDocument({
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      countRecord(batch, householdId, "documents", documentRef.id, 1);
+      await batch.commit();
     } catch (err) {
       await Promise.all(
         uploadedRefs.map(async (imageRef) => {
@@ -172,7 +184,17 @@ export async function deleteDocument(documentId, images = []) {
       throw new Error("A document ID is required to delete a document.");
     }
 
-    // 1. Delete all attached images from Firebase Storage first
+    // 1. Delete the record and lower the household's count together
+    const documentRef = doc(db, "documents", documentId);
+    const snapshot = await getDoc(documentRef);
+    if (snapshot.exists()) {
+      const batch = writeBatch(db);
+      batch.delete(documentRef);
+      countRecord(batch, snapshot.data().householdId, "documents", documentId, -1);
+      await batch.commit();
+    }
+
+    // 2. Then delete the attached images, so a refused delete keeps its photos
     if (Array.isArray(images) && images.length > 0) {
       await Promise.all(
         images.map(async (image) => {
@@ -187,10 +209,6 @@ export async function deleteDocument(documentId, images = []) {
         }),
       );
     }
-
-    // 2. Delete the document from Firestore
-    const documentRef = doc(db, "documents", documentId);
-    await deleteDoc(documentRef);
 
     return { id: documentId };
   } catch (err) {

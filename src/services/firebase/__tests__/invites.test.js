@@ -83,6 +83,13 @@ import {
 const NOW = new Date("2026-11-27T10:00:00.000Z").getTime();
 const HOUR = 60 * 60 * 1000;
 const CODE = "ABCDE23456";
+// A signed-in account that has clicked its verification link.
+const verified = (uid, emailVerified = true) => ({
+  uid,
+  emailVerified,
+  reload: async () => {},
+  getIdToken: async () => "token",
+});
 
 const invite = (extra) => ({
   householdId: "h1",
@@ -99,13 +106,25 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
-  client.auth.currentUser = { uid: "new-1" };
+  client.auth.currentUser = verified("new-1");
   store.set("households/h1", { memberIds: ["admin-1"] });
   store.set("users/new-1", { householdId: null, role: "member" });
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+describe("joining with an unverified email", () => {
+  it("is refused before anything is written", async () => {
+    client.auth.currentUser = verified("new-1", false);
+    store.set(`invites/${CODE}`, invite());
+
+    await expect(joinHouseholdWithInvite(CODE)).rejects.toMatchObject({
+      code: "invite/email-unverified",
+    });
+    expect(runTransaction).not.toHaveBeenCalled();
+  });
 });
 
 describe("createInvite", () => {
@@ -271,7 +290,7 @@ describe("joinHouseholdWithInvite", () => {
     store.set("users/new-2", { householdId: null, role: "member" });
 
     await joinHouseholdWithInvite(CODE);
-    client.auth.currentUser = { uid: "new-2" };
+    client.auth.currentUser = verified("new-2");
 
     await expect(joinHouseholdWithInvite(CODE)).rejects.toMatchObject({
       code: INVITE_INVALID,

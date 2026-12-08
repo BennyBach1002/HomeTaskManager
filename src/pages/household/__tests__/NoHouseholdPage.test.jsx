@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../../services/firebase/index.js", () => ({
   INVITE_INVALID: "invite/invalid",
   INVITE_ALREADY_IN_HOUSEHOLD: "invite/already-in-household",
+  INVITE_EMAIL_UNVERIFIED: "invite/email-unverified",
   joinHouseholdWithInvite: vi.fn(),
 }));
 vi.mock("../../../components/BottomNav", () => ({ BottomNav: () => null }));
@@ -68,7 +69,7 @@ describe("NoHouseholdPage joining with a code", () => {
     ["invite/already-in-household", "This account is already in a household. Refresh to open it."],
     [
       "permission-denied",
-      "Firebase denied joining. The Firestore security rules may not allow invitation codes yet. Ask your admin.",
+      "Firebase denied joining. The household may already have 10 members. Ask your admin.",
     ],
     ["unavailable", "Could not join. Check your connection and try again."],
   ])("shows one message for %s and stays out of a household", async (code, message) => {

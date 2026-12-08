@@ -21,6 +21,7 @@ import { AddTaskDialog } from "./AddTaskDialog.jsx";
 import { TaskRow } from "./TaskRow.jsx";
 import { CompactTaskRow } from "../../components/CompactTaskRow.jsx";
 import { getTaskStatus } from "../../components/TaskStatus.jsx";
+import { MAX_TASKS } from "../../services/firebase/constants.js";
 
 // ---- Sorting ----------------------------------------------------------
 const STATUS_ORDER = { overdue: 0, pending: 1, taken: 2, done: 3 };
@@ -127,6 +128,7 @@ function MyTasksPage() {
   const loading = useSelector((state) => state.tasks.loading);
   const tasksError = useSelector((state) => state.tasks.error);
   const canAddTasks = useSelector(selectIsAdmin);
+  const isFull = useSelector((state) => state.tasks.items.length >= MAX_TASKS);
   const uid = useSelector((state) => state.auth.user?.uid);
   const getMember = useMemberLookup();
   const getAssignee = useCallback(
@@ -202,6 +204,7 @@ function MyTasksPage() {
       </div>
       {canAddTasks && (
         <button
+          disabled={isFull}
           className="btn btn-primary btn-circle btn-sm"
           type="button"
           aria-label={t("Add task")}
@@ -215,6 +218,13 @@ function MyTasksPage() {
 
   return (
     <AppLayout header={header} contentClassName="tasks-screen">
+      {canAddTasks && isFull && (
+        <Alert
+          type="warning"
+          message={t("limit.tasks", { max: MAX_TASKS })}
+          className="mt-3"
+        />
+      )}
       {taskActionError && (
         <Alert type="error" message={taskActionError} className="mt-3" />
       )}

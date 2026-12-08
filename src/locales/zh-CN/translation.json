@@ -96,7 +96,6 @@
   "Joining…": "正在加入…",
   "This code does not work. It may be mistyped, expired or already used. Ask your admin for a new one.": "此邀请码无效。可能输入有误、已过期或已被使用。请向管理员索取新的邀请码。",
   "This account is already in a household. Refresh to open it.": "此账号已加入一个家庭。请刷新后打开。",
-  "Firebase denied joining. The Firestore security rules may not allow invitation codes yet. Ask your admin.": "Firebase 拒绝了加入请求。Firestore 安全规则可能尚未允许使用邀请码。请联系管理员。",
   "Could not join. Check your connection and try again.": "无法加入。请检查网络连接后重试。",
   "Images": "图片",
   "Issue date": "创建日期",
@@ -638,5 +637,12 @@
   "This browser cannot receive alerts.": "此浏览器无法接收提醒。",
   "Alerts are not set up yet.": "提醒功能尚未设置。",
   "Alerts are blocked. Allow notifications for this app in your phone settings.": "提醒已被屏蔽。请在手机设置中允许此应用发送通知。",
-  "Could not change alerts. Please try again.": "无法更改提醒设置，请重试。"
+  "Could not change alerts. Please try again.": "无法更改提醒设置，请重试。",
+  "limit.tasks": "家庭任务已达 {{max}} 个。请删除旧任务后再添加。",
+  "limit.documents": "家庭文档已达 {{max}} 个。请删除一个后再添加。",
+  "limit.members": "家庭成员已达上限 {{max}} 人。请移除一人后再邀请。",
+  "limit.photos": "每个文档最多 {{max}} 张照片。",
+  "limit.photoSize": "每张照片必须小于 10 MB。",
+  "limit.joinDenied": "Firebase 拒绝了加入请求。该家庭可能已有 {{max}} 名成员。请联系管理员。",
+  "Verify your email before joining.": "加入前请先验证邮箱。"
 }

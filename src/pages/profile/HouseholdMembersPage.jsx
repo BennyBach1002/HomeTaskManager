@@ -13,6 +13,7 @@ import {
   removeHouseholdMember,
   updateHouseholdMemberRole,
 } from "../../services/firebase/index.js";
+import { MAX_MEMBERS } from "../../services/firebase/constants.js";
 
 function HouseholdMembersPage() {
   const { t } = useTranslation();
@@ -213,7 +214,16 @@ function HouseholdMembersPage() {
           )}
         </div>
       </section>
-      {canManageRoles && <HouseholdInvites householdId={user.householdId} />}
+      {canManageRoles &&
+        (members.length >= MAX_MEMBERS ? (
+          <Alert
+            type="warning"
+            message={t("limit.members", { max: MAX_MEMBERS })}
+            className="mt-3"
+          />
+        ) : (
+          <HouseholdInvites householdId={user.householdId} />
+        ))}
       {removeTarget && (
         <ConfirmDialog
           title={t("Remove member?")}

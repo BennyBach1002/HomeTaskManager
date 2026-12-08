@@ -15,6 +15,7 @@ import { db } from "./client";
 import { logError, toISO, toTimestamp } from "./utils";
 import { addTaskNotification } from "./notifications";
 import { addExpenseToBatch } from "./expenses";
+import { countRecord, requireRoom } from "./usage";
 
 /* ------------------------------ Tasks ------------------------------ */
 
@@ -30,6 +31,7 @@ export async function createTask({
   estimatedCost = null,
 }) {
   try {
+    await requireRoom(householdId, "tasks");
     const taskRef = doc(collection(db, "tasks"));
     const batch = writeBatch(db);
 
@@ -51,6 +53,8 @@ export async function createTask({
       assignedAt: assignedTo ? serverTimestamp() : null,
       completedAt: status === "completed" ? serverTimestamp() : null,
     });
+
+    countRecord(batch, householdId, "tasks", taskRef.id, 1);
 
     if (assignedTo) {
       batch.update(doc(db, "users", assignedTo), {
@@ -159,7 +163,8 @@ export async function deleteTask(taskId, { withExpense = false } = {}) {
     const batch = writeBatch(db);
     batch.delete(taskRef);
 
-    const { assignedTo, expenseId } = snap.data();
+    const { assignedTo, expenseId, householdId } = snap.data();
+    countRecord(batch, householdId, "tasks", taskId, -1);
     if (assignedTo) {
       batch.update(doc(db, "users", assignedTo), {
         myTasks: arrayRemove(taskId),

@@ -98,5 +98,13 @@
   "This browser cannot receive alerts.": "This browser cannot receive alerts.",
   "Alerts are not set up yet.": "Alerts are not set up yet.",
   "Alerts are blocked. Allow notifications for this app in your phone settings.": "Alerts are blocked. Allow notifications for this app in your phone settings.",
-  "Could not change alerts. Please try again.": "Could not change alerts. Please try again."
+  "Could not change alerts. Please try again.": "Could not change alerts. Please try again.",
+  "limit.tasks": "This household has reached {{max}} tasks. Delete an old one to add another.",
+  "limit.documents": "This household has reached {{max}} documents. Delete one to add another.",
+  "limit.members": "This household has {{max}} members, the most it can have. Remove one to invite someone else.",
+  "limit.photos": "A document can have at most {{max}} photos.",
+  "limit.photoSize": "Each photo must be smaller than 10 MB.",
+  "limit.joinDenied": "Firebase denied joining. The household may already have {{max}} members. Ask your admin.",
+  "Verify your email before joining.": "Verify your email before joining.",
+  "Verify email": "Verify email"
 }
