@@ -1,25 +1,29 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import { Alert } from "../../components/Alert.jsx";
 import { AppLayout } from "../../components/AppLayout.jsx";
 import { TablerIcon } from "../../components/TablerIcon.jsx";
 import { useTranslation } from "../../i18n.js";
 import {
   INVITE_ALREADY_IN_HOUSEHOLD,
+  INVITE_EMAIL_UNVERIFIED,
   INVITE_INVALID,
   joinHouseholdWithInvite,
 } from "../../services/firebase/index.js";
+import { MAX_MEMBERS } from "../../services/firebase/constants.js";
 import { joinedHousehold } from "../../store/authSlice.js";
 
 // The join card is in exactly one phase:
 //   closed -> editing -> joining -> the household opens
-//                                -> invalid | already-member | denied | failed
+//                                -> invalid | already-member | unverified | denied | failed
 // Typing after a failure goes back to editing. A success never sets a phase,
 // because HomeRoute swaps this page for HomePage.
 function phaseForError(error) {
   if (error?.code === INVITE_INVALID) return "invalid";
   if (error?.code === INVITE_ALREADY_IN_HOUSEHOLD) return "already-member";
-  // The deployed Firestore rules are unknown, so they may refuse the join.
+  if (error?.code === INVITE_EMAIL_UNVERIFIED) return "unverified";
+  // The rules also refuse a join into a household that already has 10 members.
   if (error?.code === "permission-denied") return "denied";
   return "failed";
 }
@@ -71,8 +75,15 @@ function NoHouseholdPage() {
     },
     denied: {
       type: "error",
-      message: t(
-        "Firebase denied joining. The Firestore security rules may not allow invitation codes yet. Ask your admin.",
+      message: t("limit.joinDenied", { max: MAX_MEMBERS }),
+    },
+    unverified: {
+      type: "warning",
+      message: t("Verify your email before joining."),
+      action: (
+        <Link to="/profile" className="btn btn-sm btn-warning">
+          {t("Verify email")}
+        </Link>
       ),
     },
     failed: {

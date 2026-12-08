@@ -7,6 +7,10 @@ import {
 } from "../../services/images/prepareForScan.js";
 import { MAX_SCAN_PHOTOS, scanDocument } from "../../services/ai/scanService.js";
 import {
+  MAX_DOCUMENT_IMAGE_BYTES,
+  MAX_DOCUMENT_IMAGES,
+} from "../../services/firebase/constants.js";
+import {
   defaultBillingCycle,
   EMPTY_DOCUMENT_VALUES,
   mergeDraft,
@@ -131,9 +135,18 @@ function DocumentForm({
       setSubmitError(t("Only image attachments are supported."));
       return;
     }
+    if (rawFiles.length > MAX_DOCUMENT_IMAGES) {
+      setSubmitError(t("limit.photos", { max: MAX_DOCUMENT_IMAGES }));
+      return;
+    }
     setSubmitting(true);
     try {
-      showPhotos(await toDisplayableImages(rawFiles));
+      const files = await toDisplayableImages(rawFiles);
+      if (files.some((file) => file.size >= MAX_DOCUMENT_IMAGE_BYTES)) {
+        setSubmitError(t("limit.photoSize"));
+        return;
+      }
+      showPhotos(files);
     } catch (err) {
       console.error("Image processing error:", err);
       setSubmitError(t("Could not process selected images. Please try again."));

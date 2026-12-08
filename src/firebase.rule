@@ -1,34 +1,276 @@
+// Publish each block below in its own Firebase console editor. The tests in
+// test/rules splits this file at the storage marker below.
+//
+// Limits per household: 50 tasks, 30 documents, 10 members. The numbers also
+// live in src/services/firebase/constants.js.
+
+//// firestore
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Allow full read, write, create, update, and delete access to everything
-    // AI activity logs shown on the Home page (users/{uid}/aiLogs)
-    match /users/{userId}/aiLogs/{logId} {
-      allow read, write: if true;
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function path_(collection, id) {
+      return /databases/$(database)/documents/$(collection)/$(id);
+    }
+    function me() {
+      return get(path_('users', request.auth.uid)).data;
+    }
+    function isMember(householdId) {
+      return signedIn() && householdId is string && me().householdId == householdId;
+    }
+    function isAdmin(householdId) {
+      return isMember(householdId) && me().role == 'admin';
+    }
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
     }
 
-    match /{document=**} {
-      allow read, write: if true;
+    /* ---- users ---- */
+    match /users/{userId} {
+      function isSelf() {
+        return signedIn() && request.auth.uid == userId;
+      }
+      // A new account starts outside every household. Only an invite changes that.
+      allow create: if isSelf()
+        && request.resource.data.householdId == null
+        && request.resource.data.role == 'member';
+
+      allow read: if isSelf() || (signedIn() && isMember(resource.data.householdId));
+
+      // Own profile fields. householdId and role are never among them.
+      allow update: if isSelf()
+        && changed().hasOnly(['displayName', 'email', 'profilePicture', 'status', 'lights', 'myTasks']);
+
+      // Joining with an invite code, in the same transaction that uses the code
+      // and adds the account to memberIds.
+      allow update: if isSelf()
+        && request.auth.token.email_verified == true
+        && resource.data.householdId == null
+        && changed().hasOnly(['householdId', 'inviteCode', 'role'])
+        && request.resource.data.role == 'member'
+        && joinsWithInvite(request.resource.data.householdId, request.resource.data.inviteCode);
+
+      function joinsWithInvite(householdId, code) {
+        let invite = get(path_('invites', code)).data;
+        return invite.householdId == householdId
+          && invite.usedBy == null
+          && invite.expiresAt > request.time
+          && getAfter(path_('invites', code)).data.usedBy == userId
+          && userId in getAfter(path_('households', householdId)).data.memberIds
+          && getAfter(path_('households', householdId)).data.memberIds.size() <= 10;
+      }
+
+      // An admin changes another member's role, or removes them.
+      allow update: if signedIn() && isAdmin(resource.data.householdId)
+        && (
+          (changed().hasOnly(['role']) && request.resource.data.role in ['admin', 'member'])
+          || (changed().hasOnly(['householdId', 'role', 'status', 'lights'])
+            && request.resource.data.householdId == null
+            && request.resource.data.role == 'member')
+        );
+
+      // Assigning and releasing tasks edits the other member's task list.
+      allow update: if signedIn() && isMember(resource.data.householdId)
+        && changed().hasOnly(['myTasks']);
+
+      // A removed member can still be named on a task. Deleting or reassigning
+      // that task takes it off their list.
+      allow update: if signedIn() && me().householdId != null
+        && resource.data.householdId == null
+        && changed().hasOnly(['myTasks'])
+        && request.resource.data.myTasks.size() <= resource.data.myTasks.size();
+
+      match /notifications/{notificationId} {
+        allow read, delete: if isSelf();
+        allow create: if isSelf()
+          || (isMember(request.resource.data.householdId)
+            && get(path_('users', userId)).data.householdId == request.resource.data.householdId);
+        allow update: if isSelf() && changed().hasOnly(['readAt']);
+      }
+      match /pushTokens/{tokenId} {
+        allow read, write: if isSelf();
+      }
+      match /aiLogs/{logId} {
+        allow read, write: if isSelf();
+      }
+    }
+
+    /* ---- households ---- */
+    match /households/{householdId} {
+      // No create or delete: the app uses one household, made in the console.
+      allow read: if isMember(householdId);
+      allow update: if isAdmin(householdId);
+      // The join transaction adds exactly the joining account.
+      allow update: if signedIn()
+        && me().householdId == null
+        && getAfter(path_('users', request.auth.uid)).data.householdId == householdId
+        && changed().hasOnly(['memberIds'])
+        && request.resource.data.memberIds.hasAll(resource.data.memberIds)
+        && request.resource.data.memberIds.hasAll([request.auth.uid])
+        && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+        && request.resource.data.memberIds.size() <= 10;
+
+      // The server reaches the Aqara session with the member's own sign-in.
+      match /apis/aqara {
+        allow read, write: if isMember(householdId);
+      }
+    }
+
+    /* ---- invites ---- */
+    match /invites/{code} {
+      // The joining account is not a member yet. The code itself is the secret.
+      allow get: if signedIn();
+      allow list: if signedIn() && isAdmin(resource.data.householdId);
+      allow create: if isAdmin(request.resource.data.householdId)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.usedBy == null
+        && request.resource.data.expiresAt <= request.time + duration.value(49, 'h');
+      allow delete: if signedIn() && isAdmin(resource.data.householdId);
+      allow update: if signedIn()
+        && changed().hasOnly(['usedBy'])
+        && resource.data.usedBy == null
+        && resource.data.expiresAt > request.time
+        && request.resource.data.usedBy == request.auth.uid
+        && getAfter(path_('users', request.auth.uid)).data.householdId == resource.data.householdId;
+    }
+
+    /* ---- usage counters ---- */
+    // usage/{householdId}: { tasks, documents, lastTaskId, lastDocumentId }.
+    // Made once in the console. Each create or delete of a task or document must
+    // move its counter by one in the same batch, and name the record it counts,
+    // so one step cannot cover two records.
+    match /usage/{householdId} {
+      allow read: if isMember(householdId);
+      allow update: if isAdmin(householdId)
+        && (
+          (changed().hasOnly(['tasks', 'lastTaskId'])
+            && countsOne('tasks', 'tasks', request.resource.data.lastTaskId, 50))
+          || (changed().hasOnly(['documents', 'lastDocumentId'])
+            && countsOne('documents', 'documents', request.resource.data.lastDocumentId, 30))
+        );
+
+      function countsOne(field, collection, id, max) {
+        let record = path_(collection, id);
+        let before = resource.data[field];
+        let after = request.resource.data[field];
+        return (after == before + 1 && after <= max
+            && !exists(record) && getAfter(record).data.householdId == householdId)
+          || (after == before - 1 && after >= 0
+            && get(record).data.householdId == householdId && !existsAfter(record));
+      }
+    }
+
+    function counted(householdId, field, lastField, id, step) {
+      let before = get(path_('usage', householdId)).data;
+      let after = getAfter(path_('usage', householdId)).data;
+      return after[lastField] == id && after[field] == before[field] + step;
+    }
+
+    /* ---- tasks ---- */
+    match /tasks/{taskId} {
+      // A missing task may be asked for, so a stale id reads as "not found".
+      allow get: if signedIn() && (resource == null || isMember(resource.data.householdId));
+      allow list: if signedIn() && isMember(resource.data.householdId);
+      allow create: if isAdmin(request.resource.data.householdId)
+        && counted(request.resource.data.householdId, 'tasks', 'lastTaskId', taskId, 1);
+      allow delete: if signedIn() && isAdmin(resource.data.householdId)
+        && counted(resource.data.householdId, 'tasks', 'lastTaskId', taskId, -1);
+      allow update: if signedIn()
+        && request.resource.data.householdId == resource.data.householdId
+        && (isAdmin(resource.data.householdId)
+          || (isMember(resource.data.householdId) && memberTaskChange()));
+
+      // Mirrors src/services/ai/taskPermissions.js.
+      function memberTaskChange() {
+        let uid = request.auth.uid;
+        let before = resource.data;
+        let after = request.resource.data;
+        let open = before.status != 'completed';
+        let mine = before.assignedTo == uid;
+        return (changed().hasOnly(['assignedTo', 'assignedAt'])
+            && open && after.status == before.status
+            && ((before.assignedTo == null && after.assignedTo == uid)
+              || (mine && after.assignedTo == null)))
+          || (changed().hasOnly(['status', 'completedAt', 'expenseId'])
+            && mine
+            && ((open && after.status == 'completed')
+              || (!open && after.status == 'pending')));
+      }
+    }
+
+    /* ---- documents ---- */
+    match /documents/{documentId} {
+      allow get: if signedIn() && (resource == null || isMember(resource.data.householdId));
+      allow list: if signedIn() && isMember(resource.data.householdId);
+      allow create: if isAdmin(request.resource.data.householdId)
+        && request.resource.data.get('images', []).size() <= 5
+        && counted(request.resource.data.householdId, 'documents', 'lastDocumentId', documentId, 1);
+      allow delete: if signedIn() && isAdmin(resource.data.householdId)
+        && counted(resource.data.householdId, 'documents', 'lastDocumentId', documentId, -1);
+      allow update: if signedIn()
+        && request.resource.data.householdId == resource.data.householdId
+        && ((isAdmin(resource.data.householdId)
+            && request.resource.data.get('images', []).size() <= 5)
+          // Members only record a bill payment, or take their own back.
+          || (isMember(resource.data.householdId)
+            && changed().hasOnly(['dueDate', 'billingPeriodStart', 'billingPeriodEnd',
+              'isPaid', 'lastPaidAt', 'lastPaymentId', 'updatedAt'])));
+    }
+
+    /* ---- expenses ---- */
+    match /expenses/{expenseId} {
+      allow get: if signedIn() && (resource == null || isMember(resource.data.householdId));
+      allow list: if signedIn() && isMember(resource.data.householdId);
+      allow create: if isMember(request.resource.data.householdId)
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if signedIn()
+        && request.resource.data.householdId == resource.data.householdId
+        && request.resource.data.createdBy == resource.data.createdBy
+        && (isAdmin(resource.data.householdId)
+          || (isMember(resource.data.householdId) && resource.data.createdBy == request.auth.uid));
+      allow delete: if signedIn()
+        && (isAdmin(resource.data.householdId)
+          || (isMember(resource.data.householdId) && resource.data.createdBy == request.auth.uid));
+    }
+
+    /* ---- meter readings ---- */
+    // Written by the IoT gateway, never by the app.
+    match /meterReadings/{readingId} {
+      allow read: if signedIn() && isMember(resource.data.householdId);
     }
   }
 }
 
 //// storage
-
-
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Users can upload and manage their own profile pictures; anyone authenticated can read them
-    match /profilePics/{userId}/{allPaths=**} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+
+    function profile() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
     }
 
-    // Document images can be managed by signed-in users
-    match /documents/{documentId}/images/{allPaths=**} {
-      allow read, write: if request.auth != null;
+    match /profilePics/{userId}/{fileName} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == userId
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Photos upload before their Firestore record exists, so the record cannot
+    // be checked here.
+    match /documents/{documentId}/images/{fileName} {
+      allow read: if request.auth != null && profile().householdId != null;
+      allow create: if request.auth != null
+        && profile().householdId != null && profile().role == 'admin'
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null
+        && profile().householdId != null && profile().role == 'admin';
     }
   }
 }

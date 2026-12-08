@@ -35,6 +35,7 @@ const LIFETIME_MS = 48 * 60 * 60 * 1000;
 // codes alike, so a guesser learns nothing about which codes exist.
 export const INVITE_INVALID = "invite/invalid";
 export const INVITE_ALREADY_IN_HOUSEHOLD = "invite/already-in-household";
+export const INVITE_EMAIL_UNVERIFIED = "invite/email-unverified";
 
 const inviteError = (code, message) => Object.assign(new Error(message), { code });
 
@@ -140,6 +141,13 @@ export async function joinHouseholdWithInvite(input) {
     throw inviteError(INVITE_INVALID, "This invitation code does not work.");
   }
   try {
+    // The rules read email_verified from the ID token, so a fresh one is needed
+    // right after the link is clicked.
+    await auth.currentUser.reload();
+    if (!auth.currentUser.emailVerified) {
+      throw inviteError(INVITE_EMAIL_UNVERIFIED, "Verify your email before joining.");
+    }
+    await auth.currentUser.getIdToken(true);
     return await runTransaction(db, async (tx) => {
       const inviteRef = doc(db, "invites", code);
       const userRef = doc(db, "users", uid);

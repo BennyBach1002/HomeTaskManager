@@ -1,0 +1,24 @@
+{
+  "currentUser": { "id": "m-minh", "name": "Minh" },
+  "members": [
+    { "id": "m-minh", "displayName": "Minh", "role": "admin" },
+    { "id": "m-lan", "displayName": "Lan", "role": "member" }
+  ],
+  "tasks": [
+    { "id": "t-tap", "title": "Fix the kitchen tap", "status": "pending", "assignedTo": "m-lan" },
+    { "id": "t-rice", "title": "Buy rice", "status": "pending" }
+  ],
+  "recentExpenses": [
+    { "amount": 850000, "category": "utilities", "paidAt": "2026-11-12", "paidBy": "m-minh", "note": "Electricity" },
+    { "amount": 320000, "category": "groceries", "paidAt": "2026-11-20", "paidBy": "m-lan", "note": "Market" }
+  ],
+  "documents": [
+    { "id": "d-power", "title": "Electricity bill November", "category": "utility", "amount": 850000 },
+    { "id": "d-fridge", "title": "Fridge warranty", "category": "warranty" }
+  ],
+  "meterReadings": [],
+  "switches": [
+    { "id": "sw-light", "name": "Living room light", "room": "Living room", "online": true, "on": false },
+    { "id": "sw-fan", "name": "Bedroom fan", "room": "Bedroom", "online": true, "on": true }
+  ]
+}

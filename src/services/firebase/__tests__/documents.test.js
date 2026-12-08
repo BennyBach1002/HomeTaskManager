@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const setDoc = vi.hoisted(() => vi.fn());
+const set = vi.hoisted(() => vi.fn());
 
 vi.mock("firebase/firestore", () => ({
   collection: vi.fn(),
   doc: () => ({ id: "d1" }),
-  setDoc,
-  deleteDoc: vi.fn(),
+  getDoc: async () => ({ data: () => ({ documents: 0 }) }),
+  increment: (step) => step,
+  writeBatch: () => ({ set, update: vi.fn(), commit: vi.fn() }),
   onSnapshot: vi.fn(),
   query: vi.fn(),
   where: vi.fn(),
@@ -34,19 +35,19 @@ const create = (billingCycle) =>
   });
 
 describe("creating a bill that is already paid", () => {
-  beforeEach(() => setDoc.mockClear());
+  beforeEach(() => set.mockClear());
 
   it("keeps the next due date of a recurring bill", async () => {
     const created = await create("monthly");
 
-    expect(setDoc.mock.calls[0][1].dueDate).toBe("2026-12-15");
+    expect(set.mock.calls[0][1].dueDate).toBe("2026-12-15");
     expect(created.dueDate).toBe("2026-12-15");
   });
 
   it("gives a one-time bill no due date", async () => {
     const created = await create("one-time");
 
-    expect(setDoc.mock.calls[0][1].dueDate).toBeNull();
+    expect(set.mock.calls[0][1].dueDate).toBeNull();
     expect(created.dueDate).toBeNull();
   });
 });

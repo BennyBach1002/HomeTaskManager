@@ -95,7 +95,6 @@
   "Joining…": "Đang tham gia…",
   "This code does not work. It may be mistyped, expired or already used. Ask your admin for a new one.": "Mã này không dùng được. Có thể mã bị nhập sai, đã hết hạn hoặc đã được dùng. Hãy xin quản trị viên một mã mới.",
   "This account is already in a household. Refresh to open it.": "Tài khoản này đã thuộc một hộ gia đình. Hãy làm mới để mở.",
-  "Firebase denied joining. The Firestore security rules may not allow invitation codes yet. Ask your admin.": "Firebase đã từ chối việc tham gia. Quy tắc bảo mật Firestore có thể chưa cho phép mã mời. Hãy hỏi quản trị viên.",
   "Could not join. Check your connection and try again.": "Không thể tham gia. Hãy kiểm tra kết nối và thử lại.",
   "Images": "Hình ảnh",
   "Issue date": "Ngày tạo",
@@ -638,5 +637,12 @@
   "This browser cannot receive alerts.": "Trình duyệt này không thể nhận thông báo.",
   "Alerts are not set up yet.": "Thông báo chưa được thiết lập.",
   "Alerts are blocked. Allow notifications for this app in your phone settings.": "Thông báo đang bị chặn. Hãy cho phép thông báo cho ứng dụng này trong phần cài đặt điện thoại.",
-  "Could not change alerts. Please try again.": "Không thể thay đổi thông báo. Vui lòng thử lại."
+  "Could not change alerts. Please try again.": "Không thể thay đổi thông báo. Vui lòng thử lại.",
+  "limit.tasks": "Gia đình đã đạt {{max}} công việc. Hãy xóa một công việc cũ để thêm mới.",
+  "limit.documents": "Gia đình đã đạt {{max}} tài liệu. Hãy xóa một tài liệu để thêm mới.",
+  "limit.members": "Gia đình đã có {{max}} thành viên, mức tối đa. Hãy xóa một thành viên để mời người khác.",
+  "limit.photos": "Mỗi tài liệu có tối đa {{max}} ảnh.",
+  "limit.photoSize": "Mỗi ảnh phải nhỏ hơn 10 MB.",
+  "limit.joinDenied": "Firebase đã từ chối việc tham gia. Gia đình có thể đã đủ {{max}} thành viên. Hãy hỏi quản trị viên.",
+  "Verify your email before joining.": "Hãy xác minh email trước khi tham gia."
 }

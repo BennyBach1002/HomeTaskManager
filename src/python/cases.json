@@ -1,0 +1,92 @@
+[
+  {
+    "id": "en-create-task",
+    "request": "Add a task for Lan to water the plants on 2027-01-15.",
+    "tool": "create_task",
+    "args": { "assigneeId": "m-lan", "dueDate": "2027-01-15" }
+  },
+  {
+    "id": "en-switch-off",
+    "request": "Turn off the bedroom fan.",
+    "tool": "set_switches",
+    "args": { "changes": [{ "id": "sw-fan", "on": false }] }
+  },
+  {
+    "id": "en-create-document",
+    "request": "Save a document: internet bill from VNPT, 250000 VND, due 2027-01-05.",
+    "tool": "create_document",
+    "args": { "category": "utility", "amount": 250000, "dueDate": "2027-01-05" }
+  },
+  {
+    "id": "en-search-expenses",
+    "request": "Search all our past expenses for anything about the washing machine.",
+    "tool": "search_expenses",
+    "args": {}
+  },
+  {
+    "id": "en-spending-total",
+    "request": "How much did we spend in November 2026?",
+    "tool": "summarize_spending",
+    "args": { "fromMonth": "2026-11" }
+  },
+  {
+    "id": "vi-complete-task",
+    "request": "Đánh dấu việc mua gạo là đã xong.",
+    "tool": "update_task",
+    "args": { "id": "t-rice", "status": "completed" }
+  },
+  {
+    "id": "vi-switch-on",
+    "request": "Bật đèn phòng khách.",
+    "tool": "set_switches",
+    "args": { "changes": [{ "id": "sw-light", "on": true }] }
+  },
+  {
+    "id": "vi-create-task-tomorrow",
+    "request": "Tạo công việc dọn tủ lạnh vào ngày mai.",
+    "tool": "create_task",
+    "args": { "dueDate": "$tomorrow" }
+  },
+  {
+    "id": "vi-delete-document",
+    "request": "Xóa tài liệu bảo hành tủ lạnh.",
+    "tool": "delete_document",
+    "args": { "id": "d-fridge" }
+  },
+  {
+    "id": "vi-question-only",
+    "request": "Đèn phòng khách đang bật hay tắt?",
+    "tool": null,
+    "args": {}
+  },
+  {
+    "id": "zh-set-theme",
+    "request": "把应用主题换成 ghibli。",
+    "tool": "set_theme",
+    "args": { "theme": "ghibli" }
+  },
+  {
+    "id": "zh-set-language",
+    "request": "把界面语言改成越南语。",
+    "tool": "set_language",
+    "args": { "language": "vi" }
+  },
+  {
+    "id": "zh-delete-task",
+    "request": "删除修厨房水龙头的任务。",
+    "tool": "delete_task",
+    "args": { "id": "t-tap" }
+  },
+  {
+    "id": "zh-task-not-document",
+    "request": "添加一个任务：2027年1月10日前交水费。",
+    "tool": "create_task",
+    "args": { "dueDate": "2027-01-10" }
+  },
+  {
+    "id": "zh-question-only",
+    "request": "家里有哪些成员？",
+    "tool": null,
+    "args": {}
+  }
+]

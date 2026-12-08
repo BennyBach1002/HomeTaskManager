@@ -16,7 +16,23 @@ export default defineConfig({
     chatDevPlugin(),
     scanDevPlugin(),
   ],
+  server: {
+    fs: {
+      // Setting deny replaces Vite's defaults, so they are repeated here.
+      // The Aqara session file holds live tokens, and --host shares this server on the network.
+      deny: [
+        ".env",
+        ".env.*",
+        "*.{crt,pem,key,p12,pfx,cer,der}",
+        ".npmrc",
+        ".yarnrc.yml",
+        "**/.git/**",
+        ".aqara-session.json",
+      ],
+    },
+  },
   test: {
+    include: ["{src,api,IoT}/**/*.test.{js,jsx,mjs}"],
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.js"],
