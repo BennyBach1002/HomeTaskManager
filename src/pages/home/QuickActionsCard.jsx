@@ -82,7 +82,7 @@ export function QuickActionsCard() {
       : null;
 
   return (
-    <section className="card mt-4 bg-base-100 shadow-sm">
+    <section className="card card-hover bg-base-100">
       <div className="card-body gap-4 p-4">
         <div>
           <h2 className="card-title text-base">{t("Quick actions")}</h2>

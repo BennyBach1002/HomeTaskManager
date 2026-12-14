@@ -280,7 +280,7 @@ function TaskDetailPage() {
       <div className="flex min-w-0 items-center gap-3">
         <Link
           to="/tasks"
-          className="btn btn-circle btn-ghost btn-sm"
+          className="btn btn-circle btn-text btn-sm"
           aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />

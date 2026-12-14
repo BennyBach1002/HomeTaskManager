@@ -54,12 +54,6 @@ function LoginPage() {
     }
   }
 
-  function handlePasskeyUnavailable() {
-    setErrorMessage(
-      t("Passkey sign-in is not configured yet. Use your email and password instead."),
-    );
-  }
-
   return (
     <AuthPageLayout
       title={t("Log in")}
@@ -83,7 +77,7 @@ function LoginPage() {
           <span className="relative flex items-center">
             <TablerIcon icon="mail" className="pointer-events-none absolute left-3 z-10 size-5 text-base-content/45" />
             <input
-              className="input input-bordered w-full pl-10"
+              className="input input-bordered h-13 w-full pl-10"
               type="email"
               name="email"
               autoComplete="email"
@@ -101,7 +95,7 @@ function LoginPage() {
           <span className="relative flex items-center">
             <TablerIcon icon="lock" className="pointer-events-none absolute left-3 z-10 size-5 text-base-content/45" />
             <input
-              className="input input-bordered w-full py-2 pl-10 pr-12"
+              className="input input-bordered h-13 w-full pl-10 pr-14"
               id="login-password"
               type={passwordVisible ? "text" : "password"}
               name="password"
@@ -114,7 +108,7 @@ function LoginPage() {
               required
             />
             <button
-              className="btn btn-ghost btn-circle btn-sm absolute right-1"
+              className="btn btn-text btn-circle btn-sm absolute right-1.5"
               type="button"
               disabled={busy}
               aria-label={t(passwordVisible ? "Hide password" : "Show password")}
@@ -130,7 +124,7 @@ function LoginPage() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm text-base-content/70">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-base-content/70">
             <input
               className="checkbox checkbox-primary checkbox-sm"
               type="checkbox"
@@ -141,7 +135,7 @@ function LoginPage() {
             <span>{t("Remember me")}</span>
           </label>
           <Link
-            className="link link-primary text-sm text-primary-readable!"
+            className="link link-primary inline-flex min-h-11 items-center text-sm text-primary-readable!"
             to="/reset-password"
             aria-disabled={busy}
             onClick={(event) => {
@@ -169,16 +163,6 @@ function LoginPage() {
         </button>
       </form>
 
-      <div className="divider my-1 text-xs text-base-content/50">
-        <span>{t("or continue with")}</span>
-      </div>
-      <button
-        className="btn btn-outline w-full"
-        type="button"
-        disabled={busy}
-        onClick={handlePasskeyUnavailable}
-      >
-        <TablerIcon icon="fingerprint" />{t("Use device passkey")}</button>
     </AuthPageLayout>
   );
 }

@@ -196,7 +196,7 @@ function HomePage() {
       {loading ? (
         <SkeletonScreen />
       ) : (
-        <>
+        <div className="flex flex-col gap-3">
           {/* The greeting is hidden for now. To bring it back, also restore
               useHouseholdName above and un-skip its tests.
           <section className="space-y-1 py-5">
@@ -216,7 +216,7 @@ function HomePage() {
           <FamilyStatusCard />
           <QuickActionsCard />
 
-          <section className="mt-4">
+          <section>
             {expensesError && (
               <div className="mb-3">
                 <SectionError
@@ -232,10 +232,10 @@ function HomePage() {
                 const cardContent = (
                   <div
                     key={card.name}
-                    className="card border border-base-content/10 bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                    className="card card-hover h-full bg-base-100"
                   >
-                    <div className="card-body gap-1.5 p-3 sm:gap-2 sm:p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <div className="card-body gap-2 p-4">
+                      <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-2 gap-y-1">
                         {card.delta && (
                           <span className="badge badge-soft badge-primary [--badge-fg:var(--color-primary-readable)]!">
                             {t(card.delta)}
@@ -266,7 +266,7 @@ function HomePage() {
             </div>
           </section>
 
-          <section className="card bg-base-100 shadow-sm">
+          <section className="card card-hover bg-base-100">
             <div className="card-body gap-4 p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -347,7 +347,7 @@ function HomePage() {
               )}
             </div>
           </section>
-        </>
+        </div>
       )}
     </AppLayout>
   );

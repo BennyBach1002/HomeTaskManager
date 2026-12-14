@@ -126,15 +126,15 @@ function DocumentsPage() {
       <div className="flex min-w-0 items-center gap-3">
         <Link
           to="/"
-          className="btn btn-circle btn-ghost btn-sm"
+          className="btn btn-circle btn-text btn-sm"
           aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
-          <div className="truncate text-lg font-bold text-base-content">
+          <h1 className="truncate text-xl font-bold text-base-content">
             {t("Household documents")}
-          </div>
+          </h1>
           <div className="text-sm text-base-content/60">
             {documents.length.toLocaleString(locale)}{" "}
             {documents.length === 1 ? t("document") : t("documents")}
@@ -157,11 +157,11 @@ function DocumentsPage() {
 
   return (
     <AppLayout header={header} contentClassName="documents-screen">
+      <div className="flex flex-col gap-3">
       {canAddDocuments && isFull && (
         <Alert
           type="warning"
           message={t("limit.documents", { max: MAX_DOCUMENTS })}
-          className="mt-3"
         />
       )}
       {!documentsLoading && sortedDocuments.length > 0 && (
@@ -169,7 +169,7 @@ function DocumentsPage() {
           type="text"
           placeholder={t("Search by name")}
           aria-label={t("Search by name")}
-          className="input mt-3 max-w-sm"
+          className="input h-11 w-full max-w-sm shrink-0 rounded-full"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -178,7 +178,7 @@ function DocumentsPage() {
       {documentsLoading ? (
         <SkeletonScreen />
       ) : sortedDocuments.length > 0 && filteredDocuments.length === 0 ? (
-        <section className="card mt-3 bg-base-100 shadow-sm">
+        <section className="card bg-base-100">
           <div className="card-body items-center p-8 text-center">
             <p className="text-sm text-base-content/60">
               {t("No documents match your search")}
@@ -187,7 +187,7 @@ function DocumentsPage() {
         </section>
       ) : sortedDocuments.length ? (
         <section
-          className="grid grid-cols-1 gap-4 py-3 sm:grid-cols-2 xl:grid-cols-3"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
           aria-label={t("Household documents")}
         >
           {filteredDocuments.map((item) => {
@@ -200,7 +200,7 @@ function DocumentsPage() {
               <Link
                 to={`/document/${item.id}`}
                 key={item.id}
-                className="card overflow-hidden border border-base-content/10 bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                className="card overflow-hidden border border-base-content/10 bg-base-100 card-hover"
               >
                 <DocumentThumbnail
                   key={item.images?.[0]?.downloadUrl}
@@ -256,7 +256,7 @@ function DocumentsPage() {
           })}
         </section>
       ) : (
-        <section className="card mt-3 bg-base-100 shadow-sm">
+        <section className="card bg-base-100">
           <div className="card-body items-center gap-3 p-8 text-center">
             <h2 className="card-title text-lg">
               {t("No household documents yet")}
@@ -297,6 +297,7 @@ function DocumentsPage() {
           />
         </FormDialog>
       )}
+      </div>
     </AppLayout>
   );
 }

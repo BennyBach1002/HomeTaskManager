@@ -45,13 +45,13 @@ function HouseholdMembersPage() {
     <div className="flex items-center gap-3 py-2">
       <Link
         to="/profile"
-        className="btn btn-circle btn-ghost btn-sm"
+        className="btn btn-circle btn-text btn-sm"
         aria-label={t("Back to profile")}
       >
         <TablerIcon icon="arrow-left" className="size-5" />
       </Link>
       <div>
-        <h1 className="text-lg font-bold text-base-content">
+        <h1 className="text-2xl font-bold text-base-content">
           {t("Household members")}
         </h1>
         <p className="text-sm text-base-content/60">
@@ -180,7 +180,7 @@ function HouseholdMembersPage() {
                         />
                         <button
                           type="button"
-                          className="btn btn-circle btn-ghost btn-sm text-error"
+                          className="btn btn-circle btn-text btn-sm text-error"
                           disabled={busy}
                           onClick={() => setRemoveTarget(member)}
                           aria-label={t("Remove {{name}} from the household", {

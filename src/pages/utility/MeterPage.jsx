@@ -120,11 +120,11 @@ export function MeterPage({ meter }) {
   const header = (
     <div className="flex items-center justify-between gap-3 py-2">
       <div className="flex min-w-0 items-center gap-3">
-        <Link to="/" className="btn btn-circle btn-ghost btn-sm" aria-label={t("Back")}>
+        <Link to="/" className="btn btn-circle btn-text btn-sm" aria-label={t("Back")}>
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-bold text-base-content">{title}</h1>
+          <h1 className="truncate text-2xl font-bold text-base-content">{title}</h1>
           <p className="truncate text-sm text-base-content/60">
             {loading || error || !readings.length ? t("Cloud meter") : lastSeenText}
           </p>

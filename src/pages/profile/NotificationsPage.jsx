@@ -55,13 +55,13 @@ function NotificationsPage() {
     <div className="flex items-center gap-3 py-2">
       <Link
         to="/"
-        className="btn btn-circle btn-ghost btn-sm"
+        className="btn btn-circle btn-text btn-sm"
         aria-label={t("Back to home")}
       >
         <TablerIcon icon="arrow-left" className="size-5" />
       </Link>
       <div>
-        <h1 className="text-lg font-bold text-base-content">{t("Notifications")}</h1>
+        <h1 className="text-2xl font-bold text-base-content">{t("Notifications")}</h1>
         <p className="text-sm text-base-content/60">{t("Updates about household tasks")}</p>
       </div>
     </div>
@@ -85,7 +85,7 @@ function NotificationsPage() {
             {unreadCount > 0 && (
               <button
                 type="button"
-                className="btn btn-ghost btn-sm text-primary"
+                className="btn btn-text btn-sm text-primary"
                 onClick={handleMarkAllRead}
               >{t("Mark all read")}</button>
             )}

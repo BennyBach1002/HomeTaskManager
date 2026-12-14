@@ -87,7 +87,7 @@ function FormDialog({ title, onClose, children, className = "" }) {
             {title}
           </h2>
           <button
-            className="btn btn-circle btn-ghost btn-sm shrink-0"
+            className="btn btn-circle btn-text btn-sm shrink-0"
             type="button"
             aria-label={t("Close form")}
             onClick={onClose}

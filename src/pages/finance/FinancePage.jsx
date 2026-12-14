@@ -243,13 +243,13 @@ function FinancePage() {
       <div className="flex min-w-0 items-center gap-3">
         <Link
           to="/"
-          className="btn btn-circle btn-ghost btn-sm"
+          className="btn btn-circle btn-text btn-sm"
           aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
-          <h1 className="text-lg font-bold text-base-content">
+          <h1 className="text-2xl font-bold text-base-content">
             {t("Finance")}
           </h1>
           <p className="truncate text-sm text-base-content/60">
@@ -537,7 +537,7 @@ function FinancePage() {
                           <div className="flex shrink-0">
                             <button
                               type="button"
-                              className="btn btn-circle btn-ghost btn-xs"
+                              className="btn btn-circle btn-text btn-xs"
                               aria-label={t("Edit payment")}
                               onClick={() =>
                                 setDialog({ type: "edit", expense })
@@ -547,7 +547,7 @@ function FinancePage() {
                             </button>
                             <button
                               type="button"
-                              className="btn btn-circle btn-ghost btn-xs text-error"
+                              className="btn btn-circle btn-text btn-xs text-error"
                               aria-label={t("Delete payment")}
                               onClick={() =>
                                 setDialog({ type: "delete", expense })

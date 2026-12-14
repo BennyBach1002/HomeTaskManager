@@ -187,7 +187,7 @@ export function ExpenseForm({
         </button>
         {secondaryLabel && (
           <button
-            className="btn btn-ghost"
+            className="btn btn-text"
             type="button"
             onClick={() => run(onSecondary)}
             disabled={submitting}

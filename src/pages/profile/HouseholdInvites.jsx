@@ -185,7 +185,7 @@ function HouseholdInvites({ householdId }) {
                 </div>
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm shrink-0 text-error"
+                  className="btn btn-text btn-sm shrink-0 text-error"
                   disabled={Boolean(pending)}
                   onClick={() => setCancelTarget(code)}
                   aria-label={t("Cancel code {{code}}", { code: formatInviteCode(code) })}

@@ -12,7 +12,7 @@ export function SwitchCard({ item, pending, error, onToggle }) {
 
   return (
     <article
-      className={`card border bg-base-100 shadow-sm ${
+      className={`card border bg-base-100 ${
         isActive ? "border-primary/30" : "border-base-content/10"
       }`}
     >

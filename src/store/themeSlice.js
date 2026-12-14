@@ -5,10 +5,10 @@ import { THEMES } from "../data/appPreferences.js";
 function getInitialTheme() {
   try {
     const savedTheme = window.localStorage.getItem("app-theme");
-    return THEMES.includes(savedTheme) ? savedTheme : "black";
+    return THEMES.includes(savedTheme) ? savedTheme : "light";
   } catch (error) {
     console.error("Could not read saved app theme:", error);
-    return "black";
+    return "light";
   }
 }
 

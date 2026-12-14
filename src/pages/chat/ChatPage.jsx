@@ -371,7 +371,7 @@ export function ChatPage() {
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-bold text-base-content">
+          <h1 className="truncate text-2xl font-bold text-base-content">
             {t("chat.title")}
           </h1>
           <p className="truncate text-sm text-base-content/60">
@@ -457,7 +457,7 @@ export function ChatPage() {
         <div ref={endRef} />
       </div>
 
-      <div className="sticky bottom-0 flex flex-col gap-2 bg-base-100 pb-1 pt-2">
+      <div className="sticky bottom-0 flex flex-col gap-2 bg-base-200 pb-1 pt-2">
       {speech.error && (
         <p role="alert" className="text-error text-xs">
           {t(`chat.voice.${speech.error}`)}

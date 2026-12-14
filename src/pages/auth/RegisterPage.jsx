@@ -59,7 +59,7 @@ function RegisterPage() {
           <span>{t("Display name")}</span>
           <span className="relative flex items-center">
             <input
-              className="input input-bordered w-full"
+              className="input input-bordered h-13 w-full"
               type="text"
               name="displayName"
               autoComplete="name"
@@ -78,7 +78,7 @@ function RegisterPage() {
           <span className="relative flex items-center">
             <TablerIcon icon="mail" className="pointer-events-none absolute left-3 z-10 size-5 text-base-content/45" />
             <input
-              className="input input-bordered w-full pl-10"
+              className="input input-bordered h-13 w-full pl-10"
               type="email"
               name="email"
               autoComplete="email"
@@ -96,7 +96,7 @@ function RegisterPage() {
           <span className="relative flex items-center">
             <TablerIcon icon="lock" className="pointer-events-none absolute left-3 z-10 size-5 text-base-content/45" />
             <input
-              className="input input-bordered w-full py-2 pl-10 pr-12"
+              className="input input-bordered h-13 w-full pl-10 pr-14"
               id="register-password"
               type={passwordVisible ? "text" : "password"}
               name="password"
@@ -109,7 +109,7 @@ function RegisterPage() {
               required
             />
             <button
-              className="btn btn-ghost btn-circle btn-sm absolute right-1"
+              className="btn btn-text btn-circle btn-sm absolute right-1.5"
               type="button"
               disabled={busy}
               aria-label={t(passwordVisible ? "Hide password" : "Show password")}

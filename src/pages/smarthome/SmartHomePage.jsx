@@ -69,13 +69,13 @@ export function SmartHomePage() {
       <div className="flex min-w-0 items-center gap-3">
         <Link
           to="/"
-          className="btn btn-circle btn-ghost btn-sm"
+          className="btn btn-circle btn-text btn-sm"
           aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-bold text-base-content">
+          <h1 className="truncate text-2xl font-bold text-base-content">
             {t("Smart home")}
           </h1>
           <p className="truncate text-sm text-base-content/60">
@@ -88,7 +88,7 @@ export function SmartHomePage() {
 
   return (
     <AppLayout header={header}>
-      <div className="flex flex-col gap-4 pb-4">
+      <div className="flex flex-col gap-3">
         <section className="flex flex-col gap-3" aria-label={t("Rooms")}>
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-base-content">
@@ -106,7 +106,7 @@ export function SmartHomePage() {
               <span className="badge badge-soft badge-success">{t("Live")}</span>
               <button
                 type="button"
-                className="btn btn-circle btn-ghost btn-sm"
+                className="btn btn-circle btn-text btn-sm"
                 aria-label={t("Refresh")}
                 disabled={refreshing}
                 onClick={reload}
@@ -126,7 +126,7 @@ export function SmartHomePage() {
             />
           )}
           {failed && (
-            <div className="card bg-base-100 shadow-sm">
+            <div className="card bg-base-100">
               <div className="card-body items-center gap-3 p-6 text-center">
                 <p className="text-sm text-error" role="alert">
                   {errorMessage(t, aqara.error)}
@@ -143,7 +143,7 @@ export function SmartHomePage() {
             </div>
           )}
           {aqara.status === "succeeded" && aqara.switches.length === 0 && (
-            <div className="card bg-base-100 shadow-sm">
+            <div className="card bg-base-100">
               <div className="card-body items-center gap-3 p-6 text-center">
                 <p className="text-sm text-base-content/60">
                   {t(
@@ -166,7 +166,7 @@ export function SmartHomePage() {
                 return (
                   <div
                     key={room.id}
-                    className="card border border-base-content/10 bg-base-100 shadow-sm"
+                    className="card card-hover bg-base-100"
                   >
                     <button
                       type="button"
