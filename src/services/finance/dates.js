@@ -21,14 +21,14 @@ export const todayDateOnly = () => toDateOnly(new Date());
 export const toLocalDay = (value) => toDateOnly(parseDateOnly(value));
 
 // Adds whole months, clamping to the last day of shorter months (Jan 31 + 1 → Feb 28).
-export const addMonths = (date, months) => {
+export const addMonths = (date, months, day = date.getDate()) => {
   const result = new Date(date.getFullYear(), date.getMonth() + months, 1);
   const lastDay = new Date(
     result.getFullYear(),
     result.getMonth() + 1,
     0,
   ).getDate();
-  result.setDate(Math.min(date.getDate(), lastDay));
+  result.setDate(Math.min(day, lastDay));
   return result;
 };
 

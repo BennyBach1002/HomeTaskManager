@@ -97,7 +97,7 @@ Node and the browser share a few constant files: [src/data/appPreferences.js](sr
 
 [src/main.jsx](src/main.jsx) imports [src/i18n.js](src/i18n.js), which picks the language before the first render. It then renders `App`, which wraps everything in the Redux `Provider`. `AppContent` applies the theme to `<html>` and starts the listeners.
 
-Sign-in has two steps. Firebase Auth says who you are. Then the `users/{uid}` document says which household you belong to and whether you are an admin. A user with no profile document is signed out again.
+Sign-in has two steps. Firebase Auth says who you are. Then the `users/{uid}` document says which household you belong to and whether you are an admin. If an account has no profile document, the app creates one with no household.
 
 ```mermaid
 sequenceDiagram

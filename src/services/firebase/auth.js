@@ -21,9 +21,19 @@ import { disablePush } from "./push";
 
 /* ------------------------------ Auth ------------------------------ */
 
+// Settles once the latest sign-up has written its profile, or failed to.
+let registration = Promise.resolve();
+
+// Firebase announces a new account before its profile is written, so the
+// announcement waits for the sign-up to finish.
 export function observeAuthState(onChange, onError) {
   try {
-    return onAuthStateChanged(auth, onChange, (err) => {
+    const announce = async (user) => {
+      await registration;
+      // The account may have changed while this waited.
+      if (user?.uid === auth.currentUser?.uid) onChange(user);
+    };
+    return onAuthStateChanged(auth, announce, (err) => {
       logError("observeAuthState", err);
       onError?.(err);
     });
@@ -48,7 +58,13 @@ export async function loginWithEmail({ email, password, rememberMe }) {
 
 // A new account joins no household and sees no household data until an admin
 // adds it. Do not default householdId here.
-export async function registerWithEmail({ displayName, email, password }) {
+export function registerWithEmail(details) {
+  const attempt = createAccount(details);
+  registration = attempt.catch(() => {});
+  return attempt;
+}
+
+async function createAccount({ displayName, email, password }) {
   try {
     const credential = await createUserWithEmailAndPassword(
       auth,
