@@ -70,7 +70,10 @@ export function getBillUpdatesAfterPayment(document, { coverageStart, coverageEn
   const nextStart = paidUntil ? addDays(paidUntil, 1) : null;
   const paidMonths = months * cyclesCovered(months, coverageStart, coverageEnd);
   return {
-    dueDate: due ? toDateOnly(addMonths(due, paidMonths)) : null,
+    // dueDay is the bill's usual day, so a short month does not move it for good.
+    dueDate: due
+      ? toDateOnly(addMonths(due, paidMonths, document.dueDay || due.getDate()))
+      : null,
     billingPeriodStart: nextStart
       ? toDateOnly(nextStart)
       : (document.billingPeriodStart ?? null),

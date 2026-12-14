@@ -70,6 +70,13 @@ describe("getBillUpdatesAfterPayment", () => {
     });
   });
 
+  it("returns to the bill's usual day after a short month", () => {
+    const bill = { billingCycle: "monthly", dueDay: 31 };
+    const next = (dueDate) => getBillUpdatesAfterPayment({ ...bill, dueDate }, {}).dueDate;
+    expect(next("2027-01-31")).toBe("2027-02-28");
+    expect(next("2027-02-28")).toBe("2027-03-31");
+  });
+
   it("keeps the stored period when no coverage end is given", () => {
     const updates = getBillUpdatesAfterPayment(
       {

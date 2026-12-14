@@ -10,6 +10,7 @@ vi.mock("../services/firebase", () => ({
     return () => {};
   }),
   getUserProfile: vi.fn(async (uid) => ({ id: uid, householdId: auth.households[uid] })),
+  createUserProfile: vi.fn(),
   ensureDueSoonNotification: vi.fn(),
   observeExpenses: vi.fn(() => () => {}),
   observeHouseholdMembers: vi.fn(() => () => {}),
@@ -48,6 +49,7 @@ vi.mock("../services/images/heic.js", () => ({
 }));
 
 import { App } from "../App";
+import { createUserProfile, getUserProfile, signOutUser } from "../services/firebase";
 import { addUserMessage, requestChatReply } from "../store/chatSlice";
 import { store } from "../store/store";
 
@@ -112,5 +114,16 @@ describe("the signed-in user's email status", () => {
     auth.households.carol = "home-1";
     await act(() => auth.change({ uid: "carol", emailVerified }));
     await waitFor(() => expect(store.getState().auth.user).toMatchObject({ uid: "carol", emailVerified }));
+  });
+});
+
+describe("an account with no profile", () => {
+  it("gets one instead of being signed out", async () => {
+    render(<App />);
+    await act(() => auth.change(null));
+    getUserProfile.mockResolvedValueOnce(null);
+    await signIn("dave", null);
+    expect(createUserProfile).toHaveBeenCalledWith({ uid: "dave" }, {});
+    expect(signOutUser).not.toHaveBeenCalled();
   });
 });

@@ -25,6 +25,7 @@ import { ErrorScreen } from "./components/ErrorScreen";
 import { store } from "./store/store";
 import { SkeletonScreen } from "./components/SkeletonScreen";
 import {
+  createUserProfile,
   getUserProfile,
   ensureDueSoonNotification,
   observeAuthState,
@@ -34,7 +35,6 @@ import {
   observeMeterReadings,
   observeNotifications,
   observeTasks,
-  signOutUser,
 } from "./services/firebase";
 import { setAuthError, setAuthLoading, setAuthUser } from "./store/authSlice";
 import {
@@ -186,18 +186,13 @@ function AppContent() {
         }
         currentUid = user.uid;
         try {
-          const profile = await getUserProfile(user.uid);
+          let profile = await getUserProfile(user.uid);
           if (currentUid !== user.uid) return;
+          // A sign-up that never saved its profile is repaired here.
           if (!profile) {
-            await signOutUser();
-            if (currentUid === user.uid) {
-              dispatch(
-                setAuthError(
-                  "No account profile was found. You have been signed out.",
-                ),
-              );
-            }
-            return;
+            await createUserProfile(user, {});
+            profile = await getUserProfile(user.uid);
+            if (currentUid !== user.uid) return;
           }
           dispatch(
             setAuthUser({

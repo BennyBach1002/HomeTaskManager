@@ -23,6 +23,7 @@ vi.mock("firebase/auth", () => ({
     user: { uid: "new-user", email },
   })),
   updateProfile: vi.fn(),
+  onAuthStateChanged: vi.fn(),
   signOut: vi.fn(),
 }));
 vi.mock("firebase/storage", () => ({}));
@@ -30,8 +31,8 @@ vi.mock("../client", () => ({ auth: { currentUser: { uid: "u1" } }, db: {}, stor
 const disablePush = vi.hoisted(() => vi.fn());
 vi.mock("../push", () => ({ disablePush }));
 
-import { signOut } from "firebase/auth";
-import { registerWithEmail, signOutUser } from "../auth";
+import { onAuthStateChanged, signOut, updateProfile } from "firebase/auth";
+import { observeAuthState, registerWithEmail, signOutUser } from "../auth";
 
 describe("signOutUser", () => {
   it("removes this device's alerts before signing out", async () => {
@@ -82,5 +83,29 @@ describe("registerWithEmail", () => {
 
     expect(writes.filter((write) => write.path.startsWith("households/"))).toEqual([]);
     expect(writes[0].data).toMatchObject({ householdId: null, role: "member" });
+  });
+});
+
+describe("observeAuthState during sign-up", () => {
+  it("announces the new account only after its profile is written", async () => {
+    writes.splice(0);
+    let finishName;
+    updateProfile.mockImplementationOnce(() => new Promise((resolve) => (finishName = resolve)));
+    const seen = [];
+    observeAuthState(() => seen.push(writes.length));
+    const announce = onAuthStateChanged.mock.calls.at(-1)[1];
+
+    const done = registerWithEmail({
+      displayName: "New Person",
+      email: "new@example.com",
+      password: "secret1",
+    });
+    const announced = announce({ uid: "u1" });
+    await vi.waitFor(() => expect(finishName).toBeDefined());
+    expect(seen).toEqual([]);
+
+    finishName();
+    await Promise.all([done, announced]);
+    expect(seen).toEqual([1]);
   });
 });
