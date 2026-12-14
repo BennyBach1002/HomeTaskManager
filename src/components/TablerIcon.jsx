@@ -34,7 +34,6 @@ const iconClasses = {
   eye: "icon-[tabler--eye]",
   file: "icon-[tabler--file]",
   flame: "icon-[tabler--flame]",
-  fingerprint: "icon-[tabler--fingerprint]",
   history: "icon-[tabler--history]",
   home: "icon-[tabler--home]",
   "home-2": "icon-[tabler--home-2]",

@@ -44,7 +44,7 @@ function NotificationBell() {
   return (
     <div className="relative shrink-0" ref={rootRef}>
       <button
-        className="btn btn-circle btn-ghost relative size-11"
+        className="btn btn-circle btn-text relative size-11"
         type="button"
         aria-label={
           unreadCount

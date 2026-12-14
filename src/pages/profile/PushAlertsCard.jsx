@@ -39,7 +39,7 @@ function PushAlertsCard() {
   };
 
   return (
-    <section className="card bg-base-100 shadow-sm">
+    <section className="card card-hover bg-base-100">
       <div className="card-body gap-3 p-4">
         <label className="flex items-center justify-between gap-3">
           <span className="min-w-0">

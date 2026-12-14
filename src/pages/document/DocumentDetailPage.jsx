@@ -128,7 +128,7 @@ function DocumentDetailPage() {
     <div className="flex items-center gap-3 py-2">
       <Link
         to="/documents"
-        className="btn btn-circle btn-ghost btn-sm"
+        className="btn btn-circle btn-text btn-sm"
         aria-label={t("Back")}
       >
         <TablerIcon icon="arrow-left" className="size-5" />

@@ -206,7 +206,7 @@ export function FamilyStatusCard() {
   }
 
   return (
-    <section className="card mt-4 bg-base-100 shadow-sm">
+    <section className="card card-hover bg-base-100">
       <div className="card-body gap-4 p-4">
         <h2 className="card-title text-base">{t("Family status")}</h2>
         {saveFailed && (

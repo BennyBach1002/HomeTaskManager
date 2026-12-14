@@ -19,7 +19,7 @@ export function ConfirmDialog({
         <p className="text-sm text-base-content/70">{message}</p>
         {children}
         <div className="flex justify-end gap-3 pt-2">
-          <button type="button" className="btn btn-ghost" onClick={onCancel}>
+          <button type="button" className="btn btn-text" onClick={onCancel}>
             {cancelLabel ?? t("Cancel")}
           </button>
           <button type="button" className="btn btn-error" onClick={onConfirm}>

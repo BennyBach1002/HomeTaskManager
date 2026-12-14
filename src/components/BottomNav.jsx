@@ -20,7 +20,7 @@ function BottomNav() {
     ? navItems
     : navItems.filter((item) => !item.householdOnly);
   return (
-    <div className="z-10 w-full shrink-0 touch-pan-x overscroll-none bg-base-100/80 px-3 pb-[calc(14px+env(safe-area-inset-bottom,0px))] pt-2 backdrop-blur-sm">
+    <div className="z-10 w-full shrink-0 touch-pan-x overscroll-none border-t border-base-content/10 bg-base-100/80 px-3 pb-[calc(14px+env(safe-area-inset-bottom,0px))] pt-2 backdrop-blur-sm">
       <nav
         className={`mx-auto grid w-full max-w-[1920px] px-1.5 overscroll-none ${householdId ? "grid-cols-5" : "grid-cols-2"}`}
         aria-label={t("Main navigation")}

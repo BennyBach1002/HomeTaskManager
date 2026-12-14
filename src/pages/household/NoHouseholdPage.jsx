@@ -171,7 +171,7 @@ function NoHouseholdPage() {
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  className="btn btn-ghost"
+                  className="btn btn-text"
                   onClick={closeCard}
                   disabled={joining}
                 >

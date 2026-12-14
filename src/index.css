@@ -21,10 +21,123 @@
   font-family: "Amaranth";
 }
 
-/* The built-in black theme puts cream text on its violet fill at 4.4:1.
-   White passes at 4.7:1. */
+/* Apple-style light and dark themes; see DESIGN.md. base-100 is the card
+   surface and base-200 the page behind it. Plain CSS because the built-in
+   themes win over a same-named flyonui/theme block. */
+:root[data-theme="light"],
+body[data-theme="light"] {
+  --color-primary: #0066cc;
+  --color-primary-content: #ffffff;
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f5f7;
+  --color-base-300: #e0e0e0;
+  --color-base-content: #1d1d1f;
+}
+
+:root[data-theme="black"],
 body[data-theme="black"] {
-  --color-primary-content: oklch(100% 0 0);
+  --color-primary: #0066cc;
+  --color-primary-content: #ffffff;
+  --color-base-100: #272729;
+  --color-base-200: #000000;
+  --color-base-300: #3a3a3c;
+  --color-base-content: #f5f5f7;
+}
+
+/* Action Blue is too dim for text on dark tiles; Apple uses Sky Link Blue. */
+:root[data-theme="black"],
+body[data-theme="black"] {
+  --color-primary-readable: #2997ff;
+}
+
+body[data-theme="black"] .badge-soft.badge-primary,
+body[data-theme="black"] .text-primary {
+  color: var(--color-primary-readable);
+}
+
+/* Shape and depth for every theme: pill actions, 18px cards, flat surfaces. */
+:root,
+body[data-theme] {
+  --radius-selector: 9999px;
+  --radius-field: 0.6875rem;
+  --radius-box: 1.125rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@layer components {
+  .card {
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  }
+}
+
+/* Unlayered so these beat the utility classes already on cards and buttons. */
+.card {
+  box-shadow: none;
+}
+
+/* Mouse only, and still for people who ask for reduced motion. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card-hover {
+    transition:
+      translate 0.2s ease-out,
+      border-color 0.2s ease-out;
+  }
+
+  .card-hover:hover {
+    translate: 0 -2px;
+    border-color: color-mix(in oklab, var(--color-primary) 40%, transparent);
+  }
+}
+
+.btn:not(.join-item) {
+  border-radius: 9999px;
+}
+
+.btn {
+  box-shadow: none;
+}
+
+/* Segmented controls: round the outer ends only. */
+.join {
+  --radius-field: 9999px;
+}
+
+/* iOS-style tickbox: a 22px circle with a thin grey ring, filled when ticked. */
+.checkbox {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 9999px;
+  border-width: 1.5px;
+  box-shadow: none;
+}
+
+.checkbox:not(:checked, :indeterminate) {
+  border-color: color-mix(in oklab, var(--color-base-content) 30%, transparent);
+}
+
+/* Cards and rows that act as buttons keep their shape but press the same way. */
+button:active:not(:disabled),
+[role="button"]:active,
+a.btn:active {
+  scale: 0.95;
+}
+
+h1,
+h2,
+.card-title {
+  letter-spacing: -0.02em;
+}
+
+@media (pointer: coarse) {
+  .btn {
+    min-height: 2.75rem;
+  }
+  .btn-circle,
+  .btn-square {
+    min-width: 2.75rem;
+  }
 }
 
 /* Small primary-colored text on a base surface needs more contrast than the
@@ -74,9 +187,15 @@ body {
 }
 
 @theme {
+  /* -apple-system is SF Pro on Apple devices; Inter stands in elsewhere. */
   --font-sans:
-    "Inter", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", ui-sans-serif,
-    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans SC", "Microsoft YaHei",
+    "PingFang SC", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --font-weight-bold: 600;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
 }
 
 @layer base {
@@ -120,7 +239,7 @@ body[data-theme="ghibli"] {
 }
 
 :root {
-  font-family: Inter, "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.5;
   font-weight: 400;
   font-synthesis: none;

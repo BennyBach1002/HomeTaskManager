@@ -19,14 +19,14 @@ const themeOptions = [
     label: "Light",
     description: "Bright and clear",
     icon: "sun",
-    colors: ["bg-white", "bg-slate-100", "bg-violet-500"],
+    colors: ["bg-white", "bg-[#f5f5f7]", "bg-[#0066cc]"],
   },
   {
     id: "black",
     label: "Black",
     description: "Dark and focused",
     icon: "moon",
-    colors: ["bg-neutral-950", "bg-neutral-800", "bg-violet-500"],
+    colors: ["bg-black", "bg-[#272729]", "bg-[#2997ff]"],
   },
   {
     id: "dark",
@@ -104,15 +104,15 @@ function ProfilePage() {
       <div className="flex min-w-0 items-center gap-3">
         <Link
           to="/"
-          className="btn btn-circle btn-ghost btn-sm"
+          className="btn btn-circle btn-text btn-sm"
           aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />
         </Link>
         <div className="min-w-0">
-          <div className="text-lg font-bold text-base-content">
+          <h1 className="text-2xl font-bold text-base-content">
             {t("Profile")}
-          </div>
+          </h1>
           <div className="text-sm text-base-content/60">
             {t("Account and app settings")}
           </div>
@@ -160,8 +160,8 @@ function ProfilePage() {
 
   return (
     <AppLayout header={header} contentClassName="profile-screen">
-      <div className="flex flex-col gap-4 pb-4">
-        <section className="card bg-base-100 shadow-sm">
+      <div className="flex flex-col gap-3">
+        <section className="card card-hover bg-base-100">
           <div className="card-body flex-row items-center gap-4 p-4">
             <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-2xl font-semibold text-primary">
               {user?.profilePicture ? (
@@ -175,9 +175,9 @@ function ProfilePage() {
               )}
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-xl font-bold text-base-content">
+              <h2 className="truncate text-xl font-bold text-base-content">
                 {displayName}
-              </h1>
+              </h2>
               <p className="truncate text-sm text-base-content/70">
                 {user?.email || t("No email address")}
               </p>
@@ -214,7 +214,7 @@ function ProfilePage() {
           <EmailVerificationPanel />
         </section>
 
-        <section className="card bg-base-100 shadow-sm">
+        <section className="card card-hover bg-base-100">
           <div className="card-body gap-4 p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -303,7 +303,7 @@ function ProfilePage() {
           </div>
         </section>
 
-        <section className="card bg-base-100 shadow-sm">
+        <section className="card card-hover bg-base-100">
           <div className="card-body gap-3 p-4">
             <label className="flex flex-col gap-1.5 text-sm font-medium text-base-content">
               <span>{t("Language")}</span>
@@ -324,7 +324,7 @@ function ProfilePage() {
 
         {user?.householdId && <PushAlertsCard />}
 
-        <section className="card bg-base-100 shadow-sm">
+        <section className="card card-hover bg-base-100">
           <div className="card-body gap-0 p-2">
             {signOutError && (
               <Alert type="error" message={signOutError} className="mb-2" />

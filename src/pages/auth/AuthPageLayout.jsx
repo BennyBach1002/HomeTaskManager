@@ -9,7 +9,7 @@ function AuthPageLayout({ title, description, children, footer }) {
     // and still lets tall content scroll without clipping its top.
     <div
       data-app-scroll-region
-      className="h-dvh w-full overflow-x-hidden overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]"
+      className="h-dvh w-full bg-base-200 overflow-x-hidden overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]"
     >
       <div className="flex min-h-full w-full justify-center px-3 py-6 sm:px-6">
         <main className="my-auto w-full max-w-lg">
@@ -28,7 +28,7 @@ function AuthPageLayout({ title, description, children, footer }) {
           </section>
 
           <section
-            className="card border border-base-content/10 bg-base-100 shadow-lg"
+            className="card border border-base-content/10 bg-base-100"
             aria-label={title}
           >
             <div className="card-body gap-4 p-5 sm:p-7">

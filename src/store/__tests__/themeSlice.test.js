@@ -10,9 +10,9 @@ describe("theme slice", () => {
   beforeEach(() => window.localStorage.clear());
   afterEach(() => vi.restoreAllMocks());
 
-  it("defaults to the black theme", async () => {
+  it("defaults to the light theme", async () => {
     const { themeReducer: reducer } = await loadSlice();
-    expect(reducer(undefined, { type: "@@init" }).mode).toBe("black");
+    expect(reducer(undefined, { type: "@@init" }).mode).toBe("light");
   });
 
   it("restores a saved, valid theme", async () => {
@@ -24,16 +24,16 @@ describe("theme slice", () => {
   it("ignores an unknown saved theme", async () => {
     window.localStorage.setItem("app-theme", "neon");
     const { themeReducer: reducer } = await loadSlice();
-    expect(reducer(undefined, { type: "@@init" }).mode).toBe("black");
+    expect(reducer(undefined, { type: "@@init" }).mode).toBe("light");
   });
 
-  it("falls back to black when storage throws", async () => {
+  it("falls back to light when storage throws", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { themeReducer: reducer } = await loadSlice();
-    expect(reducer(undefined, { type: "@@init" }).mode).toBe("black");
+    expect(reducer(undefined, { type: "@@init" }).mode).toBe("light");
     expect(errorSpy).toHaveBeenCalled();
   });
 

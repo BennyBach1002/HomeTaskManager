@@ -80,7 +80,7 @@ function PasswordField({ id, label, value, onChange, visible, onToggle, disabled
           required
         />
         <button
-          className="btn btn-ghost btn-circle btn-sm absolute right-1"
+          className="btn btn-text btn-circle btn-sm absolute right-1"
           type="button"
           disabled={disabled}
           aria-label={visible ? t("Hide password") : t("Show password")}

@@ -94,7 +94,7 @@ function SortBar({ value, onChange, options }) {
         <button
           key={option}
           type="button"
-          className={`btn btn-sm ${value === option ? "btn-primary" : "btn-ghost"}`}
+          className={`btn btn-sm ${value === option ? "btn-primary" : "btn-text"}`}
           aria-pressed={value === option}
           onClick={() => onChange(option)}
         >
@@ -188,7 +188,7 @@ function MyTasksPage() {
       <div className="flex min-w-0 items-center gap-3">
         <Link
           to="/"
-          className="btn btn-circle btn-ghost btn-sm"
+          className="btn btn-circle btn-text btn-sm"
           aria-label={t("Back")}
         >
           <TablerIcon icon="arrow-left" className="size-5" />
