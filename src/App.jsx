@@ -155,8 +155,8 @@ function AppContent() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.body.dataset.theme = theme;
-    document.documentElement.style.backgroundColor = "var(--color-base-100)";
-    document.body.style.backgroundColor = "var(--color-base-100)";
+    document.documentElement.style.backgroundColor = "var(--color-base-200)";
+    document.body.style.backgroundColor = "var(--color-base-200)";
     document.body.style.color = "var(--color-base-content)";
     try {
       window.localStorage.setItem("app-theme", theme);
@@ -168,8 +168,8 @@ function AppContent() {
       ?.setAttribute(
         "content",
         getComputedStyle(document.documentElement)
-          .getPropertyValue("--color-base-100")
-          .trim() || "#ffffff",
+          .getPropertyValue("--color-base-200")
+          .trim() || "#f5f5f7",
       );
   }, [theme]);
 
