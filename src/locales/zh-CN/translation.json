@@ -641,5 +641,7 @@
   "limit.photos": "每个文档最多 {{max}} 张照片。",
   "limit.photoSize": "每张照片必须小于 10 MB。",
   "limit.joinDenied": "Firebase 拒绝了加入请求。该家庭可能已有 {{max}} 名成员。请联系管理员。",
-  "Verify your email before joining.": "加入前请先验证邮箱。"
+  "Verify your email before joining.": "加入前请先验证邮箱。",
+  "A family member is home": "有家人到家了",
+  "A family member left home": "有家人离家了"
 }

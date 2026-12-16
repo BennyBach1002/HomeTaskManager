@@ -15,6 +15,16 @@ export const TITLES = {
     vi: "Công việc sẽ đến hạn trong vòng 24 giờ",
     "zh-CN": "任务将在 24 小时内到期",
   },
+  member_home: {
+    en: "A family member is home",
+    vi: "Một thành viên đã về nhà",
+    "zh-CN": "有家人到家了",
+  },
+  member_left: {
+    en: "A family member left home",
+    vi: "Một thành viên đã rời nhà",
+    "zh-CN": "有家人离家了",
+  },
   task_completed: {
     en: "Task completed",
     vi: "Công việc đã hoàn thành",

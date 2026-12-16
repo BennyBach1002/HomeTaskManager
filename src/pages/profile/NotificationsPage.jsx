@@ -102,7 +102,7 @@ function NotificationsPage() {
               {notifications.map((notification) => (
                 <li key={notification.id}>
                   <Link
-                    to={`/tasks/${notification.taskId}`}
+                    to={notification.taskId ? `/tasks/${notification.taskId}` : "/"}
                     className={`flex items-start gap-3 border-b border-base-content/5 p-4 text-left no-underline transition hover:bg-base-200/60 ${notification.read ? "" : "bg-primary/5"}`}
                     onClick={() => {
                       if (!notification.read) {

@@ -25,7 +25,11 @@ function mapNotification(snapshot) {
         ? "check"
         : data.type === "task_taken"
           ? "user-plus"
-          : "user-circle";
+          : data.type === "member_home"
+            ? "home"
+            : data.type === "member_left"
+              ? "door-exit"
+              : "user-circle";
   return {
     id: snapshot.id,
     ...data,
