@@ -83,4 +83,4 @@ export {
   MAX_TASKS,
 } from "./constants";
 
-export { getPushState, enablePush, disablePush } from "./push";
+export { getPushState, enablePush, disablePush, refreshPush } from "./push";

@@ -12,6 +12,7 @@ vi.mock("../services/firebase", () => ({
   }),
   getUserProfile: vi.fn((uid) => auth.profile(uid)),
   ensureDueSoonNotification: vi.fn(),
+  refreshPush: vi.fn(async () => {}),
   observeExpenses: vi.fn(() => () => {}),
   observeHouseholdMembers: vi.fn(() => () => {}),
   observeMeterReadings: vi.fn(() => () => {}),
