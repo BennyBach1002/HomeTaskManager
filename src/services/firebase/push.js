@@ -58,6 +58,43 @@ export function getPushState(uid) {
   return Notification.permission === "granted" && readRegistration()?.uid === uid ? "on" : "off";
 }
 
+async function saveToken(uid, token, locale) {
+  const id = await hashToken(token);
+  await withTimeout(
+    setDoc(doc(db, "users", uid, "pushTokens", id), {
+      token,
+      locale,
+      updatedAt: serverTimestamp(),
+    }),
+  );
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid, id }));
+}
+
+// A token or the app language can change while alerts stay on, so a device with
+// alerts on saves both again. It never asks for permission.
+export async function refreshPush(uid, locale) {
+  if (getPushState(uid) !== "on") return;
+  try {
+    const { getMessaging, getToken, isSupported } = await import("firebase/messaging");
+    if (!(await isSupported())) return;
+
+    await navigator.serviceWorker.register(SERVICE_WORKER_URL);
+    const token = await getToken(getMessaging(firebaseApp), {
+      vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
+      serviceWorkerRegistration: await navigator.serviceWorker.ready,
+    });
+    // Alerts may have been turned off while the token was loading.
+    const saved = readRegistration();
+    if (saved?.uid !== uid) return;
+    await saveToken(uid, token, locale);
+    const { id } = readRegistration();
+    if (saved.id !== id) await withTimeout(deleteDoc(doc(db, "users", uid, "pushTokens", saved.id)));
+  } catch (err) {
+    logError("refreshPush", err);
+    throw err;
+  }
+}
+
 // Call straight from a tap: iOS ignores a permission request made after an await.
 export async function enablePush(uid, locale) {
   try {
@@ -71,15 +108,7 @@ export async function enablePush(uid, locale) {
       vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
       serviceWorkerRegistration: await navigator.serviceWorker.ready,
     });
-    const id = await hashToken(token);
-    await withTimeout(
-      setDoc(doc(db, "users", uid, "pushTokens", id), {
-        token,
-        locale,
-        updatedAt: serverTimestamp(),
-      }),
-    );
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid, id }));
+    await saveToken(uid, token, locale);
     return "on";
   } catch (err) {
     logError("enablePush", err);

@@ -15,7 +15,7 @@ vi.mock("firebase/firestore", () => firestore);
 vi.mock("firebase/messaging", () => messaging);
 vi.mock("../client", () => ({ db: {}, firebaseApp: {} }));
 
-import { disablePush, enablePush, getPushState } from "../push";
+import { disablePush, enablePush, getPushState, refreshPush } from "../push";
 
 const unsubscribe = vi.fn(async () => true);
 const worker = { pushManager: { getSubscription: async () => ({ unsubscribe }) } };
@@ -126,5 +126,38 @@ describe("disablePush", () => {
     await disablePush("u1");
     expect(unsubscribe).not.toHaveBeenCalled();
     expect(firestore.deleteDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe("refreshPush", () => {
+  it("saves the new token and language and drops the old document", async () => {
+    await enablePush("u1", "en");
+    messaging.getToken.mockResolvedValueOnce("new-token");
+    await refreshPush("u1", "vi");
+
+    const [[oldPath], [newPath, saved]] = firestore.setDoc.mock.calls;
+    expect(saved).toMatchObject({ token: "new-token", locale: "vi" });
+    expect(newPath).not.toBe(oldPath);
+    expect(firestore.deleteDoc).toHaveBeenCalledWith(oldPath);
+    expect(getPushState("u1")).toBe("on");
+  });
+
+  it("does nothing on a device with alerts off", async () => {
+    stubBrowser({ permission: "granted" });
+    await refreshPush("u1", "en");
+    expect(messaging.getToken).not.toHaveBeenCalled();
+    expect(firestore.setDoc).not.toHaveBeenCalled();
+  });
+
+  it("stays off when alerts are turned off while it runs", async () => {
+    await enablePush("u1", "en");
+    messaging.getToken.mockImplementationOnce(async () => {
+      await disablePush("u1");
+      return "device-token";
+    });
+    await refreshPush("u1", "en");
+
+    expect(firestore.setDoc).toHaveBeenCalledTimes(1);
+    expect(getPushState("u1")).toBe("off");
   });
 });

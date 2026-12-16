@@ -1,0 +1,80 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from "vitest";
+import en from "../../src/locales/en/translation.json";
+import viLocale from "../../src/locales/vi/translation.json";
+import zhCN from "../../src/locales/zh-CN/translation.json";
+import { sendPush, TITLES } from "../push.js";
+
+const device = (token, locale) => ({
+  data: () => ({ token, locale }),
+  ref: { delete: vi.fn(async () => {}) },
+});
+
+function setup(devices, errors = []) {
+  const get = vi.fn(async () => ({ docs: devices }));
+  const db = { collection: vi.fn(() => ({ get })) };
+  const messaging = {
+    sendEach: vi.fn(async (messages) => ({
+      responses: messages.map((_, index) => ({ error: errors[index] })),
+    })),
+  };
+  const send = (notification) =>
+    sendPush({ db, messaging, userId: "u1", notificationId: "n1", notification });
+  return { db, messaging, send };
+}
+
+const assigned = { type: "task_assigned", taskId: "t1", taskTitle: "Wash dishes" };
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("sendPush", () => {
+  it("sends each device the title in its own language", async () => {
+    const { db, messaging, send } = setup([device("a", "vi"), device("b", "fr")]);
+    await send(assigned);
+
+    expect(db.collection).toHaveBeenCalledWith("users/u1/pushTokens");
+    const [first, second] = messaging.sendEach.mock.calls[0][0];
+    expect(first).toEqual({
+      token: "a",
+      webpush: {
+        notification: { title: TITLES.task_assigned.vi, body: "Wash dishes" },
+        data: { taskId: "t1", notificationId: "n1" },
+      },
+    });
+    expect(second.webpush.notification.title).toBe("Task assigned to you");
+  });
+
+  it.each(["task_taken", "something_else", undefined])("sends nothing for %s", async (type) => {
+    const { messaging, send } = setup([device("a", "en")]);
+    await send({ ...assigned, type });
+    expect(messaging.sendEach).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing to a user with no device", async () => {
+    const { messaging, send } = setup([]);
+    await send(assigned);
+    expect(messaging.sendEach).not.toHaveBeenCalled();
+  });
+
+  it("deletes dead tokens and keeps the others", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const devices = [device("ok", "en"), device("gone", "en"), device("busy", "en")];
+    const { send } = setup(devices, [
+      undefined,
+      { code: "messaging/registration-token-not-registered" },
+      { code: "messaging/internal-error" },
+    ]);
+    await send(assigned);
+
+    expect(devices.map(({ ref }) => ref.delete.mock.calls.length)).toEqual([0, 1, 0]);
+  });
+});
+
+it("uses the same titles as the app", () => {
+  const locales = { en, vi: viLocale, "zh-CN": zhCN };
+  for (const titles of Object.values(TITLES)) {
+    for (const [locale, title] of Object.entries(titles)) {
+      expect(title).toBe(locales[locale][titles.en] ?? titles.en);
+    }
+  }
+});

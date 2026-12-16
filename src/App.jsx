@@ -28,6 +28,7 @@ import {
   createUserProfile,
   getUserProfile,
   ensureDueSoonNotification,
+  refreshPush,
   observeAuthState,
   observeDocuments,
   observeExpenses,
@@ -149,6 +150,7 @@ function HomeRoute() {
 }
 
 function AppContent() {
+  const { i18n } = useTranslation();
   const dispatch = useDispatch();
   const theme = useSelector((state) => state.theme.mode);
 
@@ -318,6 +320,15 @@ function AppContent() {
       (err) => dispatch(setNotificationsError(err.message)),
     );
   }, [userId, dispatch]);
+
+  // Keep this device's alert token and language current.
+  const language = i18n.resolvedLanguage || "en";
+  useEffect(() => {
+    if (!userId) return;
+    refreshPush(userId, language).catch((err) => {
+      console.error("Could not refresh phone alerts:", err);
+    });
+  }, [userId, language]);
 
   // Create a single in-app reminder when one of the user's tasks enters its
   // 24-hour due window. This check runs while the app is open.

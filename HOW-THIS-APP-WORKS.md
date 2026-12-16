@@ -315,7 +315,9 @@ A due-soon reminder comes from the browser. Every 15 minutes, while the app is o
 
 `observeNotifications` shows the newest 15 and deletes older ones from the browser. The `task_completed` type has an icon and a text, but nothing creates it.
 
-Phone alerts can be turned on per device, under Profile, once the account is in a household. [push.js](src/services/firebase/push.js) asks for permission, registers [firebase-messaging-sw.js](public/firebase-messaging-sw.js), gets a web push token with `VITE_FIREBASE_VAPID_KEY`, and saves it at `users/{uid}/pushTokens/{hash}`. Turning the switch off or signing out unsubscribes the device and deletes that document. An iPhone must open the app from the Home Screen first. **Nothing in the app sends an alert yet.** Only a test message from the Firebase console arrives. The rest is planned in [docs/notifications-plan.md](docs/notifications-plan.md).
+Phone alerts can be turned on per device, under Profile, once the account is in a household. [push.js](src/services/firebase/push.js) asks for permission, registers [firebase-messaging-sw.js](public/firebase-messaging-sw.js), gets a web push token with `VITE_FIREBASE_VAPID_KEY`, and saves it at `users/{uid}/pushTokens/{hash}`. Turning the switch off or signing out unsubscribes the device and deletes that document. An iPhone must open the app from the Home Screen first. A device with alerts on saves its token and language again when the app starts or the language changes (`refreshPush`).
+
+The Cloud Function `sendNotificationPush` ([functions/index.js](functions/index.js)) sends each new inbox item to all of that user's devices, in each device's language, and deletes tokens that Firebase reports as dead. `task_taken` is not sent. Its titles are a copy of the app's, in [functions/push.js](functions/push.js). Deploy it with `firebase deploy --only functions --project <project id>`, which needs the Blaze plan. **It is not deployed yet**, so until then only a test message from the Firebase console arrives. The rest is planned in [docs/notifications-plan.md](docs/notifications-plan.md).
 
 ### Documents
 
