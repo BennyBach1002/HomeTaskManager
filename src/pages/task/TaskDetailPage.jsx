@@ -46,7 +46,7 @@ const getDueNote = (task, status, locale, t) => {
     : t("Due {{date}}", { date: relativeDate });
 };
 
-function PersonRow({ label, person, name, isEmpty = false }) {
+function PersonRow({ label, person, name, isEmpty = false, children }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-base-200/50 p-3">
       <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-base-200 text-base-content/50">
@@ -60,17 +60,19 @@ function PersonRow({ label, person, name, isEmpty = false }) {
           <TablerIcon icon="user-circle" className="size-full p-1" />
         )}
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <span className="block text-xs text-base-content/60">{label}</span>
-        <strong
-          className={
-            isEmpty
-              ? "font-medium text-base-content/60"
-              : "font-semibold text-base-content"
-          }
-        >
-          {name}
-        </strong>
+        {children ?? (
+          <strong
+            className={
+              isEmpty
+                ? "font-medium text-base-content/60"
+                : "font-semibold text-base-content"
+            }
+          >
+            {name}
+          </strong>
+        )}
       </div>
     </div>
   );
@@ -100,6 +102,7 @@ function TaskDetailPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const getPerson = useMemberLookup();
+  const members = useSelector((state) => state.members.byId);
 
   const personName = (id, fallback) => {
     if (!id) return fallback;
@@ -388,7 +391,29 @@ function TaskDetailPage() {
                   person={getPerson(task.assignedTo)}
                   name={assigneeName}
                   isEmpty={!task.assignedTo}
-                />
+                >
+                  {userIsAdmin && !isDone ? (
+                    <select
+                      className="select select-bordered select-sm w-full"
+                      aria-label={t("Assigned to")}
+                      value={task.assignedTo ?? ""}
+                      onChange={(event) =>
+                        applyUpdate({ assignedTo: event.target.value || null })
+                      }
+                    >
+                      <option value="">{t("Unassigned")}</option>
+                      {/* A removed member can still be named on the task. */}
+                      {task.assignedTo && !members[task.assignedTo] && (
+                        <option value={task.assignedTo}>{assigneeName}</option>
+                      )}
+                      {Object.keys(members).map((id) => (
+                        <option key={id} value={id}>
+                          {personName(id)}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
+                </PersonRow>
               </div>
 
               <div className="space-y-2">

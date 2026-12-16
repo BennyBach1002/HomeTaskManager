@@ -130,7 +130,7 @@ An admin removes another member on `/household-members`. The remove button opens
 
 What removal leaves behind:
 
-- Their tasks keep `assignedTo`. A task they had taken still shows as taken, with "Assigned member" in place of a name. On the task page nobody can release or complete it. An admin can unassign it in the chat or delete it.
+- Their tasks keep `assignedTo`. A task they had taken still shows as taken, with "Assigned member" in place of a name. On the task page nobody can release or complete it. An admin can reassign or unassign it on the task page or in the chat, or delete it.
 - Finance leaves out the payer name and Documents hides the responsible member when the id is not in the member list. Notifications show no member names.
 - The removed person's open tab keeps the old `householdId` and role until a reload. Its listeners stay on the old household. Under the repo's open rules they keep receiving its data, and the tab can still write to it. Chat and scan answer 403, because they read `users/{uid}` on every request. The Aqara routes answer 503 `no-household` for the same reason. After a reload they see the no-household screen.
 
