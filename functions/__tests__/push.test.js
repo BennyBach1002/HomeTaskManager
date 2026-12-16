@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "../../src/locales/en/translation.json";
 import viLocale from "../../src/locales/vi/translation.json";
 import zhCN from "../../src/locales/zh-CN/translation.json";
-import { sendPush, TITLES } from "../push.js";
+import { sendPending, sendPush, TITLES } from "../push.js";
 
 const device = (token, locale) => ({
   data: () => ({ token, locale }),
@@ -67,6 +67,53 @@ describe("sendPush", () => {
     await send(assigned);
 
     expect(devices.map(({ ref }) => ref.delete.mock.calls.length)).toEqual([0, 1, 0]);
+  });
+});
+
+describe("sendPending", () => {
+  const item = (id, data) => ({
+    id,
+    data: () => ({ ...assigned, ...data }),
+    ref: { parent: { parent: { id: "u1" } }, update: vi.fn(async () => {}) },
+  });
+
+  function run(items, sendEach) {
+    const where = vi.fn(() => ({ get: async () => ({ docs: items }) }));
+    const db = {
+      collectionGroup: vi.fn(() => ({ where })),
+      collection: () => ({ get: async () => ({ docs: [device("a", "en")] }) }),
+    };
+    const messaging = {
+      sendEach: vi.fn(sendEach ?? (async () => ({ responses: [{}] }))),
+    };
+    return { db, where, messaging, done: sendPending({ db, messaging, now: 600_000 }) };
+  }
+
+  it("sends each new item once and marks it", async () => {
+    const fresh = item("n1");
+    const sent = item("n2", { pushed: true });
+    const { db, where, messaging, done } = run([fresh, sent]);
+    await done;
+
+    expect(db.collectionGroup).toHaveBeenCalledWith("notifications");
+    expect(where).toHaveBeenCalledWith("createdAt", ">", new Date(0));
+    expect(messaging.sendEach).toHaveBeenCalledTimes(1);
+    expect(fresh.ref.update).toHaveBeenCalledWith({ pushed: true });
+    expect(sent.ref.update).not.toHaveBeenCalled();
+  });
+
+  it("leaves a failed item for the next run and still sends the others", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const failing = item("n1");
+    const working = item("n2");
+    const { done } = run([failing, working], async ([message]) => {
+      if (message.webpush.data.notificationId === "n1") throw new Error("offline");
+      return { responses: [{}] };
+    });
+    await done;
+
+    expect(failing.ref.update).not.toHaveBeenCalled();
+    expect(working.ref.update).toHaveBeenCalledWith({ pushed: true });
   });
 });
 
