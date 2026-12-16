@@ -106,5 +106,7 @@
   "limit.photoSize": "Each photo must be smaller than 10 MB.",
   "limit.joinDenied": "Firebase denied joining. The household may already have {{max}} members. Ask your admin.",
   "Verify your email before joining.": "Verify your email before joining.",
-  "Verify email": "Verify email"
+  "Verify email": "Verify email",
+  "A family member is home": "A family member is home",
+  "A family member left home": "A family member left home"
 }

@@ -3,6 +3,8 @@ const notificationTitleKeys = {
   task_taken: "You took this task",
   task_due_soon: "Task due within 24 hours",
   task_completed: "Task completed",
+  member_home: "A family member is home",
+  member_left: "A family member left home",
 };
 
 export function getNotificationTitle(notification, t) {

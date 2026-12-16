@@ -641,5 +641,7 @@
   "limit.photos": "Mỗi tài liệu có tối đa {{max}} ảnh.",
   "limit.photoSize": "Mỗi ảnh phải nhỏ hơn 10 MB.",
   "limit.joinDenied": "Firebase đã từ chối việc tham gia. Gia đình có thể đã đủ {{max}} thành viên. Hãy hỏi quản trị viên.",
-  "Verify your email before joining.": "Hãy xác minh email trước khi tham gia."
+  "Verify your email before joining.": "Hãy xác minh email trước khi tham gia.",
+  "A family member is home": "Một thành viên đã về nhà",
+  "A family member left home": "Một thành viên đã rời nhà"
 }

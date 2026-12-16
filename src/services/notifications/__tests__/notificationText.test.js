@@ -9,6 +9,8 @@ describe("getNotificationTitle", () => {
     expect(getNotificationTitle({ type: "task_taken" }, t)).toBe("t:You took this task");
     expect(getNotificationTitle({ type: "task_due_soon" }, t)).toBe("t:Task due within 24 hours");
     expect(getNotificationTitle({ type: "task_completed" }, t)).toBe("t:Task completed");
+    expect(getNotificationTitle({ type: "member_home" }, t)).toBe("t:A family member is home");
+    expect(getNotificationTitle({ type: "member_left" }, t)).toBe("t:A family member left home");
   });
 
   it("translates legacy notifications by their stored title", () => {
