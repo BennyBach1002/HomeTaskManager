@@ -1,24 +1,14 @@
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
-import { sendPush } from "./push.js";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { sendPending } from "./push.js";
 
 initializeApp();
 
-export const sendNotificationPush = onDocumentCreated(
-  {
-    document: "users/{userId}/notifications/{notificationId}",
-    // Must be allowed by the Firestore location. Check it before deploying.
-    region: "asia-southeast1",
-    maxInstances: 5,
-  },
-  (event) =>
-    sendPush({
-      db: getFirestore(),
-      messaging: getMessaging(),
-      userId: event.params.userId,
-      notificationId: event.params.notificationId,
-      notification: event.data?.data(),
-    }),
+// A timer, not a database trigger: Firebase cannot trigger functions from a
+// database in asia-southeast3.
+export const sendPendingPushes = onSchedule(
+  { schedule: "every 1 minutes", region: "asia-southeast1", maxInstances: 1 },
+  () => sendPending({ db: getFirestore(), messaging: getMessaging() }),
 );

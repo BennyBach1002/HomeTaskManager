@@ -1,5 +1,6 @@
 {
   "functions": { "source": "functions" },
+  "firestore": { "indexes": "firestore.indexes.json" },
   "emulators": {
     "firestore": { "port": 8189 },
     "storage": { "port": 9299 },

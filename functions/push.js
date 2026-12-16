@@ -65,3 +65,35 @@ export async function sendPush({ db, messaging, userId, notificationId, notifica
     }),
   );
 }
+
+// Older items are given up on, so an outage does not replay days of alerts.
+const LOOKBACK_MS = 10 * 60 * 1000;
+
+export async function sendPending({ db, messaging, now = Date.now() }) {
+  const { docs } = await db
+    .collectionGroup("notifications")
+    .where("createdAt", ">", new Date(now - LOOKBACK_MS))
+    .get();
+
+  const results = await Promise.allSettled(
+    docs
+      .filter((item) => !item.data().pushed)
+      .map(async (item) => {
+        await sendPush({
+          db,
+          messaging,
+          userId: item.ref.parent.parent.id,
+          notificationId: item.id,
+          notification: item.data(),
+        });
+        // Marked after sending: a failure here resends, and the same
+        // notification id replaces the alert. A boolean, because the app puts
+        // every field in Redux, which cannot hold a Timestamp.
+        await item.ref.update({ pushed: true });
+      }),
+  );
+
+  for (const { status, reason } of results) {
+    if (status === "rejected") console.error("Could not send a notification:", reason);
+  }
+}
