@@ -643,5 +643,20 @@
   "limit.joinDenied": "Firebase 拒绝了加入请求。该家庭可能已有 {{max}} 名成员。请联系管理员。",
   "Verify your email before joining.": "加入前请先验证邮箱。",
   "A family member is home": "有家人到家了",
-  "A family member left home": "有家人离家了"
+  "A family member left home": "有家人离家了",
+  "cctv": {
+    "title": "摄像头",
+    "intro": "实时画面在 Hik-Connect 应用中查看。安装应用后，使用绑定摄像头的账号登录。",
+    "ios": "iPhone 版 Hik-Connect",
+    "android": "Android 版 Hik-Connect",
+    "camera": "摄像头 {{n}}",
+    "layout": "布局",
+    "prev": "上一页",
+    "next": "下一页",
+    "unreachable": "无法连接家中的摄像头服务器。",
+    "close": "关闭",
+    "open": "打开{{camera}}",
+    "list": "列表",
+    "twoColumns": "两列"
+  }
 }

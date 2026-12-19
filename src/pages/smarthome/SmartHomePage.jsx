@@ -83,6 +83,13 @@ export function SmartHomePage() {
           </p>
         </div>
       </div>
+      <Link
+        to="/cctv"
+        className="btn btn-circle btn-text btn-sm"
+        aria-label={t("cctv.title")}
+      >
+        <TablerIcon icon="device-cctv" className="size-5" />
+      </Link>
     </div>
   );
 
