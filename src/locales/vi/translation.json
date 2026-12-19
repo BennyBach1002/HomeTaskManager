@@ -643,5 +643,20 @@
   "limit.joinDenied": "Firebase đã từ chối việc tham gia. Gia đình có thể đã đủ {{max}} thành viên. Hãy hỏi quản trị viên.",
   "Verify your email before joining.": "Hãy xác minh email trước khi tham gia.",
   "A family member is home": "Một thành viên đã về nhà",
-  "A family member left home": "Một thành viên đã rời nhà"
+  "A family member left home": "Một thành viên đã rời nhà",
+  "cctv": {
+    "title": "Camera",
+    "intro": "Xem trực tiếp trong ứng dụng Hik-Connect. Cài ứng dụng, rồi đăng nhập bằng tài khoản đã liên kết với camera.",
+    "ios": "Hik-Connect cho iPhone",
+    "android": "Hik-Connect cho Android",
+    "camera": "Camera {{n}}",
+    "layout": "Bố cục",
+    "prev": "Trước",
+    "next": "Sau",
+    "unreachable": "Không kết nối được máy chủ camera ở nhà.",
+    "close": "Đóng",
+    "open": "Mở {{camera}}",
+    "list": "Danh sách",
+    "twoColumns": "Hai cột"
+  }
 }

@@ -19,6 +19,7 @@ import { NotificationsPage } from "./pages/profile/NotificationsPage.jsx";
 import { HouseholdMembersPage } from "./pages/profile/HouseholdMembersPage.jsx";
 import { FinancePage } from "./pages/finance/FinancePage.jsx";
 import { SmartHomePage } from "./pages/smarthome/SmartHomePage.jsx";
+import { CctvPage } from "./pages/cctv/CctvPage.jsx";
 import { ChatPage } from "./pages/chat/ChatPage.jsx";
 import { NoHouseholdPage } from "./pages/household/NoHouseholdPage.jsx";
 import { ErrorScreen } from "./components/ErrorScreen";
@@ -374,6 +375,7 @@ function AppContent() {
             <Route path="/water" element={<MeterPage meter="water" />} />
             <Route path="/finance" element={<FinancePage />} />
             <Route path="/smart-home" element={<SmartHomePage />} />
+            <Route path="/cctv" element={<CctvPage />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/documents" element={<DocumentsPage />} />
             <Route path="/document/:id" element={<DocumentDetailPage />} />

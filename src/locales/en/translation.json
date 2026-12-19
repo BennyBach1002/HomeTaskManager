@@ -108,5 +108,20 @@
   "Verify your email before joining.": "Verify your email before joining.",
   "Verify email": "Verify email",
   "A family member is home": "A family member is home",
-  "A family member left home": "A family member left home"
+  "A family member left home": "A family member left home",
+  "cctv": {
+    "title": "Cameras",
+    "intro": "Live view opens in the Hik-Connect app. Install it, then sign in with the account your cameras are linked to.",
+    "ios": "Hik-Connect for iPhone",
+    "android": "Hik-Connect for Android",
+    "camera": "Camera {{n}}",
+    "layout": "Layout",
+    "prev": "Previous",
+    "next": "Next",
+    "unreachable": "Can't reach the camera server at home.",
+    "close": "Close",
+    "open": "Open {{camera}}",
+    "list": "List",
+    "twoColumns": "Two columns"
+  }
 }
