@@ -10,9 +10,10 @@ import push from "../api/aqara/push.js";
 import switches from "../api/aqara/switches.js";
 import toggle from "../api/aqara/switches/toggle.js";
 
-const ROUTES = {
-  "/api/ChatBot": chat,
-  "/api/ScanDocument": scan,
+// Document scanning runs in its own container (SERVICE=scan); every other route stays in the app.
+const SCAN_ROUTES = { "/api/ScanDocument": scan };
+const CHAT_ROUTES = { "/api/ChatBot": chat };
+const APP_ROUTES = {
   "/api/aqara/push": push,
   "/api/aqara/switches": switches,
   "/api/aqara/switches/toggle": toggle,
@@ -61,12 +62,13 @@ async function serveFile(dist, pathname, res) {
     .pipe(res);
 }
 
-export function createServer(dist = resolve("dist")) {
+export function createServer(dist = resolve("dist"), service = process.env.SERVICE) {
+  const routes = { scan: SCAN_ROUTES, chat: CHAT_ROUTES }[service] ?? APP_ROUTES;
   return http.createServer(async (req, res) => {
     try {
       const { pathname } = new URL(req.url, "http://localhost");
-      if (ROUTES[pathname]) await runFunction(ROUTES[pathname], req, res);
-      else if (pathname.startsWith("/api/")) sendJson(res, 404, { error: "Not found." });
+      if (routes[pathname]) await runFunction(routes[pathname], req, res);
+      else if (service || pathname.startsWith("/api/")) sendJson(res, 404, { error: "Not found." });
       else await serveFile(dist, pathname, res);
     } catch (err) {
       console.error(`[server] ${err.message}`);

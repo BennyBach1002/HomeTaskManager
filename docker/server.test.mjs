@@ -41,3 +41,28 @@ test("unknown API paths are a JSON 404", async () => {
   const res = await fetch(`${base}/api/nope`);
   expect(res.status).toBe(404);
 });
+
+test("the scan service serves only scanning, and the app does not serve it", async () => {
+  const scanner = createServer(dist, "scan");
+  await new Promise((done) => scanner.listen(0, done));
+  const scanBase = `http://localhost:${scanner.address().port}`;
+  const post = async (url) => (await fetch(url, { method: "POST", body: "{}" })).status;
+
+  expect(await post(`${base}/api/ScanDocument`)).toBe(404);
+  expect(await post(`${scanBase}/api/ChatBot`)).toBe(404);
+  expect((await fetch(`${scanBase}/a.js`)).status).toBe(404);
+  expect(await post(`${scanBase}/api/ScanDocument`)).not.toBe(404);
+  scanner.close();
+});
+
+test("the chat service serves only chat, and the app does not serve it", async () => {
+  const chatter = createServer(dist, "chat");
+  await new Promise((done) => chatter.listen(0, done));
+  const chatBase = `http://localhost:${chatter.address().port}`;
+  const post = async (url) => (await fetch(url, { method: "POST", body: "{}" })).status;
+
+  expect(await post(`${base}/api/ChatBot`)).toBe(404);
+  expect(await post(`${chatBase}/api/ScanDocument`)).toBe(404);
+  expect(await post(`${chatBase}/api/ChatBot`)).not.toBe(404);
+  chatter.close();
+});
