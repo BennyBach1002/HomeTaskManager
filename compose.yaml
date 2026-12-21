@@ -8,6 +8,10 @@ services:
     env_file: .env
     # Lets "docker compose down" stop Node at once.
     init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3010').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
 
   # Document scanning: the same image, started as a different service.
   scan:
@@ -20,6 +24,10 @@ services:
       VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY}
       VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID}
     init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3010').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
 
   chat:
     image: homemanager
@@ -30,13 +38,19 @@ services:
       VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY}
       VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID}
     init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3010').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
 
   web:
     image: nginx:alpine
+    restart: unless-stopped
     # Your PC's port 9080 -> nginx's port 80. Only this PC can reach it.
     ports: ["127.0.0.1:9080:80"]
     volumes: ["./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
     depends_on: [app, scan, chat]
+
 secrets:
   env:
     file: .env
