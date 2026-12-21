@@ -1,0 +1,13 @@
+# Keeps these out of the build, so they can never end up in an image.
+**/.env*
+**/*.local
+**/.aqara-session.json
+**/node_modules
+dist
+.git
+.claude
+.verify-main
+.impeccable
+guide-page
+*.log
+*.report.html
