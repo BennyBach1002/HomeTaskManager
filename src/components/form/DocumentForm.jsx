@@ -1,6 +1,7 @@
 import { Alert } from "../Alert";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { useEffect, useRef, useState } from "react";
+import { useServiceDown } from "../../hooks/useServiceDown";
 import {
   isImageFile,
   toDisplayableImages,
@@ -101,6 +102,8 @@ function DocumentForm({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [step, setStep] = useState(1);
+  // Scanning is only offered for a new document.
+  const [scanDown] = useServiceDown(initialValues ? null : "/api/ScanDocument");
   const urlsRef = useRef([]);
   const titleRef = useRef(null);
 
@@ -244,6 +247,9 @@ function DocumentForm({
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             {!initialValues && (
               <div className="space-y-2 sm:col-span-2">
+                {scanDown && (
+                  <Alert type="warning" showIcon message={t("scan.serviceDown")} />
+                )}
                 <DocumentPhotoPicker disabled={scanning} onFiles={handleScan} />
                 {scanning && (
                   <p className="flex items-center gap-2 text-sm" role="status">

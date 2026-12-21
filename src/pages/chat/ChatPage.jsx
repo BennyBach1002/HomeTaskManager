@@ -5,6 +5,7 @@ import { createSelector } from "@reduxjs/toolkit";
 import { getLocale, useTranslation } from "../../i18n.js";
 import { Alert } from "../../components/Alert";
 import { AppLayout } from "../../components/AppLayout";
+import { ErrorCard } from "../../components/ErrorCard";
 import { ChatScanPanel } from "./ChatScanPanel.jsx";
 import { ScanResultCard } from "./ScanResultCard.jsx";
 import { DocumentForm } from "../../components/form/DocumentForm.jsx";
@@ -13,6 +14,7 @@ import { TablerIcon } from "../../components/TablerIcon";
 import { LANGUAGE_NAMES } from "../../data/appPreferences.js";
 import { DOCUMENT_CATEGORY_LABELS } from "../../services/documents/categories.js";
 import { useChatScan } from "../../hooks/useChatScan";
+import { useServiceDown } from "../../hooks/useServiceDown";
 import { useSpeechInput } from "../../hooks/useSpeechInput";
 import { switchTitle } from "../../services/smarthome/rooms";
 import { selectIsAdmin } from "../../store/authSlice.js";
@@ -330,9 +332,14 @@ export function ChatPage() {
   const scan = useChatScan();
   const canAddDocuments = useSelector(selectIsAdmin);
   const members = useSelector(selectHouseholdMembers);
+  const [chatDown, checkChat] = useServiceDown("/api/ChatBot");
+  const [scanDown, checkScan] = useServiceDown("/api/ScanDocument");
   const endRef = useRef(null);
   const sending = status === "sending";
   const awaitingConfirmation = pendingActions.length > 0;
+  // Nothing can be typed or started while chat is down or something else is in progress.
+  const locked =
+    chatDown || sending || awaitingConfirmation || speech.listening || scan.active;
   const visibleMessages = messages.filter(
     (message) => !message.hidden && message.content,
   );
@@ -344,7 +351,7 @@ export function ChatPage() {
   function handleSubmit(event) {
     event.preventDefault();
     const content = draft.trim();
-    if (!content || sending || awaitingConfirmation || speech.listening || scan.active) {
+    if (!content || locked) {
       return;
     }
     dispatch(addUserMessage(content));
@@ -399,6 +406,21 @@ export function ChatPage() {
   return (
     <AppLayout header={header} contentClassName="flex flex-col pb-0!">
       <div className="flex flex-1 flex-col gap-2 pb-2">
+        {chatDown && (
+          <ErrorCard
+            title={t("chat.serviceDownTitle")}
+            message={t("chat.serviceDown")}
+            onRetry={checkChat}
+          />
+        )}
+        {scanDown && canAddDocuments && (
+          <ErrorCard
+            title={t("scan.serviceDownTitle")}
+            message={t("scan.serviceDown")}
+            onRetry={checkScan}
+          />
+        )}
+
         {visibleMessages.length === 0 && !sending && !error && (
           <section className="card bg-base-100 shadow-sm">
             <div className="card-body items-center gap-3 p-6 text-center">
@@ -412,6 +434,7 @@ export function ChatPage() {
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
+                disabled={chatDown}
                 onClick={() => document.getElementById("chat-input")?.focus()}
               >
                 {t("chat.emptyAction")}
@@ -481,7 +504,7 @@ export function ChatPage() {
           value={draft}
           placeholder={t("chat.placeholder")}
           aria-label={t("chat.placeholder")}
-          disabled={sending || awaitingConfirmation || speech.listening || scan.active}
+          disabled={locked}
           onChange={(event) => setDraft(event.target.value)}
         />
         {canAddDocuments && (
@@ -490,7 +513,7 @@ export function ChatPage() {
             className="btn btn-soft btn-circle"
             aria-label={t("scan.chat.title")}
             title={t("scan.chat.title")}
-            disabled={sending || awaitingConfirmation || speech.listening || scan.active}
+            disabled={locked}
             onClick={scan.open}
           >
             <TablerIcon icon="camera" className="size-5" />
@@ -501,13 +524,7 @@ export function ChatPage() {
           className="btn btn-soft btn-circle"
           aria-label={t("chat.voice.start")}
           title={t(speech.supported ? "chat.voice.start" : "chat.voice.unsupported")}
-          disabled={
-            !speech.supported ||
-            sending ||
-            awaitingConfirmation ||
-            speech.listening ||
-            scan.active
-          }
+          disabled={!speech.supported || locked}
           onClick={startDictation}
         >
           <TablerIcon icon="microphone" className="size-5" />
@@ -516,13 +533,7 @@ export function ChatPage() {
           type="submit"
           className="btn btn-primary btn-circle"
           aria-label={t("chat.send")}
-          disabled={
-            sending ||
-            awaitingConfirmation ||
-            speech.listening ||
-            scan.active ||
-            !draft.trim()
-          }
+          disabled={locked || !draft.trim()}
         >
           <TablerIcon icon="send" className="size-5" />
         </button>

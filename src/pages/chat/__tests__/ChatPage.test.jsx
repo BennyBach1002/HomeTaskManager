@@ -61,6 +61,8 @@ describe("switch confirmation", () => {
   beforeAll(async () => {
     window.HTMLElement.prototype.scrollIntoView = () => {};
     await i18n.changeLanguage("en");
+    // The page checks its services when it opens.
+    vi.stubGlobal("fetch", vi.fn(async () => ({ status: 404 })));
   });
 
   it("names the channel of a multi-switch, by label or number", () => {
@@ -74,5 +76,27 @@ describe("switch confirmation", () => {
 
     expect(screen.getByText("Turn off Bedroom light - Wall switch")).toBeInTheDocument();
     expect(screen.getByText("Turn off Channel 2 - Wall switch")).toBeInTheDocument();
+  });
+});
+
+describe("service check on load", () => {
+  beforeAll(async () => {
+    window.HTMLElement.prototype.scrollIntoView = () => {};
+    await i18n.changeLanguage("en");
+  });
+
+  it("shows a card when the chat service does not answer", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path) => ({ status: path === "/api/ChatBot" ? 502 : 404 })),
+    );
+    renderPending([], []);
+
+    expect(await screen.findByText("Chat is unavailable")).toBeInTheDocument();
+    expect(screen.queryByText("Scanning is unavailable")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeDisabled();
+    for (const name of ["Send message", "Dictate a message"]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
   });
 });

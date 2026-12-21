@@ -70,6 +70,10 @@ async function post(body) {
   } catch {
     // Not JSON: the route does not exist here (for example a static preview).
   }
+  // The API also answers 502, with JSON, when Claude fails. Without JSON it is nginx: no service.
+  if (!data && (response.status === 502 || response.status === 504)) {
+    throw new Error(i18n.t("chat.serviceDown"));
+  }
   if (!data) {
     throw new Error(
       `/api/ChatBot answered HTTP ${response.status} without JSON. The endpoint is probably not deployed here.`,
