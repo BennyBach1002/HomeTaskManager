@@ -5,13 +5,12 @@ import http from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import chat from "../api/ChatBot/index.js";
-import scan from "../api/ScanDocument/index.js";
 import push from "../api/aqara/push.js";
 import switches from "../api/aqara/switches.js";
 import toggle from "../api/aqara/switches/toggle.js";
+import { runFunction, sendJson } from "./http.mjs";
 
-// Document scanning runs in its own container (SERVICE=scan); every other route stays in the app.
-const SCAN_ROUTES = { "/api/ScanDocument": scan };
+// Chat runs in its own container (SERVICE=chat). Scanning has its own image: see scan-server.mjs.
 const CHAT_ROUTES = { "/api/ChatBot": chat };
 const APP_ROUTES = {
   "/api/aqara/push": push,
@@ -29,28 +28,6 @@ const TYPES = {
   ".wasm": "application/wasm",
   ".webmanifest": "application/manifest+json",
 };
-const MAX_BODY_BYTES = 4_500_000; // Vercel's request limit.
-
-function sendJson(res, status, payload) {
-  res.writeHead(status, { "Content-Type": "application/json" });
-  res.end(JSON.stringify(payload));
-}
-
-async function runFunction(handler, req, res) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > MAX_BODY_BYTES) return sendJson(res, 413, { error: "Request too large." });
-    chunks.push(chunk);
-  }
-  // The functions were written for Vercel, which adds these three.
-  req.body = Buffer.concat(chunks).toString();
-  res.status = (code) => ((res.statusCode = code), res);
-  res.json = (payload) => sendJson(res, res.statusCode, payload);
-  await handler(req, res);
-}
-
 async function serveFile(dist, pathname, res) {
   let file = resolve(dist, `.${decodeURIComponent(pathname)}`);
   // Anything outside dist, or not a file, is an app route: React Router reads it from index.html.
@@ -63,7 +40,7 @@ async function serveFile(dist, pathname, res) {
 }
 
 export function createServer(dist = resolve("dist"), service = process.env.SERVICE) {
-  const routes = { scan: SCAN_ROUTES, chat: CHAT_ROUTES }[service] ?? APP_ROUTES;
+  const routes = service === "chat" ? CHAT_ROUTES : APP_ROUTES;
   return http.createServer(async (req, res) => {
     try {
       const { pathname } = new URL(req.url, "http://localhost");

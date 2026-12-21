@@ -13,13 +13,14 @@ services:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3010').then(() => process.exit(0), () => process.exit(1))"]
       interval: 10s
 
-  # Document scanning: the same image, started as a different service.
+  # Document scanning: its own image, so it can be rebuilt and deployed alone.
   scan:
-    image: homemanager
-    pull_policy: never # "app" builds it
+    image: homemanager-scan
+    build:
+      context: .
+      dockerfile: docker/scan.Dockerfile
     # Only the keys scanning needs, filled in from .env.
     environment:
-      SERVICE: scan
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY}
       VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID}

@@ -2,6 +2,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createScanServer } from "./scan-server.mjs";
 import { createServer } from "./server.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "docker-server-"));
@@ -42,8 +43,8 @@ test("unknown API paths are a JSON 404", async () => {
   expect(res.status).toBe(404);
 });
 
-test("the scan service serves only scanning, and the app does not serve it", async () => {
-  const scanner = createServer(dist, "scan");
+test("the scan server serves only scanning, and the app does not serve it", async () => {
+  const scanner = createScanServer();
   await new Promise((done) => scanner.listen(0, done));
   const scanBase = `http://localhost:${scanner.address().port}`;
   const post = async (url) => (await fetch(url, { method: "POST", body: "{}" })).status;
