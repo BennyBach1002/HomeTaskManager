@@ -16,6 +16,19 @@ const user = (id, fields) => ({
 async function run({ keychain, respond }) {
   const lines = [];
   const noop = () => {};
+  const stack = () => ({
+    addText(value) {
+      lines.push(value);
+      return {};
+    },
+    addStack: stack,
+    addImage: () => ({}),
+    addSpacer: noop,
+    setPadding: noop,
+    layoutHorizontally: noop,
+    layoutVertically: noop,
+    centerAlignContent: noop,
+  });
   const globals = {
     Keychain: {
       contains: (key) => keychain.has(key),
@@ -34,13 +47,13 @@ async function run({ keychain, respond }) {
       }
     },
     ListWidget: class {
-      addText(value) {
-        lines.push(value);
-        return {};
+      constructor() {
+        return stack();
       }
-      addSpacer() {}
     },
-    Color: Object.assign(class {}, { dynamic: noop, black: noop, white: noop, gray: noop }),
+    Color: Object.assign(class {}, { dynamic: noop }),
+    SFSymbol: { named: () => ({}) },
+    Size: class {},
     Font: { systemFont: noop, semiboldSystemFont: noop },
     DateFormatter: class {
       useShortTimeStyle() {}
@@ -88,14 +101,14 @@ const respond = (url) => {
 describe("family status widget", () => {
   it("lists the signed-in member first", async () => {
     const lines = await run({ keychain: signedIn(), respond });
-    expect(lines).toEqual(["Family status", "🟢 Zed · Home · 09:00", "⚪ an · No status yet"]);
+    expect(lines).toEqual(["Family status", "Z", "Zed", "09:00", "Home", "A", "an", "No status yet"]);
   });
 
   it("shows the last result when the server is down", async () => {
     const keychain = signedIn();
     await run({ keychain, respond });
     const lines = await run({ keychain, respond: () => [503, {}] });
-    expect(lines).toContain("🟢 Zed · Home · 09:00");
+    expect(lines).toContain("Zed");
     expect(lines.at(-1)).toBe("Offline, last seen 09:00");
   });
 
