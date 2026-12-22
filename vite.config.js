@@ -32,7 +32,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["{src,api,IoT,functions}/**/*.test.{js,jsx,mjs}"],
+    include: ["{src,api,IoT,functions,scriptable}/**/*.test.{js,jsx,mjs}"],
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.js"],
