@@ -12,23 +12,32 @@ function setup(user, members = ["u1", "u2", "u3"]) {
       ref === "users/u1" ? { data: () => user } : { docs: members.map((id) => ({ id })) },
     ),
     update: vi.fn(),
-    set: vi.fn(),
   };
+  const items = [];
   const db = {
     doc: (path) => path,
-    collection: (path) => ({ where: () => "members", doc: () => path }),
+    collection: (path) => ({
+      where: () => "members",
+      get: async () => ({ docs: [] }),
+      doc: () => ({
+        id: "n1",
+        set: async (item) => items.push([path, item]),
+        update: async () => {},
+      }),
+    }),
     runTransaction: (run) => run(transaction),
   };
   const send = (request) =>
     handlePresence({
       db,
+      messaging: { sendEach: vi.fn() },
       keys,
       method: "POST",
       authorization: "Bearer secret",
       body: { event: "arrive" },
       ...request,
     });
-  return { transaction, send };
+  return { transaction, items, send };
 }
 
 const sam = (key) => ({
@@ -39,7 +48,7 @@ const sam = (key) => ({
 
 describe("handlePresence", () => {
   it("sets Home and tells every other member", async () => {
-    const { transaction, send } = setup(sam("away"));
+    const { transaction, items, send } = setup(sam("away"));
 
     expect(await send()).toEqual({
       code: 200,
@@ -48,11 +57,11 @@ describe("handlePresence", () => {
     expect(transaction.update).toHaveBeenCalledWith("users/u1", {
       status: { key: "home", note: "", updatedAt: expect.any(Date) },
     });
-    expect(transaction.set.mock.calls.map(([path]) => path)).toEqual([
+    expect(items.map(([path]) => path)).toEqual([
       "users/u2/notifications",
       "users/u3/notifications",
     ]);
-    expect(transaction.set.mock.calls[0][1]).toMatchObject({
+    expect(items[0][1]).toMatchObject({
       type: "member_home",
       householdId: "h1",
       taskTitle: "Sam",
@@ -72,20 +81,20 @@ describe("handlePresence", () => {
     ["leave", "sleeping", true],
     ["leave", "away", false],
   ])("%s from %s applies: %s", async (event, current, applied) => {
-    const { transaction, send } = setup(sam(current));
+    const { transaction, items, send } = setup(sam(current));
     const { data } = await send({ body: { event } });
 
     expect(data.applied).toBe(applied);
     expect(transaction.update).toHaveBeenCalledTimes(applied ? 1 : 0);
-    if (!applied) expect(transaction.set).not.toHaveBeenCalled();
+    if (!applied) expect(items).toHaveLength(0);
   });
 
   it("tells the others when you leave", async () => {
-    const { transaction, send } = setup(sam("home"));
+    const { items, send } = setup(sam("home"));
     const { data } = await send({ body: { event: "leave" } });
 
     expect(data.notified).toBe(2);
-    expect(transaction.set.mock.calls[0][1]).toMatchObject({
+    expect(items[0][1]).toMatchObject({
       type: "member_left",
       taskTitle: "Sam",
     });

@@ -10,7 +10,8 @@ import {
   updateDoc,
   writeBatch,
 } from "firebase/firestore";
-import { auth, db } from "./client";
+import { getFunctions, httpsCallable } from "firebase/functions";
+import { auth, db, firebaseApp } from "./client";
 import { MAX_NOTIFICATIONS } from "./constants";
 import { logError } from "./utils";
 
@@ -40,21 +41,34 @@ function mapNotification(snapshot) {
   };
 }
 
-// Internal helper used by tasks.js. Not re-exported from index.js.
+// Internal helper used by tasks.js. Not re-exported from index.js. Only the
+// "you took this task" note is saved here; a task given to someone else is
+// alerted by alertAssignee after the save.
 export function addTaskNotification(
   batch,
   { userId, householdId, taskId, taskTitle },
 ) {
+  if (auth.currentUser?.uid !== userId) return;
   const notificationRef = doc(collection(db, "users", userId, "notifications"));
-  const wasTakenByUser = auth.currentUser?.uid === userId;
   batch.set(notificationRef, {
-    type: wasTakenByUser ? "task_taken" : "task_assigned",
+    type: "task_taken",
     taskId,
     householdId,
     taskTitle: taskTitle || "",
     createdAt: serverTimestamp(),
     readAt: null,
   });
+}
+
+// Asks the server to alert the assignee now. Never throws: the task is already
+// saved, and a missed alert must not fail the save.
+export async function alertAssignee(taskId, assigneeId) {
+  if (auth.currentUser?.uid === assigneeId) return;
+  try {
+    await httpsCallable(getFunctions(firebaseApp, "asia-southeast1"), "notifyAssignee")({ taskId });
+  } catch (err) {
+    logError("alertAssignee", err);
+  }
 }
 
 async function trimNotifications(userId, notificationDocs) {

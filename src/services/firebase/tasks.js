@@ -13,7 +13,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./client";
 import { logError, toISO, toTimestamp } from "./utils";
-import { addTaskNotification } from "./notifications";
+import { addTaskNotification, alertAssignee } from "./notifications";
 import { addExpenseToBatch } from "./expenses";
 import { countRecord, requireRoom } from "./usage";
 
@@ -69,6 +69,7 @@ export async function createTask({
     }
 
     await batch.commit();
+    if (assignedTo) alertAssignee(taskRef.id, assignedTo);
     return taskRef.id;
   } catch (err) {
     logError("createTask", err);
@@ -97,6 +98,7 @@ export async function updateTask(taskId, updates) {
 
     const batch = writeBatch(db);
     batch.update(taskRef, data);
+    let newAssignee = null;
 
     // Keep users.myTasks in sync when the assignee changes.
     if ("assignedTo" in data) {
@@ -112,6 +114,7 @@ export async function updateTask(taskId, updates) {
           batch.update(doc(db, "users", next), {
             myTasks: arrayUnion(taskId),
           });
+          newAssignee = next;
           addTaskNotification(batch, {
             userId: next,
             householdId: previous.householdId,
@@ -123,6 +126,7 @@ export async function updateTask(taskId, updates) {
     }
 
     await batch.commit();
+    if (newAssignee) alertAssignee(taskId, newAssignee);
   } catch (err) {
     logError("updateTask", err);
     throw err;
