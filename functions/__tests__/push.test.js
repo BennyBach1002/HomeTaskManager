@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "../../src/locales/en/translation.json";
 import viLocale from "../../src/locales/vi/translation.json";
 import zhCN from "../../src/locales/zh-CN/translation.json";
-import { sendPending, sendPush, TITLES } from "../push.js";
+import { ping, sendPending, sendPush, TITLES } from "../push.js";
 
 const device = (token, locale) => ({
   data: () => ({ token, locale }),
@@ -114,6 +114,58 @@ describe("sendPending", () => {
 
     expect(failing.ref.update).not.toHaveBeenCalled();
     expect(working.ref.update).toHaveBeenCalledWith({ pushed: true });
+  });
+});
+
+describe("ping", () => {
+  const refs = {};
+  function run(sendEach) {
+    const db = {
+      collection: (path) => ({
+        get: async () => ({ docs: [device("a", "en")] }),
+        doc: () => {
+          const userId = path.split("/")[1];
+          refs[userId] = { id: `n-${userId}`, set: vi.fn(async () => {}), update: vi.fn(async () => {}) };
+          return refs[userId];
+        },
+      }),
+    };
+    const messaging = { sendEach: vi.fn(sendEach ?? (async () => ({ responses: [{}] }))) };
+    const done = ping({
+      db,
+      messaging,
+      userIds: ["u1", "u2"],
+      notification: { type: "task_assigned", taskTitle: "Hi" },
+      now: new Date(0),
+    });
+    return { messaging, done };
+  }
+
+  it("saves the item, sends now and marks it pushed for each user", async () => {
+    const { messaging, done } = run();
+    expect(await done).toEqual({ sent: 2, failed: 0 });
+
+    expect(refs.u1.set).toHaveBeenCalledWith({
+      type: "task_assigned",
+      taskTitle: "Hi",
+      createdAt: new Date(0),
+      readAt: null,
+    });
+    expect(messaging.sendEach).toHaveBeenCalledTimes(2);
+    expect(refs.u1.update).toHaveBeenCalledWith({ pushed: true });
+  });
+
+  it("leaves a failed send unmarked and still pings the others", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { done } = run(async ([message]) => {
+      if (message.webpush.data.notificationId === "n-u1") throw new Error("offline");
+      return { responses: [{}] };
+    });
+    expect(await done).toEqual({ sent: 1, failed: 1 });
+
+    expect(refs.u1.set).toHaveBeenCalled();
+    expect(refs.u1.update).not.toHaveBeenCalled();
+    expect(refs.u2.update).toHaveBeenCalledWith({ pushed: true });
   });
 });
 

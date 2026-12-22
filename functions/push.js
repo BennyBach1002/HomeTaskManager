@@ -76,6 +76,26 @@ export async function sendPush({ db, messaging, userId, notificationId, notifica
   );
 }
 
+// Saves an inbox item for each user and alerts their phones now, without
+// waiting for sendPendingPushes. Any function can call it: chat, events, ping.
+// A failed send leaves `pushed` unset, so the timer retries within LOOKBACK_MS.
+// `notification` needs a `type` that is in TITLES; `taskTitle` is the alert body.
+export async function ping({ db, messaging, userIds, notification, now = new Date() }) {
+  const results = await Promise.allSettled(
+    userIds.map(async (userId) => {
+      const ref = db.collection(`users/${userId}/notifications`).doc();
+      const item = { ...notification, createdAt: now, readAt: null };
+      await ref.set(item);
+      await sendPush({ db, messaging, userId, notificationId: ref.id, notification: item });
+      await ref.update({ pushed: true });
+    }),
+  );
+
+  const failed = results.filter(({ status }) => status === "rejected");
+  for (const { reason } of failed) console.error("Could not ping a user:", reason);
+  return { sent: results.length - failed.length, failed: failed.length };
+}
+
 // Older items are given up on, so an outage does not replay days of alerts.
 const LOOKBACK_MS = 10 * 60 * 1000;
 

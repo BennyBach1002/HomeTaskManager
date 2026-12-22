@@ -2,6 +2,7 @@
 // of the household. No Firebase imports, so the app's test runner can load it.
 // The Admin SDK skips src/firebase.rule: the uid must come only from the key.
 import { createHash } from "node:crypto";
+import { ping } from "./push.js";
 
 // Only this folder is deployed, so these are copied from ROUTINES. A test keeps
 // the statuses the same. `from` lists what an event may change: a phone rejoins
@@ -21,7 +22,7 @@ function parseKeys(keys) {
   );
 }
 
-export async function handlePresence({ db, keys, method, authorization, body }) {
+export async function handlePresence({ db, messaging, keys, method, authorization, body }) {
   const reply = (code, data) => ({ code, data });
   if (method !== "POST") return reply(405, { error: "method-not-allowed" });
 
@@ -36,7 +37,7 @@ export async function handlePresence({ db, keys, method, authorization, body }) 
   if (!Object.hasOwn(EVENTS, event)) return reply(400, { error: "unknown-event" });
   const { status, from, type } = EVENTS[event];
 
-  // One transaction, so two requests at once cannot tell the household twice.
+  // One transaction decides, so two requests at once cannot tell the household twice.
   const result = await db.runTransaction(async (transaction) => {
     const userRef = db.doc(`users/${uid}`);
     const user = (await transaction.get(userRef)).data();
@@ -48,22 +49,22 @@ export async function handlePresence({ db, keys, method, authorization, body }) 
     const members = await transaction.get(
       db.collection("users").where("householdId", "==", user.householdId),
     );
-    const others = members.docs.filter((member) => member.id !== uid);
+    const others = members.docs.filter((member) => member.id !== uid).map((member) => member.id);
 
-    const now = new Date();
-    transaction.update(userRef, { status: { key: status, note: "", updatedAt: now } });
-    for (const member of others) {
-      transaction.set(db.collection(`users/${member.id}/notifications`).doc(), {
-        type,
-        householdId: user.householdId,
-        // The inbox and the phone alert show this field as their text.
-        taskTitle: user.displayName ?? "",
-        createdAt: now,
-        readAt: null,
-      });
-    }
-    return { applied: true, status, notified: others.length };
+    transaction.update(userRef, { status: { key: status, note: "", updatedAt: new Date() } });
+    return { applied: true, status, others, householdId: user.householdId, name: user.displayName ?? "" };
   });
 
-  return result ? reply(200, result) : reply(403, { error: "no-household" });
+  if (!result?.applied) return result ? reply(200, result) : reply(403, { error: "no-household" });
+
+  // After the commit, so a failed alert never undoes the status. A saved item whose send failed is retried by the timer.
+  const { others, householdId, name, ...applied } = result;
+  const { sent } = await ping({
+    db,
+    messaging,
+    userIds: others,
+    // The inbox and the phone alert show taskTitle as their text.
+    notification: { type, householdId, taskTitle: name },
+  });
+  return reply(200, { ...applied, notified: sent });
 }
