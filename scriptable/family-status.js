@@ -1,7 +1,7 @@
 // HomeTasker family status: an iPhone widget that runs in the Scriptable app.
 // Setup: paste into a new Scriptable script, run it once and sign in, then add
 // a Scriptable widget to the Home Screen and pick this script.
-/* global Keychain, Alert, ListWidget, Color, Font, Script, DateFormatter, Device, config, args */
+/* global Keychain, Alert, ListWidget, Color, Font, Script, DateFormatter, Device, SFSymbol, Size, config, args */
 
 // The password is never stored, only the refresh token, in the iOS Keychain.
 const STORE = "hometasker.widget";
@@ -28,7 +28,19 @@ const TEXT = {
   },
 };
 const T = TEXT[Device.language().slice(0, 2)] ?? TEXT.en;
-const MARKS = { home: "🟢", away: "🚪", busy: "⛔", sleeping: "🌙" };
+// SF Symbols closest to the app's status icons.
+const ICONS = { home: "house.fill", away: "figure.walk", busy: "minus.circle.fill", sleeping: "moon.fill" };
+
+// The app's colors (src/index.css): light theme, then black theme.
+const color = (light, dark, alpha = 1) =>
+  Color.dynamic(new Color(light, alpha), new Color(dark, alpha));
+const INK = color("#1d1d1f", "#f5f5f7");
+const DIM = color("#1d1d1f", "#f5f5f7", 0.6);
+const BLUE = color("#0066cc", "#2997ff");
+const BLUE_TINT = color("#0066cc", "#2997ff", 0.15);
+const GREEN = color("#15803d", "#4ade80");
+const GREEN_TINT = color("#16a34a", "#4ade80", 0.15);
+const GREY_TINT = color("#1d1d1f", "#f5f5f7", 0.08);
 
 async function send(url, { method = "GET", body, token, form } = {}) {
   const request = new Request(url);
@@ -88,7 +100,7 @@ function toMember(doc) {
       fields.displayName?.stringValue ||
       fields.email?.stringValue?.split("@")[0] ||
       T.member,
-    key: Object.hasOwn(MARKS, key) ? key : null,
+    key: Object.hasOwn(ICONS, key) ? key : null,
     note: status?.note?.stringValue?.trim() ?? "",
     // Firestore sends nanoseconds, which Date cannot always read.
     updatedAt: updatedAt ? Date.parse(updatedAt.replace(/\.\d+/, "")) : null,
@@ -140,22 +152,78 @@ function timeText(ms) {
   return format.string(new Date(ms));
 }
 
-function line(widget, value, { size = 12, bold = false, dim = false } = {}) {
-  const text = widget.addText(value);
+function line(parent, value, { size = 12, bold = false, color: textColor = INK } = {}) {
+  const text = parent.addText(value);
   text.font = bold ? Font.semiboldSystemFont(size) : Font.systemFont(size);
-  text.textColor = dim ? Color.gray() : Color.dynamic(Color.black(), Color.white());
+  text.textColor = textColor;
   text.lineLimit = 1;
   return text;
 }
 
+function symbol(parent, name, size, tint) {
+  const image = parent.addImage(SFSymbol.named(name).image);
+  image.imageSize = new Size(size, size);
+  image.tintColor = tint;
+}
+
+function row(parent) {
+  const stack = parent.addStack();
+  stack.layoutHorizontally();
+  stack.centerAlignContent();
+  return stack;
+}
+
+function memberRow(widget, member, small) {
+  const atHome = member.key === "home";
+  const label = member.key ? T[member.key] : T.none;
+  const stack = row(widget);
+
+  const size = small ? 26 : 28;
+  const avatar = row(stack);
+  avatar.size = new Size(size, size);
+  avatar.cornerRadius = size / 2;
+  avatar.backgroundColor = atHome ? GREEN_TINT : BLUE_TINT;
+  avatar.addSpacer();
+  line(avatar, (Array.from(member.name)[0] ?? "?").toUpperCase(), {
+    bold: true,
+    color: atHome ? GREEN : BLUE,
+  });
+  avatar.addSpacer();
+  stack.addSpacer(8);
+
+  const column = stack.addStack();
+  column.layoutVertically();
+  line(column, member.name, { bold: true });
+  const detail = small
+    ? label
+    : [member.updatedAt && timeText(member.updatedAt), member.note].filter(Boolean).join(" · ");
+  if (detail) line(column, detail, { size: 10, color: DIM });
+  stack.addSpacer();
+  if (small) return;
+
+  const pill = row(stack);
+  pill.setPadding(3, 7, 3, 7);
+  pill.cornerRadius = 9;
+  pill.backgroundColor = atHome ? GREEN_TINT : GREY_TINT;
+  if (member.key) {
+    symbol(pill, ICONS[member.key], 10, atHome ? GREEN : INK);
+    pill.addSpacer(3);
+  }
+  line(pill, label, { size: 10, bold: true, color: atHome ? GREEN : member.key ? INK : DIM });
+}
+
 async function buildWidget(saved, family) {
   const widget = new ListWidget();
-  widget.backgroundColor = Color.dynamic(Color.white(), new Color("#1c1c1e"));
+  widget.backgroundColor = color("#ffffff", "#272729");
+  widget.setPadding(12, 14, 12, 14);
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
-  line(widget, T.title, { size: 13, bold: true });
-  widget.addSpacer(6);
+  const header = row(widget);
+  symbol(header, "house.fill", 12, BLUE);
+  header.addSpacer(5);
+  line(header, T.title, { size: 13, bold: true });
+  widget.addSpacer(8);
   if (!saved) {
-    line(widget, T.setup, { dim: true }).lineLimit = 3;
+    line(widget, T.setup, { color: DIM }).lineLimit = 3;
     return widget;
   }
   if (saved.appUrl) widget.url = saved.appUrl;
@@ -170,38 +238,31 @@ async function buildWidget(saved, family) {
     console.error(`Family status: ${err.message}`);
     // A refused request (4xx) must not keep showing household data.
     if (err.status >= 400 && err.status < 500) {
-      line(widget, T.setup, { dim: true }).lineLimit = 3;
+      line(widget, T.setup, { color: DIM }).lineLimit = 3;
       return widget;
     }
     if (!Keychain.contains(CACHE)) {
-      line(widget, T.failed, { dim: true }).lineLimit = 3;
+      line(widget, T.failed, { color: DIM }).lineLimit = 3;
       return widget;
     }
     ({ members, at: staleSince } = JSON.parse(Keychain.get(CACHE)));
   }
   if (!members) {
-    line(widget, T.noHouse, { dim: true }).lineLimit = 3;
+    line(widget, T.noHouse, { color: DIM }).lineLimit = 3;
     return widget;
   }
 
-  const large = family === "large";
   const small = family === "small";
-  const limit = large ? 8 : small ? 3 : 4;
+  // What fits each widget height.
+  const limit = family === "large" ? 8 : 3;
   for (const member of members.slice(0, limit)) {
-    const mark = member.key ? MARKS[member.key] : "⚪";
-    const label = member.key ? T[member.key] : T.none;
-    if (small) {
-      line(widget, `${mark} ${member.name}`, { bold: true });
-      line(widget, label, { size: 11, dim: true });
-    } else {
-      const time = member.updatedAt ? ` · ${timeText(member.updatedAt)}` : "";
-      line(widget, `${mark} ${member.name} · ${label}${time}`);
-      if (large && member.note) line(widget, member.note, { size: 11, dim: true });
-    }
-    widget.addSpacer(3);
+    memberRow(widget, member, small);
+    widget.addSpacer(5);
   }
-  if (members.length > limit) line(widget, `+${members.length - limit}`, { dim: true });
-  if (staleSince) line(widget, `${T.offline} ${timeText(staleSince)}`, { size: 10, dim: true });
+  if (members.length > limit) line(widget, `+${members.length - limit}`, { size: 10, color: DIM });
+  if (staleSince) line(widget, `${T.offline} ${timeText(staleSince)}`, { size: 10, color: DIM });
+  // Keeps a short list at the top instead of floating in the middle.
+  widget.addSpacer();
   return widget;
 }
 
