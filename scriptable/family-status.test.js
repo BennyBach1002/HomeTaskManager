@@ -15,20 +15,27 @@ const user = (id, fields) => ({
 // Runs the widget script with stand-ins for Scriptable; returns the lines drawn.
 async function run({ keychain, respond }) {
   const lines = [];
+  const stacks = [];
   const noop = () => {};
-  const stack = () => ({
-    addText(value) {
-      lines.push(value);
-      return {};
-    },
-    addStack: stack,
-    addImage: () => ({}),
-    addSpacer: noop,
-    setPadding: noop,
-    layoutHorizontally: noop,
-    layoutVertically: noop,
-    centerAlignContent: noop,
-  });
+  const stack = () => {
+    const made = {
+      addText(value) {
+        lines.push(value);
+        return {};
+      },
+      addStack: () => {
+        const child = stack();
+        stacks.push(child);
+        return child;
+      },
+      addSpacer: noop,
+      setPadding: noop,
+      layoutHorizontally: noop,
+      layoutVertically: noop,
+      centerAlignContent: noop,
+    };
+    return made;
+  };
   const globals = {
     Keychain: {
       contains: (key) => keychain.has(key),
@@ -39,6 +46,9 @@ async function run({ keychain, respond }) {
     Request: class {
       constructor(url) {
         this.url = url;
+      }
+      async loadImage() {
+        return `image:${this.url}`;
       }
       async loadJSON() {
         const [statusCode, data] = respond(this.url);
@@ -51,8 +61,11 @@ async function run({ keychain, respond }) {
         return stack();
       }
     },
-    Color: Object.assign(class {}, { dynamic: noop }),
-    SFSymbol: { named: () => ({}) },
+    Color: class {
+      static dynamic(light) {
+        return light;
+      }
+    },
     Size: class {},
     Font: { systemFont: noop, semiboldSystemFont: noop },
     DateFormatter: class {
@@ -70,7 +83,9 @@ async function run({ keychain, respond }) {
     console: { error: noop },
   };
   await new AsyncFunction(...Object.keys(globals), source)(...Object.values(globals));
-  return lines;
+  const rings = stacks.filter((made) => made.borderWidth).length;
+  const photos = stacks.map((made) => made.backgroundImage).filter(Boolean);
+  return { lines, rings, photos };
 }
 
 const signedIn = () =>
@@ -85,6 +100,7 @@ const respond = (url) => {
       user("b", { email: { stringValue: "an@example.com" } }),
       user("me", {
         displayName: { stringValue: "Zed" },
+        profilePicture: { stringValue: "https://example.com/zed.jpg" },
         status: {
           mapValue: {
             fields: {
@@ -99,28 +115,36 @@ const respond = (url) => {
 };
 
 describe("family status widget", () => {
-  it("lists the signed-in member first", async () => {
-    const lines = await run({ keychain: signedIn(), respond });
-    expect(lines).toEqual(["Family status", "Z", "Zed", "09:00", "Home", "A", "an", "No status yet"]);
+  it("draws avatars only, with a ring for who is home", async () => {
+    const drawn = await run({ keychain: signedIn(), respond });
+    expect(drawn).toEqual({
+      lines: ["A"],
+      rings: 1,
+      photos: ["image:https://example.com/zed.jpg"],
+    });
   });
 
   it("shows the last result when the server is down", async () => {
     const keychain = signedIn();
     await run({ keychain, respond });
-    const lines = await run({ keychain, respond: () => [503, {}] });
-    expect(lines).toContain("Zed");
-    expect(lines.at(-1)).toBe("Offline, last seen 09:00");
+    const { lines, rings } = await run({ keychain, respond: () => [503, {}] });
+    expect(rings).toBe(1);
+    expect(lines).toEqual(["A", "Offline, last seen 09:00"]);
   });
 
   it("hides cached data when access is refused", async () => {
     const keychain = signedIn();
     await run({ keychain, respond });
-    const lines = await run({ keychain, respond: () => [403, {}] });
-    expect(lines).toEqual(["Family status", "Open the script in Scriptable to sign in"]);
+    const drawn = await run({ keychain, respond: () => [403, {}] });
+    expect(drawn).toEqual({
+      lines: ["Open the script in Scriptable to sign in"],
+      rings: 0,
+      photos: [],
+    });
   });
 
   it("asks to sign in before setup", async () => {
-    const lines = await run({ keychain: new Map(), respond });
+    const { lines } = await run({ keychain: new Map(), respond });
     expect(lines.at(-1)).toBe("Open the script in Scriptable to sign in");
   });
 });

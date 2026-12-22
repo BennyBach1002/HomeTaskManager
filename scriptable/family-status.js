@@ -1,7 +1,7 @@
 // HomeTasker family status: an iPhone widget that runs in the Scriptable app.
 // Setup: paste into a new Scriptable script, run it once and sign in, then add
 // a Scriptable widget to the Home Screen and pick this script.
-/* global Keychain, Alert, ListWidget, Color, Font, Script, DateFormatter, Device, SFSymbol, Size, config, args */
+/* global Keychain, Alert, ListWidget, Color, Font, Script, DateFormatter, Device, Size, config, args */
 
 // The password is never stored, only the refresh token, in the iOS Keychain.
 const STORE = "hometasker.widget";
@@ -9,38 +9,30 @@ const CACHE = "hometasker.widget.cache";
 
 const TEXT = {
   en: {
-    title: "Family status", home: "Home", away: "Away", busy: "Busy", sleeping: "Sleeping",
-    none: "No status yet", member: "Home member", offline: "Offline, last seen",
+    member: "Home member", offline: "Offline, last seen",
     setup: "Open the script in Scriptable to sign in", noHouse: "You are not in a household yet",
     failed: "Could not load. It retries automatically.",
   },
   vi: {
-    title: "Trạng thái gia đình", home: "Ở nhà", away: "Đi vắng", busy: "Đang bận", sleeping: "Đang ngủ",
-    none: "Chưa có trạng thái", member: "Thành viên", offline: "Ngoại tuyến, dữ liệu lúc",
+    member: "Thành viên", offline: "Ngoại tuyến, dữ liệu lúc",
     setup: "Mở mã trong Scriptable để đăng nhập", noHouse: "Bạn chưa tham gia hộ gia đình nào",
     failed: "Không tải được. Sẽ tự thử lại.",
   },
   zh: {
-    title: "家人状态", home: "在家", away: "外出", busy: "忙碌", sleeping: "睡觉中",
-    none: "暂无状态", member: "家庭成员", offline: "离线，数据时间",
+    member: "家庭成员", offline: "离线，数据时间",
     setup: "请在 Scriptable 中打开脚本并登录", noHouse: "您还没有加入家庭",
     failed: "无法加载，稍后自动重试。",
   },
 };
 const T = TEXT[Device.language().slice(0, 2)] ?? TEXT.en;
-// SF Symbols closest to the app's status icons.
-const ICONS = { home: "house.fill", away: "figure.walk", busy: "minus.circle.fill", sleeping: "moon.fill" };
 
 // The app's colors (src/index.css): light theme, then black theme.
 const color = (light, dark, alpha = 1) =>
   Color.dynamic(new Color(light, alpha), new Color(dark, alpha));
-const INK = color("#1d1d1f", "#f5f5f7");
 const DIM = color("#1d1d1f", "#f5f5f7", 0.6);
 const BLUE = color("#0066cc", "#2997ff");
 const BLUE_TINT = color("#0066cc", "#2997ff", 0.15);
-const GREEN = color("#15803d", "#4ade80");
-const GREEN_TINT = color("#16a34a", "#4ade80", 0.15);
-const GREY_TINT = color("#1d1d1f", "#f5f5f7", 0.08);
+const RING = color("#4ade80", "#4ade80");
 
 async function send(url, { method = "GET", body, token, form } = {}) {
   const request = new Request(url);
@@ -91,19 +83,14 @@ async function signIn() {
 
 function toMember(doc) {
   const fields = doc.fields ?? {};
-  const status = fields.status?.mapValue?.fields;
-  const key = status?.key?.stringValue;
-  const updatedAt = status?.updatedAt?.timestampValue;
   return {
     id: doc.name.split("/").pop(),
     name:
       fields.displayName?.stringValue ||
       fields.email?.stringValue?.split("@")[0] ||
       T.member,
-    key: Object.hasOwn(ICONS, key) ? key : null,
-    note: status?.note?.stringValue?.trim() ?? "",
-    // Firestore sends nanoseconds, which Date cannot always read.
-    updatedAt: updatedAt ? Date.parse(updatedAt.replace(/\.\d+/, "")) : null,
+    picture: fields.profilePicture?.stringValue ?? null,
+    atHome: fields.status?.mapValue?.fields?.key?.stringValue === "home",
   };
 }
 
@@ -152,18 +139,11 @@ function timeText(ms) {
   return format.string(new Date(ms));
 }
 
-function line(parent, value, { size = 12, bold = false, color: textColor = INK } = {}) {
+function line(parent, value, { size = 12, bold = false, color: textColor = DIM } = {}) {
   const text = parent.addText(value);
   text.font = bold ? Font.semiboldSystemFont(size) : Font.systemFont(size);
   text.textColor = textColor;
-  text.lineLimit = 1;
   return text;
-}
-
-function symbol(parent, name, size, tint) {
-  const image = parent.addImage(SFSymbol.named(name).image);
-  image.imageSize = new Size(size, size);
-  image.tintColor = tint;
 }
 
 function row(parent) {
@@ -173,43 +153,43 @@ function row(parent) {
   return stack;
 }
 
-function memberRow(widget, member, small) {
-  const atHome = member.key === "home";
-  const label = member.key ? T[member.key] : T.none;
-  const stack = row(widget);
-
-  const size = small ? 26 : 28;
-  const avatar = row(stack);
-  avatar.size = new Size(size, size);
-  avatar.cornerRadius = size / 2;
-  avatar.backgroundColor = atHome ? GREEN_TINT : BLUE_TINT;
-  avatar.addSpacer();
-  line(avatar, (Array.from(member.name)[0] ?? "?").toUpperCase(), {
-    bold: true,
-    color: atHome ? GREEN : BLUE,
-  });
-  avatar.addSpacer();
-  stack.addSpacer(8);
-
-  const column = stack.addStack();
-  column.layoutVertically();
-  line(column, member.name, { bold: true });
-  const detail = small
-    ? label
-    : [member.updatedAt && timeText(member.updatedAt), member.note].filter(Boolean).join(" · ");
-  if (detail) line(column, detail, { size: 10, color: DIM });
-  stack.addSpacer();
-  if (small) return;
-
-  const pill = row(stack);
-  pill.setPadding(3, 7, 3, 7);
-  pill.cornerRadius = 9;
-  pill.backgroundColor = atHome ? GREEN_TINT : GREY_TINT;
-  if (member.key) {
-    symbol(pill, ICONS[member.key], 10, atHome ? GREEN : INK);
-    pill.addSpacer(3);
+// A photo that cannot load falls back to the initial.
+async function loadPicture(url) {
+  if (!url?.startsWith("https://")) return null;
+  try {
+    return await new Request(url).loadImage();
+  } catch (err) {
+    console.error(`Profile picture: ${err.message}`);
+    return null;
   }
-  line(pill, label, { size: 10, bold: true, color: atHome ? GREEN : member.key ? INK : DIM });
+}
+
+// A round avatar, ringed in green when the member is home.
+function avatar(parent, member, image, size) {
+  const ring = row(parent);
+  ring.size = new Size(size, size);
+  ring.cornerRadius = size / 2;
+  ring.setPadding(3, 3, 3, 3);
+  if (member.atHome) {
+    ring.borderWidth = 2;
+    ring.borderColor = RING;
+  }
+  const inner = size - 6;
+  const face = row(ring);
+  face.size = new Size(inner, inner);
+  face.cornerRadius = inner / 2;
+  if (image) {
+    face.backgroundImage = image;
+    return;
+  }
+  face.backgroundColor = BLUE_TINT;
+  face.addSpacer();
+  line(face, (Array.from(member.name)[0] ?? "?").toUpperCase(), {
+    size: inner * 0.4,
+    bold: true,
+    color: BLUE,
+  });
+  face.addSpacer();
 }
 
 async function buildWidget(saved, family) {
@@ -217,13 +197,8 @@ async function buildWidget(saved, family) {
   widget.backgroundColor = color("#ffffff", "#272729");
   widget.setPadding(12, 14, 12, 14);
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
-  const header = row(widget);
-  symbol(header, "house.fill", 12, BLUE);
-  header.addSpacer(5);
-  line(header, T.title, { size: 13, bold: true });
-  widget.addSpacer(8);
   if (!saved) {
-    line(widget, T.setup, { color: DIM }).lineLimit = 3;
+    line(widget, T.setup).lineLimit = 3;
     return widget;
   }
   if (saved.appUrl) widget.url = saved.appUrl;
@@ -238,31 +213,41 @@ async function buildWidget(saved, family) {
     console.error(`Family status: ${err.message}`);
     // A refused request (4xx) must not keep showing household data.
     if (err.status >= 400 && err.status < 500) {
-      line(widget, T.setup, { color: DIM }).lineLimit = 3;
+      line(widget, T.setup).lineLimit = 3;
       return widget;
     }
     if (!Keychain.contains(CACHE)) {
-      line(widget, T.failed, { color: DIM }).lineLimit = 3;
+      line(widget, T.failed).lineLimit = 3;
       return widget;
     }
     ({ members, at: staleSince } = JSON.parse(Keychain.get(CACHE)));
   }
   if (!members) {
-    line(widget, T.noHouse, { color: DIM }).lineLimit = 3;
+    line(widget, T.noHouse).lineLimit = 3;
     return widget;
   }
 
   const small = family === "small";
-  // What fits each widget height.
-  const limit = family === "large" ? 8 : 3;
-  for (const member of members.slice(0, limit)) {
-    memberRow(widget, member, small);
-    widget.addSpacer(5);
-  }
-  if (members.length > limit) line(widget, `+${members.length - limit}`, { size: 10, color: DIM });
-  if (staleSince) line(widget, `${T.offline} ${timeText(staleSince)}`, { size: 10, color: DIM });
-  // Keeps a short list at the top instead of floating in the middle.
+  const perRow = small ? 3 : 5;
+  const size = small ? 38 : 52;
+  // shortcut: the small size drops a 10th member; use the medium size then.
+  const shown = members.slice(0, small ? 9 : 10);
+  const images = await Promise.all(shown.map((member) => loadPicture(member.picture)));
   widget.addSpacer();
+  for (let start = 0; start < shown.length; start += perRow) {
+    if (start) widget.addSpacer(8);
+    const stack = row(widget);
+    // Like justify-content: space-between. A wrapped last row keeps the columns.
+    const slots = shown.length > perRow ? perRow : shown.length;
+    for (let column = 0; column < slots; column++) {
+      if (column) stack.addSpacer();
+      const member = shown[start + column];
+      if (member) avatar(stack, member, images[start + column], size);
+      else row(stack).size = new Size(size, size);
+    }
+  }
+  widget.addSpacer();
+  if (staleSince) line(widget, `${T.offline} ${timeText(staleSince)}`, { size: 10 });
   return widget;
 }
 
