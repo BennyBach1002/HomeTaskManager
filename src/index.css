@@ -77,6 +77,11 @@ body[data-theme] {
   box-shadow: none;
 }
 
+/* FlyonUI fills skeletons with base-200, which is our page colour. Unlayered to beat it. */
+.skeleton {
+  background-color: var(--color-base-300);
+}
+
 /* Mouse only, and still for people who ask for reduced motion. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card-hover {
