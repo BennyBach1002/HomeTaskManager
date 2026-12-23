@@ -95,13 +95,11 @@ function AuthLoading() {
   const { t } = useTranslation();
   return (
     <div
-      className="grid min-h-dvh place-items-center p-4"
+      className="h-dvh px-3"
       role="status"
       aria-label={t("Checking sign-in")}
     >
-      <div className="w-full max-w-md">
-        <SkeletonScreen />
-      </div>
+      <SkeletonScreen />
     </div>
   );
 }
