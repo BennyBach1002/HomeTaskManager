@@ -57,3 +57,25 @@ node --env-file=.env IoT/aqara-subscribe.mjs
 - `docs/aqara-trait-calls.md` explains the Aqara calls one page load makes.
 - `aqara-session.mjs` keeps the session in a local file or in the environment. `aqara-firestore.mjs` keeps it in Firestore at `households/{householdId}/apis/aqara`.
 - Tests are in `IoT/__tests__/` and run with `npm test`.
+
+## Tuya
+
+`tuya-devices.mjs` exports `listTuyaDevices()`, which returns every device in the Tuya Smart / Smart Life accounts linked to our cloud project. It is server-side only, and the raw records include `local_key`, a device secret, so don't send them to the browser.
+
+Setup, once:
+
+1. At [platform.tuya.com](https://platform.tuya.com), create a Cloud project in the data center that matches the app account.
+2. In the project, open Devices, then Link App Account, and scan the QR code with the Tuya Smart or Smart Life app.
+3. Add `TUYA_ACCESS_ID`, `TUYA_ACCESS_SECRET` and `TUYA_REGION` (`sg` default, or `cn`, `us`, `eu`, `in`) to `.env`.
+
+```powershell
+node --env-file=.env IoT/tuya-devices.mjs
+```
+
+### AC control on the Smart home page
+
+`tuya-api.mjs` serves `/api/tuya/ac` (dev middleware and `api/tuya/ac.js`). It controls the air conditioners added to the Tuya infrared remote. It also needs:
+
+- the **IR Control Hub Open Service** authorized for the cloud project (platform.tuya.com, the project, Service API);
+- `TUYA_HOUSEHOLD_ID`, the Firestore id of our household. Only its members can use the endpoint;
+- the four `TUYA_` variables in Vercel too, for the deployed app.
