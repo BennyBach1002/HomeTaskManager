@@ -3,6 +3,7 @@
 import { loadEnv } from 'vite';
 import { AqaraServiceError } from './aqara-switches.mjs';
 import { createAqaraApi } from './aqara-api.mjs';
+import { createTuyaApi } from './tuya-api.mjs';
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -25,8 +26,21 @@ export function aqaraDevPlugin() {
   return {
     name: 'aqara-dev-api',
     configureServer(server) {
-      const env = loadEnv(server.config.mode, server.config.root, ['AQARA_', 'VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_PROJECT_ID']);
+      const env = loadEnv(server.config.mode, server.config.root, ['AQARA_', 'TUYA_', 'VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_PROJECT_ID']);
       const handle = createAqaraApi(env, (message) => server.config.logger.error(message));
+
+      const tuya = createTuyaApi(env, (message) => server.config.logger.error(message));
+
+      server.middlewares.use('/api/tuya/ac', async (req, res) => {
+        const { status, payload } = await tuya({
+          method: req.method,
+          authorization: req.headers.authorization,
+          readBody: () => readJson(req),
+        });
+        res.statusCode = status;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify(payload));
+      });
 
       server.middlewares.use('/api/aqara', async (req, res) => {
         const { status, payload } = await handle({

@@ -16,7 +16,7 @@ const REQUIRED_ENV = [
 ];
 
 // Checks the Firebase ID token with the Identity Toolkit REST API (no Admin SDK or service account needed).
-async function requireFirebaseUser(authorization, apiKey) {
+export async function requireFirebaseUser(authorization, apiKey) {
   const idToken = /^Bearer (.+)$/.exec(authorization || '')?.[1];
   if (!idToken) {
     throw new AqaraServiceError('unauthenticated', 'The request has no Firebase sign-in token (Authorization header). Sign in again.');
