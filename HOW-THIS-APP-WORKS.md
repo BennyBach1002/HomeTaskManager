@@ -27,7 +27,7 @@ Two facts change how you review this code:
 | Documents | `/documents`, `/document/:id` | Working, including photo scan | `documents` and Storage |
 | Finance | `/finance` | Working | `expenses` |
 | Electricity and water | `/electricity`, `/water` | Built, but no data. Nothing in this repo writes readings | `meterReadings` |
-| Smart home | `/smart-home` | Working against real Aqara switches | `/api/aqara/*` |
+| Smart home | `/smart-home` | Working against real Aqara switches and a Tuya AC. Rooms are made in the app, each device in at most one | `/api/aqara/*`, `/api/tuya/*`, `households/{id}/smartHome/layout` |
 | AI chat | `/chat` | Working. Changes wait for the user to confirm | `/api/ChatBot`, `/api/ScanDocument` |
 | Notifications | bell on Home, `/notifications` | Working, but reminders only run while the app is open | `users/{uid}/notifications` |
 | Profile and members | `/profile`, `/household-members` | Working. Admins change roles, remove other members and manage invitation codes | `users`, `households`, `invites` |
@@ -378,7 +378,7 @@ These pages are read-only. A gateway outside this repo is expected to write one 
 
 ### Smart home
 
-[SmartHomePage.jsx](src/pages/smarthome/SmartHomePage.jsx) lists the household's real Aqara switches by room and switches them on and off. All Aqara traffic goes through the server, because the Aqara AppKey signs every request and must stay secret.
+[SmartHomePage.jsx](src/pages/smarthome/SmartHomePage.jsx) shows the rooms made in the app, with their Aqara switches and Tuya air conditioner, and controls them. The rooms are in `households/{id}/smartHome/layout`, separate from the rooms in Aqara Home. All Aqara and Tuya traffic goes through the server, because their keys sign every request and must stay secret. The diagram shows the Aqara load. [IoT/README.md](IoT/README.md) covers the Tuya side.
 
 ```mermaid
 sequenceDiagram

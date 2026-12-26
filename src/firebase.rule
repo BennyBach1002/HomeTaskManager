@@ -117,6 +117,11 @@ service cloud.firestore {
       match /apis/aqara {
         allow read, write: if isMember(householdId);
       }
+
+      // Rooms of the Smart home beta page and the device-to-room assignments.
+      match /smartHome/layout {
+        allow read, write: if isMember(householdId);
+      }
     }
 
     /* ---- invites ---- */

@@ -76,6 +76,14 @@ export {
 export { observeMeterReadings } from "./meters";
 
 export {
+  observeSmartHomeLayout,
+  createRoom,
+  addDevicesToRoom,
+  removeDeviceFromRoom,
+  deleteRoom,
+} from "./smartHomeLayout";
+
+export {
   MAX_DOCUMENT_IMAGE_BYTES,
   MAX_DOCUMENT_IMAGES,
   MAX_DOCUMENTS,

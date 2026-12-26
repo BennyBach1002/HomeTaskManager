@@ -97,6 +97,17 @@ describe("outsiders", () => {
   });
 });
 
+describe("the smart home layout", () => {
+  it("is open to every member of the household and nobody else", async () => {
+    const path = "households/h1/smartHome/layout";
+    const room = { rooms: { r1: { name: "Bedroom" } }, assignments: { "aqara:d1:1": "r1" } };
+    await assertSucceeds(setDoc(doc(as("member"), path), room, { merge: true }));
+    await assertSucceeds(getDoc(doc(as("member"), path)));
+    await assertFails(getDoc(doc(as("outsider"), path)));
+    await assertFails(setDoc(doc(as("outsider"), path), room, { merge: true }));
+  });
+});
+
 describe.each(Object.keys(KINDS))("the %s limit", (kind) => {
   const { max } = KINDS[kind];
 

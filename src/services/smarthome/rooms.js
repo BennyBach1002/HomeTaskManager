@@ -32,12 +32,3 @@ export function groupSwitchesByRoom(switches) {
   }
   return groups;
 }
-
-// Avatar backgrounds, picked by the room's position in the list.
-export const ROOM_GRADIENTS = [
-  "linear-gradient(135deg, #8ecae6, #219ebc)",
-  "linear-gradient(135deg, #d8c4ff, #a78bfa)",
-  "linear-gradient(135deg, #ffd6a5, #fb8500)",
-  "linear-gradient(135deg, #b7e4c7, #52b788)",
-  "linear-gradient(135deg, #ffe7c8, #ffb974)",
-];
