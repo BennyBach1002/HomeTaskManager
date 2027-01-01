@@ -161,6 +161,24 @@ describe("SmartHomePage", () => {
     expect(within(await room("Bedroom")).getByText("Lamp")).toBeInTheDocument();
   });
 
+  it("collapses a room and opens it again, leaving edit mode", async () => {
+    firestore.data = { rooms: { a: { name: "Bedroom" } }, assignments: { "aqara:d1:1": "a" } };
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole("button", { name: "Lamp" });
+    await edit(user, "Bedroom");
+    const title = screen.getByRole("button", { name: "Bedroom" });
+    await user.click(title);
+
+    expect(title).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Lamp" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add device" })).not.toBeInTheDocument();
+
+    await user.click(title);
+    expect(screen.getByRole("button", { name: "Lamp" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
+
   it("removes a device from its room", async () => {
     firestore.data = {
       rooms: { a: { name: "Bedroom" } },

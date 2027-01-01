@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.jsx";
 import { TablerIcon } from "../../components/TablerIcon";
 import { getLocale, useTranslation } from "../../i18n.js";
@@ -20,6 +20,8 @@ export function RoomCard({
   const { t } = useTranslation();
   const [dialog, setDialog] = useState(null); // "add", "delete" or null
   const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(true);
+  const bodyId = useId();
   const close = () => setDialog(null);
 
   const acs = devices.filter((device) => device.kind === "ac");
@@ -53,63 +55,85 @@ export function RoomCard({
     >
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-xl font-semibold tracking-tight text-base-content">
-            {name}
+          <h2 className="text-xl font-semibold tracking-tight text-base-content">
+            <button
+              type="button"
+              className="flex max-w-full cursor-pointer items-center gap-1.5 text-start"
+              aria-expanded={open}
+              aria-controls={bodyId}
+              onClick={() => {
+                setOpen(!open);
+                setEditing(false);
+              }}
+            >
+              <span className="truncate">{name}</span>
+              <TablerIcon
+                icon="chevron-down"
+                className={`size-5 shrink-0 text-base-content/40 transition-transform ${open ? "" : "-rotate-90"}`}
+              />
+            </button>
           </h2>
           {readings.length > 0 && (
             <p className="text-sm text-base-content/60">{readings.join(" · ")}</p>
           )}
         </div>
-        <button
-          type="button"
-          className="btn btn-circle btn-sm border-transparent bg-base-content/10 text-base-content hover:border-transparent hover:bg-base-content/15"
-          aria-label={t("iot2.addDevice")}
-          onClick={() => setDialog("add")}
-        >
-          <TablerIcon icon="plus" className="size-5" />
-        </button>
-        <button
-          type="button"
-          className="btn btn-text btn-sm text-primary-readable"
-          onClick={() => setEditing(!editing)}
-        >
-          {editing ? t("iot2.done") : t("iot2.edit")}
-        </button>
+        {open && (
+          <>
+            <button
+              type="button"
+              className="btn btn-circle btn-sm border-transparent bg-base-content/10 text-base-content hover:border-transparent hover:bg-base-content/15"
+              aria-label={t("iot2.addDevice")}
+              onClick={() => setDialog("add")}
+            >
+              <TablerIcon icon="plus" className="size-5" />
+            </button>
+            <button
+              type="button"
+              className="btn btn-text btn-sm text-primary-readable"
+              onClick={() => setEditing(!editing)}
+            >
+              {editing ? t("iot2.done") : t("iot2.edit")}
+            </button>
+          </>
+        )}
       </div>
-      {acs.map((device) => (
-        <div key={device.id}>{render(device)}</div>
-      ))}
-      {switches.length > 0 && (
-        <ul className="grid grid-cols-2 items-start gap-3">
-          {switches.map((device) => (
-            <li key={device.id} className="min-w-0">
-              {render(device)}
-            </li>
-          ))}
-        </ul>
-      )}
-      {loading && (
-        <div
-          className="skeleton skeleton-animated h-40 w-full rounded-2xl"
-          role="status"
-          aria-label={t("Loading")}
-        />
-      )}
-      {!loading && !complete && (
-        <p className="text-sm text-base-content/60">{t("iot2.incomplete")}</p>
-      )}
-      {complete && devices.length === 0 && (
-        <p className="text-sm text-base-content/60">{t("iot2.roomEmpty")}</p>
-      )}
-      {editing && (
-        <button
-          type="button"
-          className="btn btn-soft btn-error self-center"
-          onClick={() => setDialog("delete")}
-        >
-          {t("iot2.deleteRoom", { room: name })}
-        </button>
-      )}
+      {/* Hidden, not unmounted, so an AC command in flight keeps its error. */}
+      <div id={bodyId} className="flex flex-col gap-6" hidden={!open}>
+        {acs.map((device) => (
+          <div key={device.id}>{render(device)}</div>
+        ))}
+        {switches.length > 0 && (
+          <ul className="grid grid-cols-2 items-start gap-3">
+            {switches.map((device) => (
+              <li key={device.id} className="min-w-0">
+                {render(device)}
+              </li>
+            ))}
+          </ul>
+        )}
+        {loading && (
+          <div
+            className="skeleton skeleton-animated h-40 w-full rounded-2xl"
+            role="status"
+            aria-label={t("Loading")}
+          />
+        )}
+        {!loading && !complete && (
+          <p className="text-sm text-base-content/60">{t("iot2.incomplete")}</p>
+        )}
+        {complete && devices.length === 0 && (
+          <p className="text-sm text-base-content/60">{t("iot2.roomEmpty")}</p>
+        )}
+        {editing && (
+          <button
+            type="button"
+            className="btn btn-soft btn-error self-center"
+            onClick={() => setDialog("delete")}
+          >
+            {t("iot2.deleteRoom", { room: name })}
+          </button>
+        )}
+      </div>
       {dialog === "add" && (
         <DevicePickerDialog
           title={t("iot2.addTo", { room: name })}
